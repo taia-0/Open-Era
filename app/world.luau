@@ -36,6 +36,11 @@ type World = {
     walkerE: Input<Artboard<Data.WorldUi>>?, walkerSE: Input<Artboard<Data.WorldUi>>?,
     walkerS: Input<Artboard<Data.WorldUi>>?,
     walkerFacingArt: { [number]: Artboard<{}> },
+    -- One authored map per shore, in island order, drawn x10 over the shore.
+    map1: Input<Artboard<Data.WorldUi>>?, map2: Input<Artboard<Data.WorldUi>>?,
+    map3: Input<Artboard<Data.WorldUi>>?, map4: Input<Artboard<Data.WorldUi>>?,
+    map5: Input<Artboard<Data.WorldUi>>?, map6: Input<Artboard<Data.WorldUi>>?,
+    mapArt: { [number]: Artboard<{}> },
     islandArt: Artboard<{}>?, greenArt: Artboard<{}>?, crownArt: Artboard<{}>?, shipArt: Artboard<{}>?, walkerArt: Artboard<{}>?,
     size: Vector, elapsed: number, playing: boolean, speed: number,
     ticks: number, watchTime: number, selected: number, mode: number,
@@ -425,16 +430,60 @@ local function buildShore(self: World,index: number)
     self.shoreLand=shorePath(index,0.93)
 end
 
+-- The harbour each map draws at its anchorage: a round basin of radius `r`
+-- and a channel to the sea at (mx, my) that is `w` wide at the basin and
+-- HARBOUR_FLARE times wider at the mouth. Map units. Printed by
+-- tools/islandmap/map.mjs, which drew the art from the same numbers.
+local HARBOUR_FLARE=2.4
+local harbours: { { x: number, y: number, r: number, mx: number, my: number, w: number } } = {
+    { x=9200, y=8100, r=660, mx=10118, my=10089, w=363 },
+    { x=8900, y=7800, r=660, mx=10011, my=10640, w=363 },
+    { x=8800, y=8400, r=454, mx=9484, my=10880, w=250 },
+    { x=9800, y=7400, r=370, mx=12164, my=9896, w=180 },
+    { x=8600, y=8500, r=503, mx=9112, my=11061, w=277 },
+    { x=8400, y=7600, r=581, mx=9059, my=11057, w=320 },
+}
+
+-- Push a point out of the harbour water onto its shore.
+local function offHarbour(index: number,point: Vector): Vector
+    local h=harbours[index]
+    if h==nil then return point end
+    local margin=160
+    local dx,dy=point.x-h.x,point.y-h.y
+    local d=math.sqrt(dx*dx+dy*dy)
+    if d<h.r+margin then
+        if d<1 then
+            local isl=islands[index]
+            return Vector.xy(isl.lx,isl.ly)
+        end
+        return Vector.xy(h.x+dx/d*(h.r+margin),h.y+dy/d*(h.r+margin))
+    end
+    local cx,cy=h.mx-h.x,h.my-h.y
+    local len2=cx*cx+cy*cy
+    local t=clamp((dx*cx+dy*cy)/len2,0,1)
+    local px,py=h.x+cx*t,h.y+cy*t
+    local ox,oy=point.x-px,point.y-py
+    local off=math.sqrt(ox*ox+oy*oy)
+    local half=h.w*(1+(HARBOUR_FLARE-1)*t)+margin
+    if off>=half then return point end
+    if off<1 then ox,oy,off=-cy,cx,math.sqrt(len2) end
+    return Vector.xy(px+ox/off*half,py+oy/off*half)
+end
+
 -- A walk target is always on dry land: a tap in the surf is pulled back to the
--- beach so the captain never strolls out to sea.
+-- beach, and a tap in the harbour to its shore, so the captain never strolls
+-- out to sea.
 local function landPoint(index: number,point: Vector): Vector
     local cx,cy=MAP_W*0.5,MAP_H*0.5
-    local dx,dy=point.x-cx,point.y-cy
-    local distance=math.sqrt(dx*dx+dy*dy)
-    if distance<0.001 then return Vector.xy(cx,cy) end
-    local radius=coastRadius(index,math.atan2(dy,dx))*0.9
-    if distance<=radius then return point end
-    return Vector.xy(cx+dx/distance*radius,cy+dy/distance*radius)
+    local function onShore(p: Vector): Vector
+        local dx,dy=p.x-cx,p.y-cy
+        local distance=math.sqrt(dx*dx+dy*dy)
+        if distance<0.001 then return Vector.xy(cx,cy) end
+        local radius=coastRadius(index,math.atan2(dy,dx))*0.9
+        if distance<=radius then return p end
+        return Vector.xy(cx+dx/distance*radius,cy+dy/distance*radius)
+    end
+    return onShore(offHarbour(index,onShore(point)))
 end
 
 local function openIsland(self: World,index: number)
@@ -694,7 +743,7 @@ local function tapShore(self: World,point: Vector)
     local target=landPoint(index,point)
     if best then
         self.siteName=best.name
-        target=Vector.xy(best.x,best.y)
+        target=landPoint(index,Vector.xy(best.x,best.y))
         if self.ui then self.ui.logText.value=best.name..' · '..best.kind..'. Walking over.' end
     else
         self.siteName=''
@@ -1003,6 +1052,13 @@ local function terrainPaintFor(self: World,kind: string): Paint
 end
 local function drawShoreWorld(self: World,renderer: Renderer)
     local index=clamp(self.island,1,#islands)
+    -- The authored map is 1600 x 1100 and covers the 16000 x 11000 shore at
+    -- x10 from map (0, 0): coastline, terrain, town, sites and harbour.
+    local mapArt=self.mapArt[index]
+    if mapArt then
+        art(mapArt,renderer,0,0,MAP_W/1600)
+        return
+    end
     buildShore(self,index)
     if self.shoreShoal then renderer:drawPath(self.shoreShoal,self.shallows) end
     if self.shoreSand then renderer:drawPath(self.shoreSand,self.sandPaint) end
@@ -1052,6 +1108,13 @@ local function ensureArt(self: World)
     if self.walkerArt==nil then self.walkerArt=instanceOf(self.walker) end
     local facings={self.shipN,self.shipNE,self.shipE,self.shipSE,self.shipS}
     local walkers={self.walkerN,self.walkerNE,self.walkerE,self.walkerSE,self.walkerS}
+    local maps={self.map1,self.map2,self.map3,self.map4,self.map5,self.map6}
+    for i=1,6 do
+        if self.mapArt[i]==nil then
+            local made=instanceOf(maps[i])
+            if made then self.mapArt[i]=made end
+        end
+    end
     for i=1,5 do
         if self.facingArt[i]==nil then
             local made=instanceOf(facings[i])
@@ -1066,13 +1129,25 @@ end
 local function ensureWalker(self: World)
     if self.walkerArt==nil then self.walkerArt=instanceOf(self.walker) end
 end
+-- On an authored map the tokens keep their size in map units, so the captain
+-- stands about two houses tall (300 units on his 250-point frame) and the
+-- ship about fills her basin at every zoom; a floor keeps both legible at the
+-- opening view. The procedural shore keeps the old fixed screen sizes: one
+-- design-pixel there is ~8 world units, so the captain is drawn larger than
+-- life to read as a person at all.
+local function authoredMap(self: World): boolean
+    return self.mapArt[clamp(self.island,1,#islands)]~=nil
+end
+local function captainScale(self: World): number
+    if not authoredMap(self) then return 0.75 end
+    return math.max(0.26,self.zoom*300/250)
+end
 local function drawWalker(self: World,renderer: Renderer)
     ensureWalker(self)
     local at=toScreen(self,self.walkAt)
-    renderer:drawPath(ellipse(at.x,at.y-3,34,13),self.shadowPaint)
-    -- One design-pixel at the opening shore zoom is ~8 world units, so the
-    -- captain has to be drawn larger than life to read as a person at all.
-    local scale=0.75
+    local scale=captainScale(self)
+    local k=scale/0.75
+    renderer:drawPath(ellipse(at.x,at.y-3*k,34*k,13*k),self.shadowPaint)
     local bob=if self.walking then math.abs(math.sin(self.elapsed*7))*2.5 else 0
     -- Ashore `shipHeading` follows the captain. The facings stand on artboard
     -- point (120,250); headings 5-7 are the authored 3-1 mirrored.
@@ -1087,23 +1162,38 @@ local function drawWalker(self: World,renderer: Renderer)
 end
 local function drawShoreOverlay(self: World,renderer: Renderer)
     local index=clamp(self.island,1,#islands)
+    -- With authored map art the sites are drawn in the map; only the
+    -- selection ring is the script's. The procedural shore marks every site.
+    local authored=authoredMap(self)
     for _,mark in landmarks do
         if mark.island==index then
             local at=toScreen(self,Vector.xy(mark.x,mark.y))
-            local radius=if self.siteName==mark.name then 8 else 4.5
-            renderer:drawPath(ellipse(at.x,at.y,radius,radius),landmarkPaint(self,mark.kind))
-            if self.siteName==mark.name then
+            local selected=self.siteName==mark.name
+            local radius=if selected then 8 else 4.5
+            if not authored then renderer:drawPath(ellipse(at.x,at.y,radius,radius),landmarkPaint(self,mark.kind)) end
+            if selected then
                 renderer:drawPath(ellipse(at.x,at.y,radius+4,radius+4),self.ringPaint)
             end
         end
     end
-    -- The ship lies at her anchor while the captain walks the shore.
+    -- The ship lies at her anchor while the captain walks the shore. In an
+    -- authored harbour she rides bow-out down the channel, her ~200-point
+    -- hull about 1.1 basin radii long at any zoom; on a procedural shore she
+    -- keeps the bearing she arrived on, at the old fixed 1.8x.
     local isl=islands[index]
     local anchor=toScreen(self,Vector.xy(isl.ax,isl.ay))
-    renderer:drawPath(ellipse(anchor.x,anchor.y+22,52,22),self.ringPaint)
+    local harbour=harbours[index]
+    local heading=self.anchorHeading
+    local scale=1.8
+    if authored and harbour then
+        heading=headingOf(harbour.mx-harbour.x,harbour.my-harbour.y)
+        scale=math.max(0.4,harbour.r*self.zoom*1.1/200)
+    end
+    local k=scale/1.8
+    renderer:drawPath(ellipse(anchor.x,anchor.y+22*k,52*k,22*k),self.ringPaint)
     -- The sprite's waterline sits at 120,178 of its 240x280 frame, the same
     -- anchor the chart uses, so the hull rides the ring at any scale.
-    drawHull(self,renderer,anchor,1.8,self.anchorHeading)
+    drawHull(self,renderer,anchor,scale,heading)
     drawWalker(self,renderer)
 end
 function draw(self: World,renderer: Renderer)
@@ -1243,6 +1333,8 @@ return function(context: Context): Layout<World>
         facingArt={},
         walkerN = late(), walkerNE = late(), walkerE = late(), walkerSE = late(), walkerS = late(),
         walkerFacingArt={},
+        map1 = late(), map2 = late(), map3 = late(), map4 = late(), map5 = late(), map6 = late(),
+        mapArt={},
         islandArt=nil,greenArt=nil,crownArt=nil,shipArt=nil,walkerArt=nil,
         size=Vector.xy(1280,640),elapsed=0,playing=false,speed=1,ticks=0,watchTime=0,
         selected=1,mode=0,

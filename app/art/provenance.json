@@ -111,5 +111,30 @@
     "palette": "Fills sampled from captain.svg (teal coat, gold trim, cream collar and shirt front, navy hat, gloves and boots, #0A1B3A ink). The head is one flat navy fill: the captain stays faceless.",
     "credits": "None. No `rive illustrate` call was made for the captain.",
     "regenerate": "`node tools/reference3d/toon.mjs --subject=captain` rewrites the SVGs in docs/assets/reference3d/toon. Re-running `rive svg` over app/art/captain-*.rml replaces the artboard and drops Editor edits; hand-edit the .rml after import, and keep the artboard ids, x/y stage position, styleId and ComponentAsset."
+  },
+  "islandMaps": {
+    "created": "2026-12-07",
+    "generator": "tools/islandmap/map.mjs (geometry.mjs, glyphs.mjs, palettes.mjs): reads the atlas in src/world/atlas.ts and writes a plan-view map with three-quarter glyphs lit from the upper left, navy ink, deterministic per island (mulberry32 seeded by the island id); each SVG converted once with `rive svg` (Rive CLI 1.13.0)",
+    "artboards": {
+      "CrownHarborMap": "0:30",
+      "VerdantCayMap": "0:31",
+      "CinderKeyMap": "0:32",
+      "GlassportMap": "0:33",
+      "GullsRestMap": "0:34",
+      "BrinewatchMap": "0:35"
+    },
+    "sources": [
+      "crown-harbor-map.svg",
+      "verdant-cay-map.svg",
+      "cinder-key-map.svg",
+      "glassport-map.svg",
+      "gulls-rest-map.svg",
+      "brinewatch-map.svg"
+    ],
+    "contract": "1600 x 1100 base units, drawn by world.luau at x10 from shore point (0, 0). The atlas coastline is the 1.0 shell; shoal at 1.14 and 1.07, wet sand 1.0, dry sand 0.975, land 0.93. Every site, the anchorage and the landing are drawn on their atlas points.",
+    "harbour": "Each map cuts a round basin on the anchorage and a funnel channel (w at the basin, 2.4w at the mouth) out to sea along the bearing from the island centre. The generator prints the table that world.luau keeps as `harbours`; regenerate both together.",
+    "palette": "One palette per biome in palettes.mjs, sampled from the chart art (crown-harbor.svg, verdant-cay.svg, cinder-key.svg) and the shore paints in world.luau; the water colours are shared.",
+    "credits": "None. No `rive illustrate` call was made for the island maps.",
+    "regenerate": "`node --experimental-strip-types tools/islandmap/map.mjs` rewrites docs/assets/islandmap/<id>-map.svg (`--island=<id>` for one). Copy the SVG to app/art and re-run `rive svg` over app/art/<id>-map.rml; that replaces the artboard and drops Editor edits. Keep the artboard id, x/y stage position, styleId and ComponentAsset, and paste the printed harbour table into world.luau."
   }
 }

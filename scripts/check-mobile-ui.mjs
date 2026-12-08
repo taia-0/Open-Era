@@ -17,15 +17,24 @@ assert.deepEqual(inspection.problems, [], "The editable Rive project must inspec
 // Six charted artboards, the two script-drawable sprite twins (a component
 // artboard with its own default state machine draws nothing when a script
 // instances it, so the captain and the fallback ship are drawn from plain
-// copies), and the five authored facings each for the ship and the captain,
-// which carry no state machine.
-assert.equal(inspection.artboards.length, 18);
+// copies), the five authored facings each for the ship and the captain, and
+// one map per shore, all of which carry no state machine.
+assert.equal(inspection.artboards.length, 24);
 const artboardNames = inspection.artboards.map((a) => a.name);
 assert.ok(artboardNames.includes("CaptainSprite") && artboardNames.includes("WayfarerSprite"), "the script draws the sprite twins");
 for (const facing of ["WayfarerN", "WayfarerNE", "WayfarerE", "WayfarerSE", "WayfarerS", "CaptainN", "CaptainNE", "CaptainE", "CaptainSE", "CaptainS"]) {
   const board = inspection.artboards.find((a) => a.name === facing);
   assert.ok(board, `missing ship facing ${facing}`);
   assert.ok(!board.types.StateMachine, `${facing} must stay a plain artboard so the script can draw it`);
+}
+// The script draws each map x10 from shore point (0, 0), so the 1600 x 1100
+// bounds are part of the coordinate contract.
+for (const name of ["CrownHarborMap", "VerdantCayMap", "CinderKeyMap", "GlassportMap", "GullsRestMap", "BrinewatchMap"]) {
+  const board = inspection.artboards.find((a) => a.name === name);
+  assert.ok(board, `missing island map ${name}`);
+  assert.ok(!board.types.StateMachine, `${name} must stay a plain artboard so the script can draw it`);
+  const file = readFileSync(resolve("app/art", `${name.replace(/Map$/, "").replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}-map.rml`), "utf8");
+  assert.match(file, new RegExp(`<Artboard [^>]*width="1600" height="1100" name="${name}"`), `${name} must stay 1600 x 1100`);
 }
 const semantics = resolve(evidence, "semantics.json");
 rive(["app", `--semantics=${semantics}`, "--advance=1"]);
@@ -234,4 +243,4 @@ assert.equal(props("live-landfall").viewLevel, 1, "a server landfall opens the i
 assert.equal(props("live-landfall").selectedIsland, 2, "a server landfall selects the island it landed on");
 assert.equal(props("live-landfall-return").viewLevel, 0);
 assert.equal(props("live-request").networkRequest, 1, "Live stepping must request the server, not advance a parallel local simulation.");
-console.log("Rive UI passed: 18 editable artboards (five facings each for the ship and the captain), clean inspection, a 32000 x 20000 chart, island navigation cards, Travel to, landfall options, menus that hide under way, a walking captain ashore, cardinal courses, 5x development speed, eight-way facing, large island maps, exact chart return, wild shores, live landfall, and server handoff.");
+console.log("Rive UI passed: 24 editable artboards (five facings each for the ship and the captain, six island maps), clean inspection, a 32000 x 20000 chart, island navigation cards, Travel to, landfall options, menus that hide under way, a walking captain ashore, cardinal courses, 5x development speed, eight-way facing, large island maps, exact chart return, wild shores, live landfall, and server handoff.");

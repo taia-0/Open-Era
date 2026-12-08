@@ -25,12 +25,12 @@ The interaction backbone is built. Nothing in this list is a placeholder for fut
 | Card states | Three states, driven by `panelDisplay` (`10:168`): `0` = card visible, `1` = card hidden. Tapping an island opens the **preview** card and never starts a passage; pressing `Travel to` starts it and hides the card; arriving opens the **landfall** card with anchorage, landmark count and `Return to sea` |
 | Ashore on foot | On a shore map the ship is drawn anchored at the atlas anchorage and the captain walks the island at `900` units/s over a soft ground shadow; the script draws `CaptainN/NE/E/SE/S` (`0:25`–`0:29`) for `shipHeading` 0–4 and mirrors E, SE, NE for W, SW, NW, falling back to `CaptainSprite` (`0:18`) if a facing input is missing; the chart still draws the ship |
 | 3D references | `tools/reference3d` builds the sloop and the captain as procedural Three.js meshes and renders all eight bearings; open `docs/assets/reference3d/sheet-ship.png` and `sheet-captain.png` before drawing facings |
-| Island maps | 16000 × 11000 units of real map per shore, procedural coast/terrain/town/sites, named landmarks, `Return to chart` restores the exact chart camera |
+| Island maps | 16000 × 11000 units of real map per shore, drawn from the authored `*Map` artboards (`0:30`–`0:35`, inputs `map1`–`map6`) at ×10, with the procedural coast/terrain/town/sites as the fallback when an input is missing; named landmarks, a harbour the captain cannot walk into, `Return to chart` restores the exact chart camera |
 | Live client | Server travel, stepping, surveys, provisioning, crew/journal readouts, disconnect handling, and `Return to chart` after a server landfall |
 | Sprite twins | `CaptainSprite` (`0:18`) and `WayfarerSprite` (`0:19`) are the plain copies the script draws, because a component artboard with a default state machine renders nothing under `Artboard:draw`; `scripts/make-sprite-twins.ts` regenerates them |
 | Tests | `tests/atlas.test.ts`, `tests/camera.test.ts`, `tests/course.test.ts` pin the geography, camera, and routing math and prove `app/world.luau` agrees with the TypeScript; `tests/sprite-twins.test.ts` keeps the sprite twins in step with their art; `tests/android-host.test.ts` pins the `Fit.Contain` and the nested HUD the device needs |
 
-What is not built: authored island art, landmark **actions** (a landmark reads today, it does nothing), portrait layout, release signing.
+What is not built: landmark **actions** (a landmark reads today, it does nothing), distinct Glassport chart art, portrait layout, release signing. The island maps render at ~70 fps on the Pixel 8 Pro against 120 on the chart (see §2, "Open").
 
 ---
 
@@ -48,7 +48,7 @@ New artboards that the script must draw (the six island maps, any extra ship fac
 
 **Built.** Five plain component artboards, `WayfarerN` `0:20`, `WayfarerNE` `0:21`, `WayfarerE` `0:22`, `WayfarerSE` `0:23`, `WayfarerS` `0:24` (240 × 280, waterline amidships on `(120, 178)`, no state machine), in `art/wayfarer-{n,ne,e,se,s}.rml`. `world.luau` picks one per `shipHeading` in `drawHull` and mirrors E/SE/NE for W/SW/NW, so the mirror pairs are one hull by construction. Structure (2) was chosen over (1) because a state machine on a script-drawn artboard renders blank (see "The sprite twins"); a single artboard with a keyed timeline would also work if one-artboard is ever preferred. The art is a toon render of the Three.js sloop (`tools/reference3d/toon.mjs`: same model, Wayfarer palette, orthographic 42° camera, navy ink), traced locally to SVG and converted once with `rive svg`. The model's hull gained topsides, bulwarks, a rail and a wale so it reads from above, and the reference sheets were re-rendered from it. Evidence: `docs/assets/reference3d/toon/rive-facings.png` (all five at 1× plus all eight at 86 px, rendered by Rive), `docs/assets/mobile/phone-facing-*.png`, `rive app --verify` clean. The old `Wayfarer`/`WayfarerSprite` stay as the fallback when a facing input is missing.
 
-Open on the ship: bow spray, and the ashore draw scale (1.8×) now looks oversized next to the captain; revisit it with the island maps.
+Open on the ship: bow spray. The oversized 1.8× ashore scale was settled with the island maps: on an authored map the anchored ship is sized to her harbour basin and rides bow-out (§2, "Token scale").
 
 The original brief follows.
 
@@ -81,7 +81,7 @@ The feet anchor moved from `268` to `250` for the facing art only: at `268` the 
 The captain on foot is the same contract with a person instead of a hull:
 
 - Keep **240 × 280**, `isComponent="true"`, transparent background, **feet at `y ≈ 268`**, body centred on `x = 120`. The script puts the feet on the walk point at `at.x − 120 × scale, at.y − 268 × scale`, so a sprite with different bounds will float or sink.
-- Drawn at `scale 0.75` ashore (≈180 × 210 px). That is deliberately larger than life: one design-pixel at the opening shore zoom is ≈8 world units, and at `0.26` the captain was 12 px tall and invisible.
+- Drawn at `scale 0.75` ashore (≈180 × 210 px) on the procedural shore. That is deliberately larger than life: one design-pixel at the opening shore zoom is ≈8 world units, and at `0.26` the captain was 12 px tall and invisible. On an authored island map the scale follows the zoom instead (§2, "Token scale").
 - Facings: built as five artboards plus mirroring (above). Before they existed the script drew one artboard plus a gold heading tick.
 - The walking bob (`|sin(elapsed × 7)| × 2.5` px) is applied by the script, so keep the art's feet at the bottom of the bounds rather than baking a bounce into the artboard.
 - The art that ships today (`app/art/captain.svg`, the tricorn, teal coat, cream collar, gold buckle and rolled chart) is the source of truth for the look; the 3D reference in `docs/assets/reference3d/captain-*.png` matches its palette fill for fill.
@@ -112,7 +112,31 @@ Two traps worth knowing before you debug a blank sprite:
 - On device, drive taps with `adb shell input tap`. A split `input motionevent DOWN` / `UP` pair can leave a stuck pointer, after which every tap is swallowed as a pinch and the scene looks frozen; `adb shell input motionevent CANCEL <x> <y>` clears it.
 
 
-### 2. Per-island map art (the largest deliverable)
+### 2. Per-island map art (the largest deliverable) — done 2026-12-07
+
+**Built.** Six plain component artboards, `CrownHarborMap` `0:30`, `VerdantCayMap` `0:31`, `CinderKeyMap` `0:32`, `GlassportMap` `0:33`, `GullsRestMap` `0:34`, `BrinewatchMap` `0:35` (1600 × 1100, no state machine), in `art/<island-id>-map.rml`, declared as `map1`–`map6` in `scene.rml`. `drawShoreWorld` draws the island's map at ×10 from shore `(0, 0)` and falls back to the procedural shore when the input is missing. On an authored map the script no longer draws landmark dots, because the sites are drawn in the art. It draws only the selection ring. The art is generated, not illustrated. `node tools/islandmap/map.mjs` reads the atlas (`coast`, `terrain`, `sites`, `anchorage`, `landing` in `src/world/atlas.ts`) and writes a plan-view map to `docs/assets/islandmap/<island-id>-map.svg`, with three-quarter glyphs lit from the upper left and navy ink. Each map is deterministic and seeded by its island id. Every SVG was converted once with `rive svg`. The shells follow the contract below: shoal at 1.14 and 1.07, wet sand at 1.0, dry sand at 0.975, land at 0.93. Every site is drawn on its atlas point, and forests, peaks and ground masses are carved around towns, sites and the harbour. Evidence:
+- `docs/assets/islandmap/rive-island-maps.png`: all six maps, rendered by Rive.
+- `docs/assets/islandmap/in-scene-open.png` and `in-scene-zoom.png`: every island headless, at the opening zoom and at 8× on its settlement or landing.
+- `docs/assets/mobile/phone-map-crown-{open,zoom,walk,harbour}.png`: phone captures.
+
+No credits were spent.
+
+**Harbour contract.** Each map cuts a harbour into its coast:
+- a round basin of radius `r` on the anchorage;
+- a funnel channel to the sea, `w` wide at the basin and `2.4 w` wide at its mouth `(mx, my)`;
+- the channel runs along the bearing from the island centre through the anchorage.
+
+The generator prints one row per island, and `world.luau` keeps the rows as `harbours` (map units). `landPoint` pushes any walk target out of the basin and the channel with a 160-unit margin, so the captain never walks on harbour water. A tap on the anchorage lands him at the landing. If you regenerate a map with a different harbour, paste the printed table into `world.luau` in the same change.
+
+**Token scale.** On an authored map the captain and the anchored ship keep their size in map units rather than on screen:
+- The captain is about 300 units tall, roughly two houses: `max(0.26, zoom × 300 / 250)`.
+- The ship is about 1.1 basin radii long and rides bow-out down the channel: `max(0.4, r × zoom × 1.1 / 200)`.
+
+The floors keep both legible at the opening zoom. The procedural shore keeps the old fixed `0.75` and `1.8`.
+
+**Open: performance.** On the Pixel 8 Pro, panning a map renders at about 70 fps (median frame 14 ms, GPU 11 ms). The chart pans at 120 fps (8 ms, GPU 6 ms). The maps fit a 60 Hz budget but not 120 Hz. If cheaper phones stutter, start with the largest map, Verdant Cay (805 paths): merge paths that share a paint, drop shells that are fully covered, and coarsen the cloud edges of the forests. The built `.riv` grew from 631 KB to 2.18 MB.
+
+The original brief follows.
 
 Each shore is a **16000 × 11000 unit** map drawn procedurally today. One screen at the opening island zoom shows **10,000 × 5,000 units**; the map is 1.6 × 2.2 screens at that zoom, and zoom runs from that fit up to 8× (a 2,750 × 1,375-unit window), so author detail for both readings.
 
@@ -151,6 +175,8 @@ Chart islands are drawn from `art/*.rml` at `island.width / 600`, i.e. **4800–
 - Optional and lower value: a second, denser artboard for the two largest islands if the 600 × 400 art looks soft when zoomed to max.
 
 ### 4. Landmark icons
+
+On the six authored island maps the sites are now drawn in the map art (§2), so the dots below survive only on the procedural fallback. This item now matters only if a selected-state icon is wanted over the map art.
 
 Seven kinds, currently drawn as coloured dots with a selection ring: `settlement`, `anchorage`, `ruin`, `spring`, `wreck`, `camp`, `lookout`. A 24 × 24 vector icon each, drawn at screen scale (they do not scale with zoom), legible at 9 px and at 16 px when selected. Provide them as one component artboard per kind or one artboard with seven states; the coding agent wires whichever you choose into `drawShoreOverlay`. Palette: navy `#183E48` outlines, ivory `#F9F1DA` fills, gold `#DEB96A` accent, sage `#7DD0CB` water.
 
@@ -251,7 +277,7 @@ Nothing merges without: tests green, `mobile:check` green, and a device capture 
 1. ~~**Eight ship facings**~~ — done 2026-12-07 (see Part A §1). Art against `docs/assets/reference3d/sheet-ship.png`, then a coding task to bind `WorldUi.shipHeading` (id `10:165`) to the artboard and delete the bow marker in `drawShip`. Small, high impact, unblocks the "does the ship face where it sails" question.
    - ~~**Captain facings**~~ — done 2026-12-07 (see Part A §1, "The captain"). Five artboards plus mirroring, same pipeline as the ship.
 2. **Landmark actions** — the outstanding gameplay gap: a site is named today but does nothing. Smallest honest slice: pressing the primary action while standing on a selected site logs a local readout (no server command, no new event), so the loop "walk a shore, find a wreck, read it" closes. Keep the rule layer in `src/sim` untouched until a decision is made about survey orders.
-3. **Island map art integration** — visual agent authors `*Map` artboards, coding agent adds a lookup in `drawShoreWorld` that draws art when present and keeps the procedural path as fallback. Coordinate contract is in Part A; verify landmarks still tap.
+3. ~~**Island map art integration**~~ — done 2026-12-07 (see Part A §2). Six generated `*Map` artboards are drawn at ×10 with the procedural shore as the fallback. The harbour keeps the captain out of the water, and the ship and captain scale with the map. Still open: the map renders at ~70 fps on the Pixel 8 Pro, against 120 on the chart.
 4. **Glassport chart art** — replaces the reused Verdant Cay art; independent of 3.
 5. **Live-mode passage fidelity** — a local open-water course is a preview; a server passage still overrides it. Decide whether the connected client should refuse open-water courses or keep the preview ship to the server's last position. This is a product call, not a bug.
 6. **Portrait layout** — the artboard is authored at 1280 × 640 and the host letterboxes it with `Fit.Contain`. Portrait still needs its own layout component and a breakpoint; the nested `Screen` component is the place to add it.

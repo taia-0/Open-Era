@@ -165,6 +165,21 @@
     "docs/assets/mobile/phone-captain-nw.png",
     "docs/assets/reference3d/toon/rive-captain-facings.png"
    ]
+  },
+  {
+   "date": "2026-12-07",
+   "agent": "Claude Code",
+   "action": "mobile:install with the six island maps; Go ashore at Crown Harbor, double-tap the town twice, tap the anchorage and the harbour channel, tap open ground to the W; dumpsys gfxinfo while panning the map and the chart",
+   "result": "CrownHarborMap draws at x10 under the HUD; the ship rides bow-out in the basin, sized to it, and the captain stands at the landing about two houses tall. Double-tap zooms 1.9x per tap onto the town with no seams. A tap on the anchorage or the channel leaves the captain at the landing (never on harbour water); a ground tap walks him W with the mirrored facing. Panning the map: median 14 ms, 90th 18 ms, GPU median 11 ms (~70 fps); the chart: median 8 ms, GPU 6 ms (120 fps). The built .riv is 2.18 MB (631 KB before the maps).",
+   "captures": [
+    "docs/assets/mobile/phone-map-crown-open.png",
+    "docs/assets/mobile/phone-map-crown-zoom.png",
+    "docs/assets/mobile/phone-map-crown-harbour.png",
+    "docs/assets/mobile/phone-map-crown-walk.png",
+    "docs/assets/islandmap/rive-island-maps.png",
+    "docs/assets/islandmap/in-scene-open.png",
+    "docs/assets/islandmap/in-scene-zoom.png"
+   ]
   }
  ],
  "captures": {
@@ -203,7 +218,7 @@
   "note": "Desktop CLI measurement; not a physical-phone FPS claim."
  },
  "remainingScope": [
-  "authored per-island map art (island maps are procedural today)",
+  "island-map render cost (about 70 fps on the Pixel 8 Pro against 120 on the chart)",
   "island site actions (sites are selectable and named, but not yet interactive)",
   "full communications",
   "detailed party and settlement screens",
