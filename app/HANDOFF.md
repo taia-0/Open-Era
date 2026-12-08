@@ -1,0 +1,297 @@
+# Handoff: visual agent and managing agent
+
+**Date:** 2026-11-30 · **Branch:** `feature/world-atlas-island-maps` · **Tree:** uncommitted working changes
+**Verified:** `npm test` 719/719, `tsc --noEmit` clean, `npm run mobile:check` all batches green, APK installed and played on a USB Pixel 8 Pro.
+
+This document has two audiences. Read only your part.
+
+- **[Part A — Visual agent](#part-a--visual-agent)** owns Rive art. Everything it needs to author against is here.
+- **[Part B — Managing agent](#part-b--managing-agent)** owns scope, sequencing, and gates. Read that first if you are deciding what happens next.
+
+The companion references are [`app/README.md`](README.md) (integration contract and settled behavior), [`src/world/atlas.ts`](../src/world/atlas.ts) (geography data), and [`docs/design/ui-art-direction.md`](../docs/design/ui-art-direction.md) (style brief).
+
+---
+
+## Where the work stands
+
+The interaction backbone is built. Nothing in this list is a placeholder for future coding, except where marked.
+
+| Area | State |
+| --- | --- |
+| World chart | 32000 × 20000 world units, six islands 4800–8200 wide, pan/zoom/double-tap, clamped to bounds, opening camera shows 30,769 × 15,385 units (nearly the whole sea) |
+| Course routing | Tap anywhere → octilinear course (at most two legs, only the eight compass bearings N, NE, E, SE, S, SW, W, NW), drawn as route dots plus a destination ring, walked at 900 units/s |
+| Speed | `Change speed` cycles 1× → 2× → 5× (5× is the development traverse speed) |
+| Ship facing | `WorldUi.shipHeading` publishes 0–7 (`0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW`); a bow marker is drawn as an honest placeholder |
+| Card states | Three states, driven by `panelDisplay` (`10:168`): `0` = card visible, `1` = card hidden. Tapping an island opens the **preview** card and never starts a passage; pressing `Travel to` starts it and hides the card; arriving opens the **landfall** card with anchorage, landmark count and `Return to sea` |
+| Ashore on foot | On a shore map the ship is drawn anchored at the atlas anchorage and `CaptainSprite` (`0:18`, the plain twin of `Captain`) walks the island at `900` units/s over a soft ground shadow, with a heading pointer; the chart still draws the ship |
+| 3D references | `tools/reference3d` builds the sloop and the captain as procedural Three.js meshes and renders all eight bearings; open `docs/assets/reference3d/sheet-ship.png` and `sheet-captain.png` before drawing facings |
+| Island maps | 16000 × 11000 units of real map per shore, procedural coast/terrain/town/sites, named landmarks, `Return to chart` restores the exact chart camera |
+| Live client | Server travel, stepping, surveys, provisioning, crew/journal readouts, disconnect handling, and `Return to chart` after a server landfall |
+| Sprite twins | `CaptainSprite` (`0:18`) and `WayfarerSprite` (`0:19`) are the plain copies the script draws, because a component artboard with a default state machine renders nothing under `Artboard:draw`; `scripts/make-sprite-twins.ts` regenerates them |
+| Tests | `tests/atlas.test.ts`, `tests/camera.test.ts`, `tests/course.test.ts` pin the geography, camera, and routing math and prove `app/world.luau` agrees with the TypeScript; `tests/sprite-twins.test.ts` keeps the sprite twins in step with their art; `tests/android-host.test.ts` pins the `Fit.Contain` and the nested HUD the device needs |
+
+What is not built: authored island art, authored ship facings, landmark **actions** (a landmark reads today, it does nothing), portrait layout, release signing.
+
+---
+
+# Part A — Visual agent
+
+You are expected to work from [`app/AGENTS.md`](AGENTS.md): `rive schema` / `rive docs` over memory, edit `.rml` by hand, verify after every edit, and never write a script that generates RML. Illustrated art should come from `rive illustrate` (Quiver, agent credits from Studio VeldKaap 1100338 — say so in provenance and to the user). Bars, rings, dividers, and icons you draw yourself.
+
+**Do not edit** `app/world.luau`, `src/world/*`, `scripts/emit-chart-tables.ts`, `scripts/check-mobile-ui.mjs`, or the Android sources. Those are coding-agent territory. If an art decision needs a coordinate, a scale, an offset, a new `WorldUi` property, or a new script input, ask and the coding agent changes it. An art edit that silently moves a landmark off its atlas point will break taps and tests.
+
+New artboards that the script must draw (the six island maps, any extra ship facings) must be **components** (`isComponent="true"`) so the script can instance them; the coding agent declares the matching `ScriptInputArtboard` in `scene.rml`.
+
+## The five deliverables, in priority order
+
+### 1. Eight ship facings (highest value, smallest scope)
+
+Today `art/wayfarer.rml` is one sloop and the script draws a bearing marker line where a facing should be.
+
+**Start from the 3D reference, not from the current sail.** The sail is the thing image generation and hand-vectorising both get wrong: it should read as a curved surface bellying to leeward, hanging off a mast whose foot sits on the boom, not as a flat triangle. [`docs/assets/reference3d/sheet-ship.png`](../docs/assets/reference3d/sheet-ship.png) is a contact sheet of one sloop photographed at all eight bearings (N, NE, E, SE, S, SW, W, NW, reading left to right, top row then bottom), and [`sheet-captain.png`](../docs/assets/reference3d/sheet-captain.png) does the same for the captain on foot. Individual frames are in the same folder as `ship-0.png` … `ship-7.png` and `captain-0.png` … `captain-7.png`, at 640 × 512 on a neutral backdrop.
+
+Those frames are generated, not drawn: `node tools/reference3d/render.mjs` rebuilds them from `tools/reference3d/models.mjs`, which is where the hull, mast, boom, bowsprit and billow are parameterised. If the reference is wrong, change the numbers and re-render — do not trace around a wrong frame. To orbit the models and read a bearing at your own angle, serve the repo (`python3 -m http.server`) and open [`tools/reference3d/viewer.html`](../tools/reference3d/viewer.html): drag to orbit, `1`/`2` for ship and captain, `←`/`→` to step bearings, `space` to spin. North is always up the screen in both the sheets and the viewer, matching `WorldUi.shipHeading`.
+
+- **Artboard:** keep `Wayfarer`, `isComponent="true"`, **240 × 280**, transparent background, hull centred on `(120, 140)`, **bow pointing north (up)** at facing 0.
+- The script draws it at `scale 0.36` on the chart (≈86 × 101 px) and `scale 1.8` ashore (≈432 × 504 px), anchored on artboard point `(120, 178)` — the waterline amidships, the same anchor at both scales, so a shore render is just a bigger chart render. Those offsets assume the 240 × 280 bounds, so the hull must stay centred and the bound size must not change. If you must resize, hand the new bounds back and the offsets get updated.
+- **The script draws `WayfarerSprite`, not `Wayfarer`** (see “The sprite twins” below). Edit the shapes in `Wayfarer` and the twin is regenerated from it; do not hand-edit `art/wayfarer-sprite.rml`.
+- The bow must be distinguishable at 86 px wide. Readability of direction beats detail.
+- Two acceptable structures, in order of preference:
+  1. **One artboard, eight states.** A number input on the artboard's state machine (`facing`, 0–7) drives eight keyed states. The coding agent then binds it to `WorldUi.shipHeading` (property id `10:165`). A gentle idle roll may continue across states.
+  2. **Eight top-level artboards** named `WayfarerN`, `WayfarerNE`, … `WayfarerNW`. The coding agent adds eight `ScriptInputArtboard` declarations and picks one per frame. Only use this if (1) fights the tooling.
+- Facings must be **mirror-consistent**: NE and NW should be mirrored hulls, not two separately-drawn ships.
+- Keep the current `Fair wind` gentle-roll feel; the script advances the artboard every frame.
+- Wake foam is drawn by the script and follows the hull. You do not need to draw a wake, but a small bow spray that suits all eight bearings is welcome.
+
+Acceptance: a screenshot showing all eight facings in a row at 86 px, plus one in-scene capture while under way, plus `rive app --verify` clean.
+
+#### The captain (`0:15`, `Captain`)
+
+The captain on foot is the same contract with a person instead of a hull:
+
+- Keep **240 × 280**, `isComponent="true"`, transparent background, **feet at `y ≈ 268`**, body centred on `x = 120`. The script puts the feet on the walk point at `at.x − 120 × scale, at.y − 268 × scale`, so a sprite with different bounds will float or sink.
+- Drawn at `scale 0.75` ashore (≈180 × 210 px). That is deliberately larger than life: one design-pixel at the opening shore zoom is ≈8 world units, and at `0.26` the captain was 12 px tall and invisible.
+- Facings: the script draws one artboard plus a gold heading tick; when the eight facings exist, prefer the same **one-artboard-eight-states** structure as the ship, driven by `WorldUi.shipHeading`, which is already published while walking.
+- The walking bob (`|sin(elapsed × 7)| × 2.5` px) is applied by the script, so keep the art's feet at the bottom of the bounds rather than baking a bounce into the artboard.
+- The art that ships today (`app/art/captain.svg`, the tricorn, teal coat, cream collar, gold buckle and rolled chart) is the source of truth for the look; the 3D reference in `docs/assets/reference3d/captain-*.png` matches its palette fill for fill.
+- **The script draws `CaptainSprite`, not `Captain`** (see “The sprite twins” below). Edit the shapes in `Captain` and the twin is regenerated from it; do not hand-edit `art/captain-sprite.rml`.
+- The script lays a soft dark pool (`shadowPaint`, 34 × 13 px ellipse) under the feet so a dark sprite reads as standing on the ground. Keep the art's own contact shadow light or skip it, and keep the feet empty — the pool is drawn behind the sprite.
+
+#### The sprite twins
+
+**A component artboard that owns a default state machine draws nothing when a script instances it.** `Artboard:instance()` returns a live instance with the right bounds and nodes, but `:draw(renderer)` renders an empty frame, and `addToPath` adds no geometry. This cost hours to find, because everything about the instance looks healthy.
+
+The captain and the ship both need their state machine for the medallion and for idle motion, so the fix is to keep two copies:
+
+- `art/captain.rml` — `Captain` (`0:15`), the authored art with the `At ease` machine. The header medallion nests this one.
+- `art/captain-sprite.rml` — `CaptainSprite` (`0:18`), the same shapes, same ids remapped, **no `defaultStateMachineId`**. `ScriptInputArtboard name="walker"` points here.
+- `art/wayfarer.rml` — `Wayfarer` (`0:14`), and `art/wayfarer-sprite.rml` — `WayfarerSprite` (`0:19`), with `ScriptInputArtboard name="ship"` pointing at the twin.
+
+Regenerate the twins after touching the authored art:
+
+```sh
+node --experimental-strip-types scripts/make-sprite-twins.ts
+```
+
+`tests/sprite-twins.test.ts` fails the gates when a twin drifts, and it also pins the two `ScriptInputArtboard` ids in `scene.rml`. If a twin ever needs its own animation, give it a **timeline** (`animation:advance`) — not a state machine — or the sprite goes blank again.
+
+Two traps worth knowing before you debug a blank sprite:
+
+- The computed playfield is drawn **behind** the RML layout. Anything the script draws above `y ≈ 110` is under the header strip, and the navigation card covers the right third; test new art mid-frame, not in the top band or behind the card.
+- On device, drive taps with `adb shell input tap`. A split `input motionevent DOWN` / `UP` pair can leave a stuck pointer, after which every tap is swallowed as a pinch and the scene looks frozen; `adb shell input motionevent CANCEL <x> <y>` clears it.
+
+
+### 2. Per-island map art (the largest deliverable)
+
+Each shore is a **16000 × 11000 unit** map drawn procedurally today. One screen at the opening island zoom shows **10,000 × 5,000 units**; the map is 1.6 × 2.2 screens at that zoom, and zoom runs from that fit up to 8× (a 2,750 × 1,375-unit window), so author detail for both readings.
+
+- **Author at 1600 × 1100 base units** and hand back that size. The intended contract, which the coding agent implements on integration, is that the script draws the artboard at **×10** anchored at map `(0, 0)` to fill the 16000 × 11000 shore. Do not author at 16000 × 11000; shapes that large are unwieldy in the Editor.
+- Artboard names: `CrownHarborMap`, `VerdantCayMap`, `CinderKeyMap`, `GlassportMap`, `GullsRestMap`, `BrinewatchMap`.
+- **The coastline is a contract, not a suggestion.** Taps and landmark placement use the atlas `coast` samples: for bearing θ (radians, clockwise from east), radius = interpolated sample × elliptical radius, with `rx = MAP_W × 0.42`, `ry = MAP_H × 0.42`, centred at `(MAP_W/2, MAP_H/2)`. In base units that is centre `(800, 550)`, `rx = 672`, `ry = 462`. Two shells are drawn outside the land at 1.07 and 1.0, land at 0.93. Land art must fill roughly the 0.93 shell and must not extend beyond the 1.0 shell, or ships will appear to sail over ground.
+- **Sites must sit exactly on their atlas coordinates.** They are listed below in base units (divide the map-unit numbers by 10). A landmark the player taps is picked by distance to these points, with a tolerance of `max(1.4 × site radius, 420 map units)` — so keep the drawn landmark within roughly 42 base units of its point and it is always hittable. A tapped site reads `name · kind` in the log strip and gets a selection ring, so give each site a designed selected state.
+- Layer expectations, back to front: deep water, shoal rim, wet sand, dry sand, land, terrain patches, settlement cluster, site markers, anchorage/landing. Water is the scene background; keep it on a full-bleed layer so panning never shows a seam.
+- **Most of an island is unsettled.** A settlement cluster belongs only where a `settlement` site exists (four islands). The two wild shores have landmarks and no town, and must read as unclaimed.
+- Biomes: `alpine` (Crown Harbor: snow, navy rock, ivory), `verdant` (Verdant Cay: green terraces, terracotta roofs), `volcanic` (Cinder Key: charcoal caldera, olive grass, ochre sand), `temperate` (Glassport: sea cliffs, glassworks, pale stone), `granite` (Gull's Rest: bare rock, spray, driftwood), `marsh` (Brinewatch: reed beds, drowned causeway).
+
+| Island | Biome | Map artboard | Settlement site (base) | Anchorage (base) | Landing (base) | Terrain patches | Landmarks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Crown Harbor | alpine | `CrownHarborMap` | Crown Harbor (800, 660) r92 | (920, 810) | (860, 740) | mountain ×3, forest ×3, hill ×2, beach, shoal | North tower (lookout), Icewater spring, West cairn (lookout), Old quarry (ruin), Sailmaker's camp (camp), Pine hollow (spring) |
+| Verdant Cay | verdant | `VerdantCayMap` | Verdant Cay (740, 640) r84 | (890, 780) | (820, 700) | forest ×3, hill ×2, marsh, beach ×2, river | Old terrace ruin, Cane spring, Cane terrace (ruin), Windward landing (anchorage), Herder's camp, Green falls (spring) |
+| Cinder Key | volcanic | `CinderKeyMap` | Cinder Key (760, 700) r78 | (880, 840) | (820, 770) | caldera ×2, mountain ×2, hill ×2, beach, shoal | The Beached Keel (wreck), Ember watch (lookout), Ashen quarry (ruin), Lava tube camp, Black tide pool (spring), Cinder beach (anchorage) |
+| Glassport | temperate | `GlassportMap` | Glassport (820, 580) r88 | (980, 740) | (900, 660) | forest ×2, hill ×2, shoal ×2, beach ×2 | Shoal light (lookout), Glassmaker's camp, Glass cliffs (lookout), Tide market (camp), Wreck of the Lumen (wreck), Shoal spring (spring) |
+| Gull's Rest | granite | `GullsRestMap` | — (wild) | (860, 850) | (800, 780) | hill ×4, beach, shoal, forest | Rib and spar (wreck), Rain pool (spring), Old camp, Gull rock (lookout), North beach (anchorage), Stone cairn (ruin) |
+| Brinewatch | marsh | `BrinewatchMap` | — (wild) | (840, 760) | (790, 700) | shoal ×2, hill ×2, beach ×2, marsh | Broken watchtower (lookout), The Bell wreck, Sunken bell (wreck), Rain hollow (spring), Old signal (lookout) |
+
+The full data, including every site's radius, is authoritative in [`src/world/atlas.ts`](../src/world/atlas.ts). To dump the exact block:
+
+```sh
+node --experimental-strip-types scripts/emit-chart-tables.ts
+```
+
+Acceptance: one capture per island at the opening zoom, one at maximum zoom on the settlement, and `rive app --verify` clean. The map must still be tappable at the atlas site points.
+
+### 3. Chart island art at the new scale
+
+Chart islands are drawn from `art/*.rml` at `island.width / 600`, i.e. **4800–8200 world units** wide on a 32000-wide sea; the opening camera shows 30,769 units, so an island is 16–27% of the screen width. That is bigger than the old 600 × 400 art was designed for, and the current art still reads acceptably at this size.
+
+- Keep the **600 × 400** artboard bounds: the script centres art on the island position with `isl.x − 300 × scale, isl.y − 200 × scale`, and the hit shape (`islandHitRadius`) is an ellipse of `0.55w × 0.4w`.
+- **Glassport currently reuses Verdant Cay's artboard** (`art=4` maps to the green island). A distinct Glassport is the most valuable chart art: pale cliffs, glassworks, cool light, recognisably different from Verdant Cay.
+- Wild shores (`Gull's Rest`, `Brinewatch`) have **no** chart art and draw as procedural ellipses. Authoring art for them needs a one-line atlas change by the coding agent — ask before drawing.
+- Optional and lower value: a second, denser artboard for the two largest islands if the 600 × 400 art looks soft when zoomed to max.
+
+### 4. Landmark icons
+
+Seven kinds, currently drawn as coloured dots with a selection ring: `settlement`, `anchorage`, `ruin`, `spring`, `wreck`, `camp`, `lookout`. A 24 × 24 vector icon each, drawn at screen scale (they do not scale with zoom), legible at 9 px and at 16 px when selected. Provide them as one component artboard per kind or one artboard with seven states; the coding agent wires whichever you choose into `drawShoreOverlay`. Palette: navy `#183E48` outlines, ivory `#F9F1DA` fills, gold `#DEB96A` accent, sage `#7DD0CB` water.
+
+### 5. Character art polish (optional, lowest priority)
+
+`Captain` (415 objects) and the panels in `scene.rml` are hand-drawn and fine. Only touch these if the four items above are done and accepted.
+
+## Style rules that apply to all of the above
+
+- Vector shapes only, transparent background, **no baked text** (all copy is data-bound RML text), no raster imports.
+- Palette: sea `#258F98`, deep navy `#183E48`, ivory `#F6F0DD` / `#F9F1DA`, gold `#DEB96A`, sage `#7DD0CB`, land `#8FB57A`, sand `#D6C7A0`. Read the fills in `scene.rml` before inventing a colour.
+- Preserve artboard **ids** and names that `scene.rml` references (`0:13` volcano/CinderKey, `0:14` Wayfarer, `0:15` Captain, `0:16` VerdantCay, `0:17` CrownHarbor). Renaming a referenced artboard breaks the build.
+- The frame is authored at **1280 × 640 landscape** and fitted with `Contain`; portrait is future work, so keep important art away from the extreme left and right edges.
+
+## Your loop
+
+```sh
+npm run rive                 # live preview while editing
+rive app --verify            # must be clean after every edit
+rive inspect app --summary   # problems + what got built
+npm run mobile:check         # pointer-driven checks; must pass before you hand back
+npm run mobile:build         # publishes the .riv, copies it to res/raw, builds the APK
+```
+
+`npm run mobile:check` writes captures and data dumps to `app/build/checks`. Read the captures; a clean verify does not prove the chart looks right. Current phone captures are in `docs/assets/mobile` (`phone-*.png`) and headless ones in `docs/assets/mobile/checks`.
+
+When you hand back, include: what you authored, which artboard names and sizes, any coordinate or offset you need the coding agent to change, the verify output, and captures.
+
+---
+
+# Part B — Managing agent
+
+## Ownership boundaries
+
+| Path | Owner | Rule |
+| --- | --- | --- |
+| `app/art/*.rml`, art in `scene.rml` (shapes, fills, layout) | Visual agent | Art only; preserve ids |
+| `app/world.luau` | Coding agent | Mirror of the TypeScript world; never hand-edited data |
+| `src/world/*.ts` | Coding agent | Single source of truth for geography, camera, course |
+| `scripts/emit-chart-tables.ts` | Coding agent | Generates the Luau data block |
+| `app/scene.rml` view model, listeners, semantic labels | Coding agent | The UI contract |
+| `android/**`, `scripts/build-mobile.sh`, `scripts/check-mobile-ui.mjs` | Coding agent | Host, build, and checks |
+| `docs/**`, `progress.md` | Whoever changes behavior | Record it in `progress.md` |
+
+The atlas data block in `app/world.luau` sits between `BEGIN ATLAS DATA` / `END ATLAS DATA` and is **generated**. To change geography: edit `src/world/atlas.ts`, run the emitter, paste the block, then `npm test` — `tests/atlas.test.ts` fails loudly if the copy drifts.
+
+## Verification gates
+
+```sh
+npm test                     # 719 tests; the suite includes the geography/camera/course pins
+npm run typecheck            # tsc --noEmit
+npm run mobile:check         # Rive compile + inspection + five pointer batches
+npm run mobile:build         # signed .riv into res/raw + debug APK
+```
+
+Device gates (USB Pixel 8 Pro, `adb reverse tcp:4318 tcp:4318`, `npm run mobile:world` running):
+
+```sh
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -W -n com.studioveldkaap.openera/.MainActivity --es server http://127.0.0.1:4318
+```
+
+The `--es server` extra re-points a phone that kept an old endpoint preference. The app remembers the last endpoint, so if a test host moved ports, either pass the extra or clear the app's `open-era` preferences.
+
+**Fixed: the layout artboard drew nothing on Android.** Two separate faults,
+both host-only, both green in `mobile:check`:
+
+1. **An absolutely positioned `LayoutComponent` directly under `<Artboard>`
+   never paints.** rive-android gives the artboard root no containing block, so
+   the box resolves to zero and clips everything inside it. With the HUD as a
+   root-level `positionType="absolute"` component the phone drew the scripted
+   chart alone: no header, no port card, no dock, so every tap looked dead. The
+   HUD now nests inside a full-bleed `LayoutComponent name="Screen"` (the
+   chart's parent), where absolute positioning resolves against the screen box.
+   Isolated on device: chart removed → still blank; HUD switched to flow →
+   painted; nested inside `Screen` → painted with the chart present.
+2. **`Fit.Layout()` resizes the artboard to the surface's device pixels**, so a
+   1280x640 design renders at 57% scale on a 2244-pixel-wide phone — legible
+   only if you hold it to your face. The host is back to `Fit.Contain()`, which
+   keeps one point one point and letterboxes 114 px each side in the artboard
+   fill colour. That colour is the same teal as the sea, so the bars are
+   invisible on screen.
+
+**Still open: the artboard instances draw no art.** `islands`, the ship on the
+chart and the captain ashore all fall back to the procedural ellipses and
+markers. The cause found so far is that every `ScriptInputArtboard` is `late()`,
+so it is still nil inside `init` and the instances made there are never
+replaced — `ensureArt` now makes them on first use, which is correct but did not
+by itself make them paint. A probe drawing a sprite artboard at a fixed
+screen position draws nothing even though a magenta `drawPath` at the same spot
+does, while the island artboards drawn inside the camera transform do paint.
+Next: compare the two draw sites (`art()` inside vs outside the camera
+`Mat2D`), and check whether an instanced artboard needs `resize` before `draw`.
+
+Nothing merges without: tests green, `mobile:check` green, and a device capture for anything that changes what a player sees. Record the result in `docs/assets/mobile/verification.json` and add a `progress.md` entry.
+
+## Queue, in order
+
+1. **Eight ship facings** — art against `docs/assets/reference3d/sheet-ship.png`, then a coding task to bind `WorldUi.shipHeading` (id `10:165`) to the artboard and delete the bow marker in `drawShip`. Small, high impact, unblocks the "does the ship face where it sails" question.
+2. **Landmark actions** — the outstanding gameplay gap: a site is named today but does nothing. Smallest honest slice: pressing the primary action while standing on a selected site logs a local readout (no server command, no new event), so the loop "walk a shore, find a wreck, read it" closes. Keep the rule layer in `src/sim` untouched until a decision is made about survey orders.
+3. **Island map art integration** — visual agent authors `*Map` artboards, coding agent adds a lookup in `drawShoreWorld` that draws art when present and keeps the procedural path as fallback. Coordinate contract is in Part A; verify landmarks still tap.
+4. **Glassport chart art** — replaces the reused Verdant Cay art; independent of 3.
+5. **Live-mode passage fidelity** — a local open-water course is a preview; a server passage still overrides it. Decide whether the connected client should refuse open-water courses or keep the preview ship to the server's last position. This is a product call, not a bug.
+6. **Portrait layout** — the artboard is authored at 1280 × 640 and the host letterboxes it with `Fit.Contain`. Portrait still needs its own layout component and a breakpoint; the nested `Screen` component is the place to add it.
+7. **Cloudflare tunnel on the phone** — the route is documented in `app/README.md` but never exercised end to end. Needed for a phone without working WiFi once the cable is not an option.
+8. **Release signing** — debug APK only today.
+
+## Card state machine (contract)
+
+The card is a menu, not a HUD. Art and copy have to hold up in exactly these three states; there is no fourth.
+
+| `panel` | Meaning | Card | Ship | Player |
+| --- | --- | --- | --- | --- |
+| `0` | Under way, or walking a shore | Hidden | Sailing the course | Ship on the chart, captain on a shore map |
+| `1` | Island preview | Visible: category reads `Your port` / `A charted port` / `An unclaimed shore`, anchorage or `No harbour`, landmark count, one button (`Travel to`, or `Go ashore` when you are already there, or `Under sail…` mid-passage) | Holds station wherever it was | Ship on the chart |
+| `2` | Landfall | Visible: `Ashore · landfall`, anchorage, landmark count, nearest landmark, `Return to sea` plus `Survey the shore` on settled shores | Anchored at the atlas anchorage of the shore you are on | Captain at the landing point |
+
+Invariants:
+
+- **Tapping an island never moves the player.** `tapChart` sets `selected` and `panel = 1` and stops. Only `Travel to` (action `1` with a preview up) lays a course, and only when the target is not the shore already under you.
+- **Tapping open water steers at once** and sets `panel = 0`, because a menu that stays up while the ship moves is a menu covering the thing you want to watch.
+- **Any passage hides the menu.** While `panel == 0` the card is not hit-testable at all (`inTapHud` ignores the card region), so a tap meant for the sea always reaches the sea.
+- **Arrival is automatic.** When the last course leg completes at a charted island, the client opens that shore and raises `panel = 2`. The player does not have to tap again to find out they arrived.
+- **`Return to sea` is always local**, connected or not, and restores the exact chart camera the shore was entered from. It is action `1` while `level == 1`.
+- **Copy lives in data, never in art.** The card's fact rows are `factOne`/`factTwo`/`factThree`; the connected host fills them from the server's own landfall report (`LocalWorldBridge.kt`), which is why the landfall card can be richer than the preview card. Never bake text into a card artboard.
+- **The art hook is `panelDisplay` (`10:168`)**: `0` is flex (card shown), `1` is none (card hidden). It is deliberately not called `panelVisible`, because the value is the Rive display mode.
+
+
+- **Atlas drift.** The Luau block is a copy. Run the emitter, paste between the markers, test.
+- **Two copies of every shared constant.** `src/world/navigation.ts` and `app/world.luau` both hold the camera multiples (`1.3`, `2.2`), the coast ellipse (`0.42`), and the travel base (`900`). Change both, or the camera and the checks disagree.
+- **Selection ownership.** In live mode the host (`LocalWorldBridge`) owns `selectedIsland`: it snaps to the party's real `locationId` when a passage ends, and `world.luau` adopts the published value each frame. A local open-water tap must not refresh the card. This was two separate bugs; do not reintroduce either.
+- **Raw `BufferGeometry` has no normals.** The models in `tools/reference3d/models.mjs` are built from hand-listed quads; without `computeVertexNormals()` every surface renders pure black in the WebGL viewer while the software rasterizer's contact sheets look correct, because the rasterizer computes its own normals. If the viewer goes black, that is the first suspect.
+- **`Return to chart` vs `Set sail`.** Ashore (`level == 1`) the primary action is always `Return to chart` and is handled locally. From the chart, tapping the shore you are anchored at opens its map; the primary button sends the order. Any change here must keep `npm run mobile:check` batch 2 green.
+- **Artboard ids.** `scene.rml` references `0:13`–`0:17`. Renaming or reordering artboards breaks the build with a confusing error.
+- **Float size.** `WorldUi` numbers travel as `Float` over the Rive Android bridge; `shipX/shipY` are ~10⁴ and fine, but never publish values near 10⁷.
+- **Rive CLI packaging.** `rive build app --android` needs an internal Rive checkout (`RIVE_ROOT`); the project ships a Kotlin host instead. Do not switch the packaging path without solving that.
+- **ADB reverse is not sticky across replugs.** Re-run `adb reverse tcp:4318 tcp:4318`; a silent no-connection is usually this.
+
+## Decisions already made (do not relitigate without the owner)
+
+Ten-times atlas (32000 × 20000; islands 16000 × 11000) · travel at 900 world units/s · speed stops 1×/2×/5× with 5× labeled as development · octilinear courses of at most two legs · facing as a 0–7 index with `N` at 0, clockwise · four harbour shores and two wild shores that refuse orders · exact chart-camera restore on return · all game rules stay in `src/sim`; the client observes the player-safe API.
+
+## Open questions for the owner
+
+- Should a connected client show a local course at all, or hold the ship at the server's last reported position until a passage is ordered? (Queue item 5.)
+- Do landmark reads ever become server-visible surveys, or stay purely local flavour? (Queue item 2.)
+- Is portrait a requirement for the next milestone, or is landscape-only acceptable for the visual slice?
+
+## Links
+
+- [Integration contract and gestures](README.md)
+- [Geography source of truth](../src/world/atlas.ts) · [camera](../src/world/camera.ts) · [course](../src/world/course.ts)
+- [3D cardinal references](../docs/assets/reference3d) (`sheet-ship.png`, `sheet-captain.png`, `manifest.json`) · [generator](../tools/reference3d) (`render.mjs`, `models.mjs`, `viewer.html`)
+- [Verification record](../docs/assets/mobile/verification.json) · [phone captures](../docs/assets/mobile) · [headless captures](../docs/assets/mobile/checks)
+- [Art provenance](art/provenance.json) · [art direction](../docs/design/ui-art-direction.md)

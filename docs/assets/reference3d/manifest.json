@@ -1,0 +1,129 @@
+{
+  "generatedBy": "tools/reference3d/render.mjs",
+  "frame": {
+    "width": 640,
+    "height": 512
+  },
+  "models": {
+    "ship": {
+      "label": "Wayfarer",
+      "notes": "Sloop: mast amidships, boom laid off to leeward, jib to the bowsprit.",
+      "camera": {
+        "position": [
+          0,
+          9.4,
+          14.2
+        ],
+        "target": [
+          0,
+          2.3,
+          0
+        ],
+        "fov": 32
+      },
+      "order": "N, NE, E, SE, S, SW, W, NW — row-major, north first",
+      "frames": [
+        {
+          "heading": 0,
+          "compass": "N",
+          "file": "ship-0.png"
+        },
+        {
+          "heading": 1,
+          "compass": "NE",
+          "file": "ship-1.png"
+        },
+        {
+          "heading": 2,
+          "compass": "E",
+          "file": "ship-2.png"
+        },
+        {
+          "heading": 3,
+          "compass": "SE",
+          "file": "ship-3.png"
+        },
+        {
+          "heading": 4,
+          "compass": "S",
+          "file": "ship-4.png"
+        },
+        {
+          "heading": 5,
+          "compass": "SW",
+          "file": "ship-5.png"
+        },
+        {
+          "heading": 6,
+          "compass": "W",
+          "file": "ship-6.png"
+        },
+        {
+          "heading": 7,
+          "compass": "NW",
+          "file": "ship-7.png"
+        }
+      ]
+    },
+    "captain": {
+      "label": "Captain",
+      "notes": "On foot, matched to art/captain.rml: gold-trimmed tricorn, teal coat, cream V collar, gold belt buckle, rolled chart in one fist.",
+      "camera": {
+        "position": [
+          0,
+          2.35,
+          3.75
+        ],
+        "target": [
+          0,
+          0.93,
+          0
+        ],
+        "fov": 30
+      },
+      "order": "N, NE, E, SE, S, SW, W, NW — row-major, north first",
+      "frames": [
+        {
+          "heading": 0,
+          "compass": "N",
+          "file": "captain-0.png"
+        },
+        {
+          "heading": 1,
+          "compass": "NE",
+          "file": "captain-1.png"
+        },
+        {
+          "heading": 2,
+          "compass": "E",
+          "file": "captain-2.png"
+        },
+        {
+          "heading": 3,
+          "compass": "SE",
+          "file": "captain-3.png"
+        },
+        {
+          "heading": 4,
+          "compass": "S",
+          "file": "captain-4.png"
+        },
+        {
+          "heading": 5,
+          "compass": "SW",
+          "file": "captain-5.png"
+        },
+        {
+          "heading": 6,
+          "compass": "W",
+          "file": "captain-6.png"
+        },
+        {
+          "heading": 7,
+          "compass": "NW",
+          "file": "captain-7.png"
+        }
+      ]
+    }
+  }
+}

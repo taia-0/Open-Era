@@ -1,0 +1,18 @@
+name: open-era
+main: OpenEra
+app:
+  id: com.studioveldkaap.openera
+  title: Open Era
+  version: "0.2.0"
+  orientation: landscape
+  statusBar: false
+  allowNet: true
+illustrate:
+  teamId: 1100338
+exclude:
+  - fonts/*OFL.txt
+  - fonts/source
+  - art/*.svg
+logs:
+  file: build/rive.log
+  problems: build/problems.log

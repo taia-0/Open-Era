@@ -1,0 +1,241 @@
+{
+ "date": "2026-12-01",
+ "agent": "Codex",
+ "baseCommit": "485b55c",
+ "device": "USB Pixel 8 Pro, ARM64",
+ "riveCli": "1.11.0",
+ "androidRuntime": "app.rive:rive-android:11.17.0",
+ "note": "The headless Rive checks, the full test suite, and a physical-phone playtest were run against the 10x atlas on 2026-11-30. Device rows dated 2026-11-28 were recorded against the earlier 3200 x 2000 chart. On 2026-12-01 the HUD was made to paint on the phone: the absolute HUD now nests inside a full-bleed Screen component and the host is back to Fit.Contain.",
+ "simulationRegression": {
+  "command": "npm test",
+  "typecheck": "passed",
+  "tests": 719,
+  "passed": 719,
+  "failed": 0
+ },
+ "riveChecks": {
+  "command": "npm run mobile:check",
+  "artboards": 6,
+  "inspectionProblems": 0,
+  "behaviors": [
+   "wide 32000 x 20000 chart opens with all six islands in open water",
+   "drag pans the chart; double-tap zooms on the tapped point",
+   "tap a shore opens its own 16000 x 11000 island map, far larger than one screen",
+   "island map pans and clamps at its edges; Return to chart restores the exact chart camera",
+   "tapping open water lays an octilinear course and the ship traverses it",
+   "shipHeading publishes all eight compass facings while underway",
+   "the development button cycles 1x -> 2x -> 5x course speed",
+   "wild shore opens, is walkable, and refuses an order",
+   "port selection",
+   "crew tab",
+   "journal tab",
+   "sail order",
+   "pause freezes preview time",
+   "speed cycle",
+   "landfall pauses",
+   "single-watch advance",
+   "live stepping requests server rather than local simulation"
+  ]
+ },
+ "nativeBuild": {
+  "command": "npm run mobile:build",
+  "result": "Rive published and signed; assembleDebug produced app-debug.apk; installed and opened on the USB Pixel 8 Pro.",
+  "package": "com.studioveldkaap.openera"
+ },
+ "editorExport": {
+  "file": "app/build/open-era.rev",
+  "roundTrip": "Reimported into a fresh Rive project, compiled successfully, six artboards, zero inspection problems."
+ },
+ "devicePlaytest": [
+  {
+   "action": "Travel from Crown Harbor to Verdant Cay through the phone",
+   "result": "Server travel state recorded four watches; purse-funded passage charged 12 gold in total."
+  },
+  {
+   "action": "Survey Verdant Cay through the phone",
+   "result": "The server recorded the survey and the port panel showed current direct observations."
+  },
+  {
+   "action": "Buy twelve provisions through the quoted port action",
+   "before": {
+    "tick": 11,
+    "purse": 96,
+    "provisions": 29.664
+   },
+   "after": {
+    "tick": 12,
+    "purse": 84.12,
+    "provisions": 41.088
+   },
+   "result": "The market event records twelve provisions bought for 11.88; the subsequent tick consumed 0.576 provisions."
+  },
+  {
+   "action": "Stop and restart the local server",
+   "result": "Phone paused and displayed disconnection. SQLite recovery exactly preserved tick 12, Verdant Cay, purse 84.12 and provisions 41.088; phone reconnected."
+  },
+  {
+   "action": "Return to Crown Harbor at 4x through the phone",
+   "result": "Arrived at tick 16 with purse 72.12. The phone displayed the landfall receipt and Resume, and repeated health reads remained at tick 16."
+  },
+  {
+   "action": "Open the live chart after reinstall",
+   "result": "Six islands spread across the viewport; card shows Verdant Cay at anchor after the earlier voyage; live values and Survey shore action present."
+  },
+  {
+   "action": "Drag and double-tap the chart through the phone",
+   "result": "One-finger drag moved the camera inside the 3200 x 2000 bounds; two quick taps zoomed on the tapped point."
+  },
+  {
+   "action": "Tap Crown Harbor, pan its island map, then tap Chart",
+   "result": "Crown Harbor map opened at 1600 x 1100; a swipe shifted the shore; Chart restored the chart camera exactly as before the tap."
+  },
+  {
+   "action": "Tap Verdant Cay while at Crown, then Set sail",
+   "result": "The island map opened with card category CHARTED WATERS (not ASHORE); Set sail reached the server as travel from crown-harbor to verdant-cay with four watches remaining."
+  },
+  {
+   "action": "Step watches to landfall on the island map",
+   "result": "Server locationId became verdant-cay at tick 23; the card showed the landfall receipt, AT ANCHOR values, and the survey action; Chart returned with the camera unchanged."
+  },
+  {
+   "action": "Open Brinewatch, a wild shore",
+   "result": "The island map opened from the chart; the card read ASHORE / Brinewatch / No flag / No harbour. Tapping the action left the map open, logged 'No harbour at Brinewatch. Chart a port to make landfall.', and the server tick stayed at 23, so no command was sent."
+  },
+  {
+   "action": "Kill and restart the world server mid-session",
+   "result": "Phone paused on the disconnect card with the last snapshot; after restart the phone reconnected on the next poll with tick, port, purse, and provisions preserved."
+  },
+  {
+   "action": "Open the 10x chart on the phone and drag it",
+   "result": "A 32000 x 20000 chart opened with the six shores far apart; a one-finger drag moved the camera and revealed open water, with the port card unchanged."
+  },
+  {
+   "action": "Tap open water, then cycle Change speed to 5x",
+   "result": "Log read 'Course laid E across open water.'; route dots ran from the ship to a destination ring, the ship traversed at 5x, and the log then read 'Hove to. Tap anywhere to lay another course.' with the ship at the tapped point."
+  },
+  {
+   "action": "Tap the home shore, pan its island map, then press Return to chart",
+   "result": "The island map opened ASHORE at 16000 x 11000 units with procedural coast, terrain, town, and landmarks far larger than one screen; a swipe revealed new shoreline; Return to chart restored the chart at the identical camera."
+  },
+  {
+   "action": "Launch against a world where the party had already landed at Glassport",
+   "result": "The card followed the party to Glassport (AT ANCHOR) instead of the previously selected Crown Harbor, confirming the host now syncs the selection to the party's real port."
+  },
+  {
+   "action": "Open the build on the phone and press the port card's action",
+   "result": "Header, chart, port card and dock all paint at one point per point (Fit.Contain, 114 px letterbox in the sea colour). Pressing the card action hides the card and starts the passage; the card returns on arrival.",
+   "before": {
+    "hud": "absent \u2014 chart only"
+   },
+   "after": {
+    "hud": "header, card, log and dock visible"
+   }
+  }
+ ],
+ "captures": {
+  "device": {
+   "note": "Recorded on the phone. The 10x rows are the 2026-11-30 build; phone-map, phone-underway, phone-company, phone-chart-zoom, and phone-wild-refused are the earlier 3200 x 2000 chart.",
+   "chartWide": "phone-chart-wide.png",
+   "chartPan": "phone-chart-pan.png",
+   "course": "phone-course.png",
+   "islandMap": "phone-island-map.png",
+   "islandPan": "phone-island-pan.png",
+   "chartReturn": "phone-chart-return.png",
+   "map": "phone-map.png",
+   "voyage": "phone-underway.png",
+   "company": "phone-company.png",
+   "chartZoom": "phone-chart-zoom.png",
+   "wildRefused": "phone-wild-refused.png",
+   "hudFixed": "phone-hud-fixed.png",
+   "hudUnderway": "phone-hud-underway.png"
+  },
+  "headless": {
+   "note": "Captured by npm run mobile:check at the 1280 x 640 desktop CLI viewport.",
+   "chart": "checks/chart.png",
+   "chartReturn": "checks/chart-return.png",
+   "islandOpen": "checks/island-open.png",
+   "islandPan": "checks/island-pan.png",
+   "islandZoom": "checks/island-zoom.png",
+   "underway": "checks/underway.png",
+   "landfall": "checks/landfall.png",
+   "openWater": "checks/open-water.png"
+  }
+ },
+ "desktopBenchmark": {
+  "frames": 240,
+  "meanRenderMs": 0.584,
+  "p95RenderMs": 0.664,
+  "note": "Desktop CLI measurement; not a physical-phone FPS claim."
+ },
+ "remainingScope": [
+  "authored per-island map art (island maps are procedural today)",
+  "island site actions (sites are selectable and named, but not yet interactive)",
+  "eight authored ship facing sprites wired to shipHeading",
+  "full communications",
+  "detailed party and settlement screens",
+  "combat phase UI",
+  "account authentication",
+  "portrait adaptation",
+  "release signing"
+ ],
+ "resources": "Local server and USB reverse forwarding only. No cloud resources created.",
+ "navigation": {
+  "worldUnits": {
+   "width": 32000,
+   "height": 20000
+  },
+  "islandUnits": {
+   "width": 16000,
+   "height": 11000
+  },
+  "course": {
+   "headings": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+   ],
+   "maxLegs": 2,
+   "speedUnitsPerSecond": 900,
+   "speedSteps": [
+    1,
+    2,
+    5
+   ],
+   "facingViewModelProperty": "shipHeading",
+   "source": "src/world/course.ts"
+  },
+  "atlasEndpoint": "GET /api/atlas",
+  "islands": [
+   {
+    "id": "crown-harbor",
+    "settled": true
+   },
+   {
+    "id": "verdant-cay",
+    "settled": true
+   },
+   {
+    "id": "cinder-key",
+    "settled": true
+   },
+   {
+    "id": "glassport",
+    "settled": true
+   },
+   {
+    "id": "gulls-rest",
+    "settled": false
+   },
+   {
+    "id": "brinewatch",
+    "settled": false
+   }
+  ],
+  "unitTests": 29
+ }
+}
