@@ -28,6 +28,14 @@ Git remains the complete history. This file exists for three things git does not
 - Links    — PR, playtest, design doc
 ```
 
+### 2026-12-07 — Script-drawn art confirmed painting on the phone
+- Claude Code / `feature/world-atlas-island-maps` / `docs/assets/mobile/verification.json`, `app/HANDOFF.md` / Verification
+- Changed  — no code. The 2026-12-01 open item ("the artboard instances still paint no art") is closed: the `ensureArt` lazy instancing already in `app/world.luau` is the fix. The handoff's "Still open" note is rewritten as fixed.
+- Why      — the handoff named this as the blocker for all new art on the device, and nothing had re-tested it since the HUD fix.
+- Verified — `npm run mobile:install` from `95d0e21` with Rive CLI 1.13.0, USB Pixel 8 Pro, preview mode (no server): island art and `WayfarerSprite` (`0:19`) paint on the chart; `Go ashore` shows `WayfarerSprite` at 1.8× at the anchorage and `CaptainSprite` (`0:18`) at the landing; a ground tap walks the captain and hides the card. Captures `docs/assets/mobile/phone-sprite-chart.png`, `phone-sprite-landfall.png`, `phone-sprite-walking.png`. Earlier in the session: `npm test` 727/727, `tsc --noEmit` clean, `rive app --verify` clean.
+- Left open — art, not code: the shore map is still procedural blobs, the anchored ship at 1.8× fills about a third of the screen and overlaps the landing, and neither sprite has facings yet (HANDOFF Part A items 1–2).
+- Links    — [handoff](app/HANDOFF.md), [verification](docs/assets/mobile/verification.json)
+
 ### 2026-12-01 — The HUD paints on the phone
 - Cursor / working tree / `app/scene.rml`, `app/world.luau`, `MainActivity.kt`, `tests/android-host.test.ts`
 - Changed  — the HUD is no longer a root-level absolute component: it nests inside a full-bleed `LayoutComponent name="Screen"` that also parents the chart, and the host renders with `Fit.Contain()` again. `ensureArt` makes every script-input artboard instance on first use instead of in `init`.

@@ -125,11 +125,22 @@
    "action": "Open the build on the phone and press the port card's action",
    "result": "Header, chart, port card and dock all paint at one point per point (Fit.Contain, 114 px letterbox in the sea colour). Pressing the card action hides the card and starts the passage; the card returns on arrival.",
    "before": {
-    "hud": "absent \u2014 chart only"
+    "hud": "absent — chart only"
    },
    "after": {
     "hud": "header, card, log and dock visible"
    }
+  },
+  {
+   "date": "2026-12-07",
+   "agent": "Claude Code",
+   "action": "Build from 95d0e21 with Rive CLI 1.13.0 (mobile:install), open the preview without a server, tap Go ashore at Crown Harbor, then tap the ground",
+   "result": "Script-drawn artboard instances paint on the device: WayfarerSprite (0:19) on the chart at Crown Harbor, WayfarerSprite at 1.8x at the anchorage ashore, and CaptainSprite (0:18) at the landing; the captain walks to the tapped point and the landfall card hides. Closes the open item that the instances drew no art.",
+   "captures": [
+    "docs/assets/mobile/phone-sprite-chart.png",
+    "docs/assets/mobile/phone-sprite-landfall.png",
+    "docs/assets/mobile/phone-sprite-walking.png"
+   ]
   }
  ],
  "captures": {

@@ -223,16 +223,15 @@ both host-only, both green in `mobile:check`:
    fill colour. That colour is the same teal as the sea, so the bars are
    invisible on screen.
 
-**Still open: the artboard instances draw no art.** `islands`, the ship on the
-chart and the captain ashore all fall back to the procedural ellipses and
-markers. The cause found so far is that every `ScriptInputArtboard` is `late()`,
-so it is still nil inside `init` and the instances made there are never
-replaced — `ensureArt` now makes them on first use, which is correct but did not
-by itself make them paint. A probe drawing a sprite artboard at a fixed
-screen position draws nothing even though a magenta `drawPath` at the same spot
-does, while the island artboards drawn inside the camera transform do paint.
-Next: compare the two draw sites (`art()` inside vs outside the camera
-`Mat2D`), and check whether an instanced artboard needs `resize` before `draw`.
+**Fixed: the artboard instances drew no art.** Every `ScriptInputArtboard` is
+`late()`, so it is still nil inside `init` and an instance made there is never
+replaced; `ensureArt` makes the instances on first use instead. Re-checked on
+2026-12-07 with a fresh `npm run mobile:install` (commit `95d0e21`, Rive CLI
+1.13.0) on the USB Pixel 8 Pro: the island art, `WayfarerSprite` on the chart,
+`WayfarerSprite` at the anchorage ashore and `CaptainSprite` walking the shore
+all paint (`docs/assets/mobile/phone-sprite-*.png`). The earlier blank-probe
+note predates that build. If a sprite goes blank again, suspect a default state
+machine on the instanced artboard first (see "The sprite twins").
 
 Nothing merges without: tests green, `mobile:check` green, and a device capture for anything that changes what a player sees. Record the result in `docs/assets/mobile/verification.json` and add a `progress.md` entry.
 
