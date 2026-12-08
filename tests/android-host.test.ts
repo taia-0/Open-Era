@@ -120,3 +120,65 @@ test("the check-in opens and closes through the chart script", () => {
   );
   assert.match(host, /bridge\.connected && bridge\.mode == 2/, "the host shows the check-in exactly when the script is in connected journal mode");
 });
+
+// The chart's ports and ships are two host-fed view-model lists. The scene
+// declares the fields, the script reads them by name, and the host writes them
+// by name; nothing checks those names at build time, so this does.
+const chartLists = readFileSync(
+  new URL("../android/app/src/main/java/com/studioveldkaap/openera/ChartLists.kt", import.meta.url),
+  "utf8",
+);
+
+function viewModelFields(name: string): string[] {
+  const start = scene.indexOf(`<ViewModel name="${name}"`);
+  assert.ok(start > 0, `the scene declares a ${name} view model`);
+  const body = scene.slice(start, scene.indexOf("</ViewModel>", start));
+  return [...body.matchAll(/<ViewModelProperty\w+ name="(\w+)"/g)].map((match) => match[1]);
+}
+
+test("the chart lists agree on their field names across scene, script and host", () => {
+  const written = new Set([...chartLists.matchAll(/item\.set(?:Number|Color)\("(\w+)"/g)].map((match) => match[1]));
+  const declared = new Set<string>();
+  for (const [model, list] of [["MapPort", "ports"], ["MapShip", "ships"]] as const) {
+    assert.match(scene, new RegExp(`<ViewModelPropertyList name="${list}"`), `WorldUi has a ${list} list`);
+    assert.match(chartLists, new RegExp(`create\\("${model}"\\)`), `the host makes ${model} items`);
+    assert.match(chartLists, new RegExp(`appendToList\\("${list}"`), `the host appends to ${list}`);
+    for (const field of viewModelFields(model)) {
+      declared.add(field);
+      assert.ok(written.has(field), `the host never writes ${model}.${field}`);
+    }
+  }
+  for (const [, field] of world.matchAll(/item(?:Number|Color)\(item,'(\w+)'\)/g)) {
+    assert.ok(declared.has(field), `the script reads '${field}', which neither list declares`);
+  }
+});
+
+test("the host replaces the scene's preview items before it draws the server's world", () => {
+  assert.match(chartLists, /removeFromListAtIndex\(list, 0\)/, "the preview ports and ships must not survive a connection");
+  assert.match(chartLists, /item\.close\(\)/, "a dropped list item is a native resource and has to be closed");
+});
+
+test("the host's offline island list is the atlas, in chart order", async () => {
+  const { WORLD_ATLAS } = await import("../src/world/atlas.ts");
+  const bridge = readFileSync(
+    new URL("../android/app/src/main/java/com/studioveldkaap/openera/LocalWorldBridge.kt", import.meta.url),
+    "utf8",
+  );
+  const fallback = bridge.slice(bridge.indexOf("val fallbackIslands"), bridge.indexOf("val descriptions"));
+  const listed = [...fallback.matchAll(/ChartedIsland\("([a-z-]+)", "([^"]+)", (true|false)/g)].map((match) => ({
+    id: match[1],
+    name: match[2],
+    settled: match[3] === "true",
+  }));
+  assert.deepEqual(listed, WORLD_ATLAS.islands.map((island) => ({ id: island.id, name: island.name, settled: island.settled })));
+});
+
+test("a charted port the world has not seeded gets a card, never a passage", () => {
+  const bridge = readFileSync(
+    new URL("../android/app/src/main/java/com/studioveldkaap/openera/LocalWorldBridge.kt", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(bridge, /\.first \{ it\.getString\("id"\) == portId \}/, "a port missing from the world must not throw while rendering");
+  assert.match(bridge, /if \(settlement\(world, target\.id\) == null\) \{[\s\S]{0,400}return@withLock/, "Travel to an unseeded port sends no order");
+  assert.match(bridge, /else if \(settlement\(world, island\.id\) == null\) \{[\s\S]{0,900}"Not yet open"/, "its card says the passage is not open");
+});

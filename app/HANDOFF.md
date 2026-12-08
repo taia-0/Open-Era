@@ -1,7 +1,7 @@
 # Handoff: visual agent and managing agent
 
-**Date:** 2026-11-30 · **Branch:** `feature/world-atlas-island-maps` · **Tree:** uncommitted working changes
-**Verified:** `npm test` 719/719, `tsc --noEmit` clean, `npm run mobile:check` all batches green, APK installed and played on a USB Pixel 8 Pro.
+**Date:** 2026-12-08 · **Branch:** `feature/world-atlas-island-maps` · **Tree:** uncommitted working changes
+**Verified:** `npm test` 741/741, `tsc --noEmit` clean, `npm run mobile:check` all batches green, APK installed and played on a USB Pixel 8 Pro.
 
 This document has two audiences. Read only your part.
 
@@ -18,8 +18,8 @@ The interaction backbone is built. Nothing in this list is a placeholder for fut
 
 | Area | State |
 | --- | --- |
-| World chart | 32000 × 20000 world units, six islands 4800–8200 wide, pan/zoom/double-tap, clamped to bounds, opening camera shows 30,769 × 15,385 units (nearly the whole sea) |
-| Course routing | Tap anywhere → octilinear course (at most two legs, only the eight compass bearings N, NE, E, SE, S, SW, W, NW), drawn as route dots plus a destination ring, walked at 900 units/s |
+| World chart | The Tier 1 sea: 64000 × 40000 world units, fourteen islands 4000–8200 wide (nine ports, five wild), eight named waters lettered on the sea, seven shoals, three deep basins, twelve trade lanes (five trunks), pan/zoom/double-tap, clamped to bounds. The chart opens on home waters: the longer screen side spans 46000 units, leaning 30% toward the middle of the sea. Zoomed out, the whole sea fits |
+| Course routing | Port to port keeps to the trade lanes (`routes` in the atlas block names each passage's lanes, every lane a Catmull-Rom curve through its waypoints). Tap open water → octilinear course (at most two legs, only the eight compass bearings). Both are drawn as route dots plus a destination ring, sailed at 1500 units/s. Other captains and the server's passage ride the same lanes |
 | Speed | `Change speed` cycles 1× → 2× → 5× (5× is the development traverse speed) |
 | Ship facing | `WorldUi.shipHeading` publishes 0–7 (`0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW`); the script draws `WayfarerN/NE/E/SE/S` (`0:20`–`0:24`) for 0–4 and mirrors E, SE, NE for W, SW, NW; the wake turns with the bearing; the anchored hull ashore keeps its arrival bearing (`anchorHeading`) |
 | Card states | Three states, driven by `panelDisplay` (`10:168`): `0` = card visible, `1` = card hidden. Tapping an island opens the **preview** card and never starts a passage; pressing `Travel to` starts it and hides the card; arriving opens the **landfall** card with anchorage, landmark count and `Return to sea` |
@@ -38,7 +38,7 @@ What is not built: landmark **actions** (a landmark reads today, it does nothing
 
 You are expected to work from [`app/AGENTS.md`](AGENTS.md): `rive schema` / `rive docs` over memory, edit `.rml` by hand, verify after every edit, and never write a script that generates RML. Illustrated art should come from `rive illustrate` (Quiver, agent credits from Studio VeldKaap 1100338 — say so in provenance and to the user). Bars, rings, dividers, and icons you draw yourself.
 
-**Do not edit** `app/world.luau`, `src/world/*`, `scripts/emit-chart-tables.ts`, `scripts/check-mobile-ui.mjs`, or the Android sources. Those are coding-agent territory. If an art decision needs a coordinate, a scale, an offset, a new `WorldUi` property, or a new script input, ask and the coding agent changes it. An art edit that silently moves a landmark off its atlas point will break taps and tests.
+**Do not edit** `app/world.luau`, `app/atlas.luau`, `src/world/*`, `scripts/emit-chart-tables.ts`, `scripts/check-mobile-ui.mjs`, or the Android sources. Those are coding-agent territory. If an art decision needs a coordinate, a scale, an offset, a new `WorldUi` property, or a new script input, ask and the coding agent changes it. An art edit that silently moves a landmark off its atlas point will break taps and tests.
 
 New artboards that the script must draw (the six island maps, any extra ship facings) must be **components** (`isComponent="true"`) so the script can instance them; the coding agent declares the matching `ScriptInputArtboard` in `scene.rml`.
 
@@ -157,7 +157,7 @@ Each shore is a **16000 × 11000 unit** map drawn procedurally today. One screen
 | Gull's Rest | granite | `GullsRestMap` | — (wild) | (860, 850) | (800, 780) | hill ×4, beach, shoal, forest | Rib and spar (wreck), Rain pool (spring), Old camp, Gull rock (lookout), North beach (anchorage), Stone cairn (ruin) |
 | Brinewatch | marsh | `BrinewatchMap` | — (wild) | (840, 760) | (790, 700) | shoal ×2, hill ×2, beach ×2, marsh | Broken watchtower (lookout), The Bell wreck, Sunken bell (wreck), Rain hollow (spring), Old signal (lookout) |
 
-The full data, including every site's radius, is authoritative in [`src/world/atlas.ts`](../src/world/atlas.ts). To dump the exact block:
+The full data, including every site's radius, is authoritative in [`src/world/atlas.ts`](../src/world/atlas.ts). To print the generated Luau module (add `--write` to update `app/atlas.luau`):
 
 ```sh
 node --experimental-strip-types scripts/emit-chart-tables.ts
@@ -167,11 +167,11 @@ Acceptance: one capture per island at the opening zoom, one at maximum zoom on t
 
 ### 3. Chart island art at the new scale
 
-Chart islands are drawn from `art/*.rml` at `island.width / 600`, i.e. **4800–8200 world units** wide on a 32000-wide sea; the opening camera shows 30,769 units, so an island is 16–27% of the screen width. That is bigger than the old 600 × 400 art was designed for, and the current art still reads acceptably at this size.
+Chart islands are drawn from `art/*.rml` at `island.width / 600`, i.e. **4000–8200 world units** wide on a 64000-wide sea; the opening camera shows 46,000 units, so an island is 9–18% of the screen width. That is bigger than the old 600 × 400 art was designed for, and the current art still reads acceptably at this size.
 
 - Keep the **600 × 400** artboard bounds: the script centres art on the island position with `isl.x − 300 × scale, isl.y − 200 × scale`, and the hit shape (`islandHitRadius`) is an ellipse of `0.55w × 0.4w`.
 - **Glassport currently reuses Verdant Cay's artboard** (`art=4` maps to the green island). A distinct Glassport is the most valuable chart art: pale cliffs, glassworks, cool light, recognisably different from Verdant Cay.
-- Wild shores (`Gull's Rest`, `Brinewatch`) have **no** chart art and draw as procedural ellipses. Authoring art for them needs a one-line atlas change by the coding agent — ask before drawing.
+- Ten shores have **no** chart art: the wild shores (`Gull's Rest`, `Brinewatch`, `Wrecker's Teeth`, `Ashfall`, `Fernholm`) and the five Tier 1 ports (`Lanternfall`, `Saltwick`, `Tern Haven`, `Sablecove`, `Highmoor`). They draw as silhouettes from their own atlas coastline: a shallows ring, beach, land in the biome's colour, terrain patches, and for a port a harbour opening south to the dock and the roofs of its town. Authoring art for one needs a one-line atlas change by the coding agent — ask before drawing.
 - Optional and lower value: a second, denser artboard for the two largest islands if the 600 × 400 art looks soft when zoomed to max.
 
 ### 4. Landmark icons
@@ -216,17 +216,17 @@ When you hand back, include: what you authored, which artboard names and sizes, 
 | `app/art/*.rml`, art in `scene.rml` (shapes, fills, layout) | Visual agent | Art only; preserve ids |
 | `app/world.luau` | Coding agent | Mirror of the TypeScript world; never hand-edited data |
 | `src/world/*.ts` | Coding agent | Single source of truth for geography, camera, course |
-| `scripts/emit-chart-tables.ts` | Coding agent | Generates the Luau data block |
+| `scripts/emit-chart-tables.ts`, `app/atlas.luau` | Coding agent | Generates the Luau atlas module; never hand-edited |
 | `app/scene.rml` view model, listeners, semantic labels | Coding agent | The UI contract |
 | `android/**`, `scripts/build-mobile.sh`, `scripts/check-mobile-ui.mjs` | Coding agent | Host, build, and checks |
 | `docs/**`, `progress.md` | Whoever changes behavior | Record it in `progress.md` |
 
-The atlas data block in `app/world.luau` sits between `BEGIN ATLAS DATA` / `END ATLAS DATA` and is **generated**. To change geography: edit `src/world/atlas.ts`, run the emitter, paste the block, then `npm test` — `tests/atlas.test.ts` fails loudly if the copy drifts.
+The atlas data lives in the module `app/atlas.luau`, which is **generated** and loaded by `world.luau` with `require('atlas')`. To change geography: edit `src/world/atlas.ts`, run `node --experimental-strip-types scripts/emit-chart-tables.ts --write`, then `npm test`. `tests/atlas.test.ts` fails loudly if the module drifts from the emitter.
 
 ## Verification gates
 
 ```sh
-npm test                     # 719 tests; the suite includes the geography/camera/course pins
+npm test                     # 748 tests; the suite includes the geography/camera/course pins
 npm run typecheck            # tsc --noEmit
 npm run mobile:check         # Rive compile + inspection + five pointer batches
 npm run mobile:build         # signed .riv into res/raw + debug APK
@@ -293,7 +293,30 @@ Nothing merges without: tests green, `mobile:check` green, and a device capture 
      - **Checked on the Pixel 8 Pro:** open on launch, Noted, reopen from Journal, Show on chart and Back to chart (`docs/assets/mobile/checkin-launch.png`, `checkin-show-on-chart.png`).
      - **Not yet checked on the phone:** the decision buttons. The live world had no decision items, so only the contract test covers them.
      - **Interim behaviour.** A decision queues its command, then advances one watch, as the chart's orders already do. This lasts until the server keeps its own clock.
-   - **Next app slice:** ports and ships on the map from the server, through host view-model lists (the Phase 0 pattern).
+   - **App slice 2, ports and ships from the server: done 2026-12-08.** `WorldUi` has two host-fed lists, `ports` (`MapPort`) and `ships` (`MapShip`), declared in `app/scene.rml` with preview items for the offline chart. `android/.../ChartLists.kt` clears the previews on connection and then updates one item per settlement and per captain in place, so each ship keeps its item.
+     - **Ports.** A pennant in the holder's colour beside the port name. It is paler when only reported, absent when the holder is unknown, and gets a pulsing ring while a battle is underway.
+     - **Ships.** Every other captain the player can see, smaller than the player's ship and on a ring in their faction's colour. Strangers (any other faction, or none) get an outline ring only. The host takes, in order: the captain's own passage, then their port, then a ship met at sea (progress read off the player's own passage), then the last party sighting. Captives and the player's own commander are left out.
+     - **Motion.** Ships under way follow the trade lanes, the same passage as the player's ship. The script glides each one toward the newest reading, keyed by a stable `id`, so a watch reads as sailing rather than a jump.
+     - **In port.** Up to four ships ride in a row on the water under the port's name, and the rest are counted ("+2"). This is the same on every island whatever its harbour art looks like.
+     - **Checked on the Pixel 8 Pro** with the live world, including one advanced watch (`docs/assets/mobile/chart-ports-and-ships.png`). `tests/android-host.test.ts` holds the field names across scene, script and host.
+     - **Known gaps.** Passage lengths come from the sim's own settlement positions, which do not match the atlas until the sim side's "atlas becomes the geography" item lands. Glassport still borrows Verdant Cay's chart art, so its dock point is approximate.
+   - **The Tier 1 sea: charted 2026-12-08.** The atlas went from six islands filling the screen to one sea with room between its shores.
+     - **Geography.** `src/world/atlas.ts` is 64000 × 40000 with fourteen islands. The first six keep their indices and art. Lanternfall, Saltwick, Tern Haven, Sablecove and Highmoor are ports; Wrecker's Teeth, Ashfall and Fernholm are wild. Eight named waters, seven shoals and three deep basins complete it. The Northern Shoals close the direct run from the Crown to Glassport, so trade goes round by Lanternfall and the Glass Strait.
+     - **Lanes.** Twelve lanes (five trunks) run through waypoints from one port's waters to another's (gate to gate since step 1 below). `seaRoute` finds the shortest passage over them, dock to dock. `tests/atlas.test.ts` checks that every port reaches every other and that no lane's curve crosses a shore or a shoal.
+     - **Chart.** The script draws the deeps (feathered), the shoals with rocks, dashed lanes (trunks firmer), the water names in Bree Serif, and lane names once zoomed in past 2.2× fit. Shores without art draw as silhouettes from their coastline. "Travel to" from a harbour keeps to the lanes, and the card's passage fact counts watches by the lanes.
+     - **Phone.** `/api/atlas` is version 2 (`lanes`, `shoals`, `deeps`, `inWorld`). A charted port the world has not seeded shows "A charted port · Not yet open" and sends no order. The host's offline island list matches the atlas (`tests/android-host.test.ts`).
+     - **Checked on the Pixel 8 Pro** with the live world: the opening view, the Glass Strait with Lanternfall's card, and the player's ship on the West Run (`docs/assets/mobile/sea-*.png`).
+     - **Not checked on the phone:** pressing "Not yet open" while docked. The live party was under way, and the script holds every order while sailing. The guard is covered by `tests/android-host.test.ts`.
+     - **Sim side.** The five new ports are not in the world, and passage times still come from the sim's grid. [`docs/design/sim-brief-tier1-geography.md`](../docs/design/sim-brief-tier1-geography.md) asks the sim agents to seed them and to take passage length from the lanes.
+   - **Three map states: accepted 2026-12-08** (decisions 10–14). The map splits into the atlas (safe trade lanes, minutes to hours), island waters (live, where ships intercept) and island terrain (today's walk). [`docs/design/three-map-states.md`](../docs/design/three-map-states.md) has the geography, clocks, rules and build order.
+     - **Step 1, atlas waters and gates: done 2026-12-08.** Every island has waters (an ellipse 1.6× its hit shape; no two touch). Lanes now run gate to gate on the waters edges and enter no other waters; the West Run was rerouted clear of Ashfall. `seaRoute` returns passage `stages` (waters, lane, waters…), and `passageSeconds` times them on the lane clock (`LANE_RATE` 10) and the live clock (`LIVE_RATE` 200): 4–49 minutes a lane, Crown Harbor to Glassport about 48. The chart draws the waters edges and a buoy at each gate, and ships sail dock to gate by `watersPath`, then the lane, then gate to dock. The chart's progress weights the waters stages by `WATERS_PACE` so they pass quickly.
+     - **Checked on the Pixel 8 Pro** with the live world: Crown Harbor's waters edge, its three gate buoys and the lanes leaving from them (`docs/assets/mobile/sea-waters-gates.png`).
+     - **Step 3, the sim brief: written.** [`docs/design/sim-brief-ships-in-time.md`](../docs/design/sim-brief-ships-in-time.md) asks the sim for three places (harbour, waters, lane), lane passages by real time, standing orders at the gate, costs by time, and interceptions through a `contact` seam with the live waters layer. It supersedes item 2 of the Tier 1 geography brief; seeding the five new ports stands.
+     - **Step 2, three states on the phone (offline first): done 2026-12-08.** `viewLevel` 2 is an island's waters. They are framed between bands that keep the log and the bars clear of the gates. The rest of the waters is veiled and the edge dashed, each gate buoy is named "Lane · to Port", and preview traffic loops through the waters. Your own port's card opens them, and so does zooming in over the ship. Zooming out, or "Open the chart", returns to the exact chart camera; a shore opened from the waters returns to them. "Travel to" sails a voyage of stages: live out of the home waters, the lane on the atlas, a hold at the far gate, then make port. A tap on the water takes the helm in the waters (and during the hold), never on a lane. The atlas data moved into the generated module `app/atlas.luau`, because the new code pushed `world.luau` past the type checker's budget. The preview clocks run fast (1500 units a second) so a voyage can be watched; the design's lane and live rates are for the server.
+     - **Checked on the Pixel 8 Pro**, offline (no `adb reverse`): Crown Harbor's waters with their three gates, the Cay Passage on the atlas, and making port at Verdant Cay (`docs/assets/mobile/waters-*.png`). `npm run mobile:check` covers the gate card, the helm, the zoom hand-overs both ways, the hold, and the exact chart return.
+     - **Not yet:** the waters view while connected (step 4, the live waters layer on the server), and other ships than the preview traffic.
+     - **Next on this track:** step 4, the live waters layer, waits on the sim brief (step 3).
+   - **Next app slice:** the port sheet, real data and intelligence ages in a native sheet, replacing the Rive card's facts.
 6. **Glassport chart art** — Phase 3, through the generator, along with the chart art for every Tier 1 island.
 7. **Portrait layout** — waits for the client split (plan §4.3). Native screens make this a layout question, not a Rive artboard question.
 8. **Cloudflare tunnel on the phone** and **release signing** — Phase 4.
@@ -318,10 +341,11 @@ Invariants:
 - **Copy lives in data, never in art.** The card's fact rows are `factOne`/`factTwo`/`factThree`; the connected host fills them from the server's own landfall report (`LocalWorldBridge.kt`), which is why the landfall card can be richer than the preview card. Never bake text into a card artboard.
 - **The art hook is `panelDisplay` (`10:168`)**: `0` is flex (card shown), `1` is none (card hidden). It is deliberately not called `panelVisible`, because the value is the Rive display mode. While connected, journal mode (`mode == 2`) keeps it at `1`, because the native check-in is up instead.
 - **Host actions.** `10` closes (back to sea when ashore), `11` and `12` open crew and journal, `13` shows `selectedIsland` with its card, left of the card, and `14` leaves journal mode without leaving the shore.
+- **Host lists.** `ports` items are `MapPort {island, color, known, battle}` and `ships` items are `MapShip {id, from, to, progress, color, kind}`. Islands are 1-based atlas indices, `to = 0` means in port, `kind` is 1 for the player's faction and 2 for a stranger, and a transparent `color` draws no pennant. The scene's items are previews, and the host replaces them.
 
 
 - **Atlas drift.** The Luau block is a copy. Run the emitter, paste between the markers, test.
-- **Two copies of every shared constant.** `src/world/navigation.ts` and `app/world.luau` both hold the camera multiples (`1.3`, `2.2`), the coast ellipse (`0.42`), and the travel base (`900`). Change both, or the camera and the checks disagree.
+- **Two copies of every shared constant.** `src/world/navigation.ts` and `app/world.luau` both hold the opening view (`OPENING_SPAN` 46000, `OPENING_LEAN` 0.3), the island zoom (`2.2`), and the coast ellipse (`0.42`); `src/world/atlas.ts` and the script both hold `LANE_STEPS` (12), the dock (`x + 0.16w, y + 0.22w`) and the roads (`x + 0.16w, y + 0.5w`). Change both, or the chart and the tests disagree.
 - **Selection ownership.** In live mode the host (`LocalWorldBridge`) owns `selectedIsland`: it snaps to the party's real `locationId` when a passage ends, and `world.luau` adopts the published value each frame. A local open-water tap must not refresh the card. This was two separate bugs; do not reintroduce either.
 - **Raw `BufferGeometry` has no normals.** The models in `tools/reference3d/models.mjs` are built from hand-listed quads; without `computeVertexNormals()` every surface renders pure black in the WebGL viewer while the software rasterizer's contact sheets look correct, because the rasterizer computes its own normals. If the viewer goes black, that is the first suspect.
 - **`Return to chart` vs `Set sail`.** Ashore (`level == 1`) the primary action is always `Return to chart` and is handled locally. From the chart, tapping the shore you are anchored at opens its map; the primary button sends the order. Any change here must keep `npm run mobile:check` batch 2 green.
@@ -332,7 +356,7 @@ Invariants:
 
 ## Decisions already made (do not relitigate without the owner)
 
-Ten-times atlas (32000 × 20000; islands 16000 × 11000) · travel at 900 world units/s · speed stops 1×/2×/5× with 5× labeled as development · octilinear courses of at most two legs · facing as a 0–7 index with `N` at 0, clockwise · four harbour shores and two wild shores that refuse orders · exact chart-camera restore on return · all game rules stay in `src/sim`; the client observes the player-safe API.
+The Tier 1 sea (64000 × 40000; islands 16000 × 11000; new shores appended, never inserted) · travel at 1500 world units/s · speed stops 1×/2×/5× with 5× labeled as development · port to port by the trade lanes, open water by octilinear courses of at most two legs · facing as a 0–7 index with `N` at 0, clockwise · nine harbour shores (four seeded in today's world) and five wild shores that refuse orders · exact chart-camera restore on return · all game rules stay in `src/sim`; the client observes the player-safe API.
 
 ## Open questions for the owner
 

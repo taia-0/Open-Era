@@ -19,7 +19,7 @@ export const HEADINGS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 export type Heading = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 /** Ship speed across the chart, world units per second at 1x. */
-export const TRAVEL_UNITS_PER_SECOND = 900;
+export const TRAVEL_UNITS_PER_SECOND = 1500;
 
 /** The speed-up cycle the development control steps through. */
 export const TRAVEL_SPEEDS = [1, 2, 5] as const;

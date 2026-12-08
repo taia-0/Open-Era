@@ -92,7 +92,7 @@ One geography, owned by the server. Atlas world units become the sim's positions
 | Island | A 16,000 × 11,000 local map, fit up to 8× | One port in depth | The generated island map, who is in port, and sites |
 | Panels | Over any level | Decisions | Inspection, forecast, orders, inbox, faction |
 
-A region is about today's whole chart (32,000 × 20,000) with 10–14 islands.
+A region is about today's whole chart with 10–14 islands. Since 2026-12-08 the chart is the Tier 1 sea: 64,000 × 40,000 with 14 islands, named waters, shoals and twelve trade lanes (`src/world/atlas.ts`).
 
 ## 3. Visual representation
 
@@ -178,24 +178,25 @@ New players start unaffiliated, as the vision says. That means a captain with a 
 | Phase | Goal | Sim and server (Cursor/Codex, Lead rulings) | App (Claude Code) | Exit |
 | --- | --- | --- | --- | --- |
 | 0. Decide | Settle §6 | Defaults-on ruling (owner ruled on; wiring and re-pinning remain) | ~~Rive list-binding spike~~ passed 2026-12-07 | Decisions recorded in this doc (done) |
-| 1. Connected slice | The phone shows the server's world | Server clock with a multiplier; atlas becomes the sim geography; snapshot plus stream | ~~Briefing first~~ native check-in done 2026-12-07 (`app/HANDOFF.md` queue 5); sea map from the server with interpolated ships; port sheet with real data and intelligence ages; trade; orders and reports; client sailing and walking removed | Three days of real time at an accelerated pace on the phone. A political change happens, and the briefing explains it |
+| 1. Connected slice | The phone shows the server's world | Server clock with a multiplier; atlas becomes the sim geography ([brief](sim-brief-tier1-geography.md): seed the five new ports, passage length from the lanes); snapshot plus stream | ~~Briefing first~~ native check-in done 2026-12-07 (`app/HANDOFF.md` queue 5); ~~sea map from the server with interpolated ships~~ done 2026-12-08; port sheet with real data and intelligence ages; trade; orders and reports; client sailing and walking removed | Three days of real time at an accelerated pace on the phone. A political change happens, and the briefing explains it |
 | 2. Politics and people | The alive world is visible | Five layers on; NPC-initiated threads; UI cards | Faction screen, inbox with cards, secession and alliance flows, character kit for all 30 NPCs, rival ships as sightings | A playtester can name who holds every port and why it changed |
-| 3. One real sea (Tier 1) | 14 islands, about 80 NPCs, 3–4 factions | World generator and new scenario; re-tune; state prune | Island and chart art for all 14; per-island `.riv` loading; frame-rate pass | 60 fps on a mid-range phone; a week-long playtest with 5 humans |
+| 3. One real sea (Tier 1) | 14 islands, about 80 NPCs, 3–4 factions | World generator and new scenario; re-tune; state prune | ~~Tier 1 geography~~ charted 2026-12-08 (14 islands, lanes, shoals; ships ride the lanes); island and chart art for all 14 (five ports and three wild shores draw as silhouettes from their coastlines until then); per-island `.riv` loading; frame-rate pass | 60 fps on a mid-range phone; a week-long playtest with 5 humans |
 | 4. Many players (Tier 2) | Hosted and persistent | Accounts, hosted database, offline protection, AI cost per day | Sign-in, push notifications, release build, iOS if chosen | Closed alpha |
 
 ## 6. Decisions
 
-**Owner ruling, 2026-12-07: decisions 1–8 accepted as recommended.** Decision 9 had no recommendation and stays open. Where a decision changes the simulation (1, 2, 4, 6, 8), the sim agents still own how it is built and measured. The ruling settles what is wanted, not the constants.
+**Owner ruling, 2026-12-07: decisions 1–8 accepted as recommended.** Decision 9 had no recommendation and stays open. **Owner ruling, 2026-12-08: decisions 10–14 accepted as recommended**, in [Three map states](three-map-states.md): the atlas (safe trade lanes on a real-time lane clock), island waters (a live clock, where ships intercept) and island terrain (today's walk). They revise decisions 1 and 6 and reverse decision 3, as marked below. Where a decision changes the simulation (1, 2, 4, 6, 8), the sim agents still own how it is built and measured. The ruling settles what is wanted, not the constants.
 
-1. **Pace: decided.** Use pace C as the design pace: a world day is a real day, so one tick is 4 h. The server clock is a dial, and playtests run with faster multipliers.
+1. **Pace: decided.** Use pace C as the design pace: a world day is a real day, so one tick is 4 h. The server clock is a dial, and playtests run with faster multipliers. *Revised by decision 10:* passages run on their own real-time lane clock, minutes to hours, not in ticks.
 2. **First real world: decided.** Tier 1: one sea of 14 islands, 3–4 factions, about 80 named NPCs.
-3. **Island view: decided.** Retire the walk loop. The island becomes the port: who is in port, ships at anchor, and sites that become sim objects when exploration lands.
+3. **Island view: decided.** Retire the walk loop. The island becomes the port: who is in port, ships at anchor, and sites that become sim objects when exploration lands. *Reversed by decision 14:* the island terrain keeps today's walk and landmarks. Walking stays on the phone, landmark actions become server orders, and who is in port still shows by the town.
 4. **Live layers: decided.** Occupation, alliances, port purchase, lifecycle and secession aftermath run **on** in live sessions, each with an opt-out, as in the [defaults-on proposal](defaults-on.md).
 5. **Client split: decided, and the spike passed.** Native screens, with the map and art in Rive. The map stays a Rive script fed by the host through view-model lists (§4.3, spike result).
-6. **Battles with many players: decided.** Time never pauses for one player. One phase is one tick, and the retreat window lasts until the next tick. A push notification goes out, and a deputy default applies if nobody answers.
+6. **Battles with many players: decided.** Time never pauses for one player. One phase is one tick, and the retreat window lasts until the next tick. A push notification goes out, and a deputy default applies if nobody answers. *Revised by decision 12 for fights at sea:* an interception in island waters is fought out live in a minute or two. Port battles and sieges keep this rule.
 7. **Platforms: decided.** Android until Phase 3, then decide on iOS.
 8. **New-player start: decided.** An unaffiliated captain in a neutral port. The World Government command-holder start stays as a developer scenario.
 9. **Audience: open.** Still open in the [game vision](game-vision.md). It decides the first hour, and it is needed before Phase 3 onboarding.
+10.–14. **Three map states: decided 2026-12-08.** The lane clock, the live clock and its authority, interceptions, arriving while away, and the island terrain. See [Three map states](three-map-states.md) §7.
 
 ## Links
 

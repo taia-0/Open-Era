@@ -67,11 +67,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private val OPEN_SEA = Color(0xFF258F98)
+private val WATERS_VEIL = Color(0xFF1B6773)
+
 @Composable
 private fun OpenEra(endpoint: String) {
     val worker = rememberRiveWorker()
     val file = rememberRiveFile(RiveFileSource.RawRes.from(R.raw.open_era), worker)
-    Box(Modifier.fillMaxSize().background(Color(0xFF258F98)), contentAlignment = Alignment.Center) {
+    // The artboard is letterboxed on a wide phone; the strips match the sea,
+    // and the veil the island waters view lays over it.
+    var inWaters by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(if (inWaters) WATERS_VEIL else OPEN_SEA), contentAlignment = Alignment.Center) {
         when (file) {
             is Result.Loading -> Text("Charting the Sunward Isles…", color = Color(0xFFF4EEDC))
             is Result.Error -> Text("Could not open the chart: ${file.throwable.message}", color = Color.White)
@@ -82,12 +88,12 @@ private fun OpenEra(endpoint: String) {
                     is Result.Error -> Text("Could not bind the chart: ${model.throwable.message}", color = Color.White)
                     is Result.Success -> {
                         val vm = model.value
-                        val bridge = remember(vm, endpoint) { LocalWorldBridge(vm, endpoint) }
+                        val bridge = remember(vm, endpoint) { LocalWorldBridge(file.value, vm, endpoint) }
                         val scope = rememberCoroutineScope()
                         LaunchedEffect(bridge) {
                             launch { vm.getNumberFlow("selectedIsland").collect { bridge.selected = it.toInt(); bridge.render() } }
                             launch { vm.getNumberFlow("viewMode").collect { bridge.mode = it.toInt(); bridge.render() } }
-                            launch { vm.getNumberFlow("viewLevel").collect { bridge.level = it.toInt(); bridge.render() } }
+                            launch { vm.getNumberFlow("viewLevel").collect { bridge.level = it.toInt(); inWaters = bridge.level == 2; bridge.render() } }
                             launch {
                                 vm.getNumberFlow("networkRequest").collect { request ->
                                     if (request > 0) bridge.perform(request.toInt())

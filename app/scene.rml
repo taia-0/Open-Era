@@ -142,7 +142,101 @@
   </Artboard>
   <FontAsset name="Nunito" file="fonts/Nunito.ttf" id="10:80"/>
   <FontAsset name="BreeSerif" file="fonts/BreeSerif.ttf" id="10:81"/>
+  <!-- A module must be declared above the scripts that require it. -->
+  <ScriptAsset name="atlas" file="atlas.luau" isModule="true" id="10:89"/>
   <ScriptAsset name="world" file="world.luau" id="10:90"/>
+  <!-- One port on the chart, filled by the host from the server's settlements.
+       `island` is the 1-based atlas index; `known` is 1 when the holder is
+       observed this watch and 0 when it is only reported; `battle` is 1 while a
+       fight is underway there. A transparent `color` means the holder is unknown. -->
+  <ViewModel name="MapPort" defaultInstanceId="20:10" id="20:1">
+    <ViewModelPropertyNumber name="island" id="20:2"/>
+    <ViewModelPropertyColor name="color" id="20:3"/>
+    <ViewModelPropertyNumber name="known" id="20:4"/>
+    <ViewModelPropertyNumber name="battle" id="20:5"/>
+    <ViewModelInstance name="Default" exports="true" id="20:10">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="00000000"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Crown" exports="true" id="20:11">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="1"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Verdant" exports="true" id="20:12">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="2"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FFF6F0DD"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Cinder" exports="true" id="20:13">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="3"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FFD05A47"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Glassport" exports="true" id="20:14">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="4"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+  </ViewModel>
+  <!-- One other captain's ship, filled by the host from the server's characters.
+       `id` is stable per captain so the script can glide it between snapshots.
+       `to` is 0 in port at `from`; under way, `progress` runs 0 to 1. `kind` is
+       1 for the player's own faction (exact) and 2 for a sighted stranger. -->
+  <ViewModel name="MapShip" defaultInstanceId="20:30" id="20:20">
+    <ViewModelPropertyNumber name="id" id="20:21"/>
+    <ViewModelPropertyNumber name="from" id="20:22"/>
+    <ViewModelPropertyNumber name="to" id="20:23"/>
+    <ViewModelPropertyNumber name="progress" id="20:24"/>
+    <ViewModelPropertyColor name="color" id="20:25"/>
+    <ViewModelPropertyNumber name="kind" id="20:26"/>
+    <ViewModelInstance name="Default" exports="true" id="20:30">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FFF6F0DD"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview convoy" exports="true" id="20:31">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="7"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="2"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0.45"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview raider" exports="true" id="20:32">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="18"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="3"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="2"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0.6"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FFD05A47"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="2"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview in Crown" exports="true" id="20:33">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="5"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview in Glassport" exports="true" id="20:34">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="16"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="4"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FFD05A47"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="2"/>
+    </ViewModelInstance>
+  </ViewModel>
   <ViewModel name="WorldUi" defaultInstanceId="10:101" id="10:100">
     <ViewModelPropertyString name="goldText" id="10:110"/>
     <ViewModelPropertyString name="suppliesText" id="10:111"/>
@@ -184,6 +278,8 @@
     <ViewModelPropertyNumber name="shipY" id="10:167"/>
     <ViewModelPropertyNumber name="panelDisplay" id="10:168"/>
     <ViewModelPropertyString name="factThree" id="10:169"/>
+    <ViewModelPropertyList name="ports" id="10:170"/>
+    <ViewModelPropertyList name="ships" id="10:171"/>
     <ViewModelInstance name="Default" exports="true" id="10:101">
       <ViewModelInstanceString viewModelPropertyId="10:110" propertyValue="308 gold"/>
       <ViewModelInstanceString viewModelPropertyId="10:111" propertyValue="36 supplies"/>
@@ -225,6 +321,19 @@
       <ViewModelInstanceNumber viewModelPropertyId="10:167" propertyValue="7404"/>
       <ViewModelInstanceNumber viewModelPropertyId="10:168" propertyValue="0"/>
       <ViewModelInstanceString viewModelPropertyId="10:169" propertyValue="Landmarks   6 charted"/>
+      <!-- Preview only. The connected host clears both lists and refills them from the server. -->
+      <ViewModelInstanceList viewModelPropertyId="10:170">
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:11"/>
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:12"/>
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:13"/>
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:14"/>
+      </ViewModelInstanceList>
+      <ViewModelInstanceList viewModelPropertyId="10:171">
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:31"/>
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:32"/>
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:33"/>
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:34"/>
+      </ViewModelInstanceList>
     </ViewModelInstance>
   </ViewModel>
 </Rive>

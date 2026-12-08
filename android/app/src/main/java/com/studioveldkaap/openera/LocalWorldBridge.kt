@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.rive.RiveFile
 import app.rive.ViewModelInstance
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -24,8 +25,9 @@ import org.json.JSONObject
  * settlement is charted but cannot be sailed to; the refusal happens here, with
  * a readable line, before a command the server would reject.
  */
-internal class LocalWorldBridge(private val vm: ViewModelInstance, private val endpoint: String) {
+internal class LocalWorldBridge(file: RiveFile, private val vm: ViewModelInstance, private val endpoint: String) {
     private val mutation = Mutex()
+    private val chart = ChartLists(file, vm)
     private var state: JSONObject? = null
     private var receipt: String? = null
     private var islands: List<ChartedIsland> = fallbackIslands
@@ -143,6 +145,7 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
         render()
         number("serverState", 1)
         checkIn = readCheckIn(updated)
+        chart.sync(updated) { id -> islands.indexOfFirst { it.id == id } + 1 }
         connected = true
         if (!checkInOpened) {
             // The check-in comes first: a captain who has been away reads what
@@ -187,6 +190,13 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
                     // instead of sending one the server would refuse.
                     number("pauseRequest", 1)
                     receipt = "${target.name} has no harbour. Chart a port before you order a landing."
+                    text("logText", receipt!!.take(145))
+                    return@withLock
+                }
+                if (settlement(world, target.id) == null) {
+                    // A Tier 1 port the atlas charts before the world seeds it.
+                    number("pauseRequest", 1)
+                    receipt = "${target.name} is charted, but this world has no port there yet."
                     text("logText", receipt!!.take(145))
                     return@withLock
                 }
@@ -395,10 +405,21 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
             // script closes the island locally, so this needs no server order.
             text("actionText", if (level == 1) "Return to sea" else "No harbour")
             text("sourceText", "Chart only · no settlement reported")
+        } else if (settlement(world, island.id) == null) {
+            // Charted on the Tier 1 sea, not yet seeded in this world: a place
+            // on the map with no reports and no passage to book.
+            text("category", "A CHARTED PORT")
+            text("selectedName", island.name)
+            text("factionText", "No reports")
+            text("description", island.note.ifEmpty { "A harbour on the chart. No captain has brought news of it." })
+            text("factOne", "Harbour     Charted")
+            text("factTwo", "Passage     Not yet open")
+            text("factThree", "Landmarks   ${island.landmarks} charted")
+            text("actionText", "Not yet open")
+            text("sourceText", "Chart only · not in this world yet")
         } else {
             val portId = island.id
-            val ports = world.getJSONArray("settlements")
-            val port = (0 until ports.length()).map { ports.getJSONObject(it) }.first { it.getString("id") == portId }
+            val port = settlement(world, portId)!!
             val present = party.optString("locationId") == portId
             val intel = port.optJSONObject("intelligence")
             val exact = intel?.optBoolean("exact") == true || intel?.optBoolean("present") == true
@@ -434,6 +455,12 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
     private fun JSONObject.optStringOrNull(key: String): String? =
         if (has(key) && !isNull(key)) optString(key).takeIf { it.isNotEmpty() } else null
 
+    /** The world's settlement on a charted port, or null when the world has not seeded it. */
+    private fun settlement(world: JSONObject, id: String): JSONObject? {
+        val ports = world.optJSONArray("settlements") ?: return null
+        return (0 until ports.length()).map { ports.getJSONObject(it) }.firstOrNull { it.optString("id") == id }
+    }
+
     private companion object {
         /** Matches the atlas order and the art index in `app/world.luau`. */
         val fallbackIslands = listOf(
@@ -443,6 +470,14 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
             ChartedIsland("glassport", "Glassport", true, "A trading port beyond the northern shoals."),
             ChartedIsland("gulls-rest", "Gull's Rest", false, "Bare granite and a broken spar."),
             ChartedIsland("brinewatch", "Brinewatch", false, "Sunken rocks and a broken watchtower."),
+            ChartedIsland("lanternfall", "Lanternfall", true, "A lighthouse town that keeps the Glass Strait."),
+            ChartedIsland("saltwick", "Saltwick", true, "Salt pans and stilt houses on the southern flats."),
+            ChartedIsland("tern-haven", "Tern Haven", true, "A granite harbour on the windward edge, loud with terns."),
+            ChartedIsland("sablecove", "Sablecove", true, "Black-sand beaches and a smoky foundry town."),
+            ChartedIsland("highmoor", "Highmoor", true, "Moorland farms under a cold peak, west of the Crown."),
+            ChartedIsland("wreckers-teeth", "Wrecker's Teeth", false, "A ring of reef and broken stone."),
+            ChartedIsland("ashfall", "Ashfall", false, "A smoking cinder cone. Nothing grows, and no one lands."),
+            ChartedIsland("fernholm", "Fernholm", false, "Fern forest and fresh springs. Charted, never settled."),
         )
         val descriptions = mapOf(
             "crown-harbor" to "White walls, snow-capped peaks, and a sheltered harbor. Your northern home port.",

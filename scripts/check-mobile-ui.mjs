@@ -40,8 +40,8 @@ const semantics = resolve(evidence, "semantics.json");
 rive(["app", `--semantics=${semantics}`, "--advance=1"]);
 const targets = JSON.parse(readFileSync(semantics, "utf8")).roots;
 // The action button keeps its place; only its copy changes with the voyage.
-const actionLabels = new Set(["Travel to", "Set sail", "Go ashore", "Return to sea", "Return to chart", "Survey the shore", "No harbour", "Under sail…"]);
-const secondaryLabels = new Set(["Survey the shore", "Buy 12 provisions"]);
+const actionLabels = new Set(["Travel to", "Set sail", "Go ashore", "Return to sea", "Return to chart", "Survey the shore", "No harbour", "Under sail…", "Set out", "Make port", "Make the landing"]);
+const secondaryLabels = new Set(["Survey the shore", "Buy 12 provisions", "Enter the waters", "Open the chart"]);
 function click(label) {
   let target = targets.find((node) => node.label === label);
   if (!target && actionLabels.has(label)) target = targets.find((node) => node.label === "Travel to");
@@ -62,13 +62,17 @@ function props(name) {
   return Object.fromEntries(report.viewModel.properties.map((p) => [p.name, p.value]));
 }
 
-// The chart draws the same island centres as app/world.luau; tests/atlas.test.ts
-// keeps that table and src/world/atlas.ts in step.
-const chartScript = readFileSync(resolve(root, "app/world.luau"), "utf8");
+// The chart draws the island centres of app/atlas.luau, the module the
+// emitter writes from src/world/atlas.ts; tests/atlas.test.ts keeps them in step.
+const chartScript = readFileSync(resolve(root, "app/atlas.luau"), "utf8");
 const islands = [...chartScript.matchAll(/\{ id="([a-z-]+)", name="[^"]*", x=(\d+), y=(\d+), w=(\d+), art=(\d+), settled=(true|false)/g)]
-  .map((m) => ({ id: m[1], x: Number(m[2]), y: Number(m[3]), settled: m[6] === "true" }));
-assert.equal(islands.length, 6, "world.luau declares the six charted islands");
+  .map((m) => ({ id: m[1], x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), settled: m[6] === "true" }));
+assert.equal(islands.length, 14, "world.luau declares the fourteen charted islands");
+const [, WORLD_W, WORLD_H] = chartScript.match(/local WORLD_W, WORLD_H = (\d+)\.0, (\d+)\.0/).map(Number);
 const VIEWPORT = { width: 1280, height: 640 };
+// Two wheel turns out reach the zoom limit: the whole sea, centred.
+const zoomOut = ["pointer wheel@640,320:0,3000", "advance 100ms", "pointer wheel@640,320:0,3000", "advance 100ms"];
+const wholeSea = { cameraX: WORLD_W / 2, cameraY: WORLD_H / 2, cameraZoom: Math.min(VIEWPORT.width / WORLD_W, VIEWPORT.height / WORLD_H) };
 function onScreen(camera, point) {
   return {
     x: Math.round((point.x - camera.cameraX) * camera.cameraZoom + VIEWPORT.width / 2),
@@ -99,7 +103,8 @@ assert.equal(chart.selectedName, "Crown Harbor");
 assert.equal(props("crew").viewMode, 1);
 assert.equal(props("journal").viewMode, 2);
 assert.ok(chart.cameraZoom > 0 && chart.cameraZoom < 1, "the chart opens zoomed out");
-assert.ok(chart.cameraX > 0 && chart.cameraX < 32000);
+assert.ok(chart.cameraX > 0 && chart.cameraX < WORLD_W);
+assert.ok(chart.cameraZoom > wholeSea.cameraZoom * 1.5, "the chart opens on home waters, not the whole sea");
 
 // 2. Tapping a shore opens its navigation card; it never sails there. "Go
 //    ashore" opens the island map, where the captain walks, menus hide, and
@@ -114,8 +119,11 @@ run("shore", [
   click("Change speed"), click("Change speed"),
   tapIsland(chartCamera, "brinewatch"), "advance 1", dump("wild-preview"),
   click("Travel to"), "advance 1", dump("wild-underway"),
-  "advance 280", dump("wild-open"),
-  click("Return to sea"), "advance 1", dump("wild-return"),
+  "advance 600", dump("wild-landing"),
+  click("Go ashore"), "advance 1", dump("wild-open"),
+  click("Return to sea"), "advance 1", dump("wild-aboard"),
+  // The waters open on the island, so the middle of the screen is its shore.
+  "pointer click@640,320", "advance 1", click("Open the chart"), "advance 40", dump("wild-return"),
 ]);
 const preview = props("island-preview");
 assert.equal(preview.viewLevel, 0, "tapping a shore stays on the chart");
@@ -143,13 +151,20 @@ assert.equal(wildPreview.category, "AN UNCLAIMED SHORE");
 assert.equal(wildPreview.actionText, "Travel to");
 const wildUnderway = props("wild-underway");
 assert.equal(wildUnderway.panelDisplay, 1, "the menu goes away once the passage starts");
+const wildLanding = props("wild-landing");
+assert.equal(wildLanding.viewLevel, 2, "a voyage ends in the waters of the shore it made for");
+assert.equal(wildLanding.regionText, "BRINEWATCH WATERS");
+assert.equal(wildLanding.category, "AT THE LANDING");
+assert.equal(wildLanding.actionText, "Go ashore");
 const wild = props("wild-open");
 assert.equal(wild.viewLevel, 1);
 assert.equal(wild.selectedName, "Brinewatch");
 assert.equal(wild.category, "ASHORE · LANDFALL");
+assert.equal(props("wild-aboard").viewLevel, 2, "Return to sea goes back to the waters the shore was opened from");
 const wildBack = props("wild-return");
 assert.equal(wildBack.viewLevel, 0);
-assert.equal(wildBack.cameraX, chart.cameraX);
+assert.equal(wildBack.cameraX, chart.cameraX, "Open the chart returns to the exact chart camera");
+assert.equal(wildBack.cameraZoom, chart.cameraZoom);
 
 // 2b. Ashore, a tap walks the captain and puts the menu away; the ship stays at
 //     her anchor while shipX/shipY publish the walking captain. The island
@@ -174,49 +189,159 @@ assert.equal(walkEnd.shipHeading, 7, "a walk north-west faces the captain north-
 //    cycles to 5x for development.
 run("sail", [
   "advance 1", click("Change speed"), click("Change speed"), "advance 1", dump("fast"),
-  tapIsland(chartCamera, "verdant-cay"), "advance 1", dump("preview"),
+  ...zoomOut, dump("whole-sea"), `screenshot ${resolve(evidence, "whole-sea.png")}`,
+  tapIsland(wholeSea, "verdant-cay"), "advance 1", dump("preview"),
   click("Travel to"), "advance 1", dump("underway"),
-  `screenshot ${resolve(evidence, "underway.png")}`,
-  "advance 320", dump("landfall"), `screenshot ${resolve(evidence, "landfall.png")}`,
-  click("Return to sea"), "advance 1", dump("sail-return"),
+  "advance 100", dump("on-lane"), `screenshot ${resolve(evidence, "on-lane.png")}`,
+  "advance 600", dump("made-port"), `screenshot ${resolve(evidence, "made-port.png")}`,
+  click("Go ashore"), "advance 1", dump("landfall"), `screenshot ${resolve(evidence, "landfall.png")}`,
+  click("Return to sea"), "advance 1", dump("sail-aboard"),
+  "pointer click@640,320", "advance 1", click("Open the chart"), "advance 40", dump("sail-return"),
 ]);
 assert.equal(props("fast").speedText, "5×", "the development speed-up reaches 5x");
+const whole = props("whole-sea");
+near(whole.cameraZoom, wholeSea.cameraZoom, 1e-6, "two wheel turns reach the whole sea");
+near(whole.cameraX, wholeSea.cameraX, 1, "the whole sea is centred");
 const chartPreview = props("preview");
 assert.equal(chartPreview.viewLevel, 0, "tapping a far shore does not sail there");
 assert.equal(chartPreview.actionText, "Travel to");
 assert.equal(chartPreview.panelDisplay, 0, "the navigation card is up");
 const underway = props("underway");
-assert.equal(underway.viewLevel, 0);
+assert.equal(underway.viewLevel, 2, "a passage begins live, in the home waters");
+assert.equal(underway.regionText, "CROWN HARBOR WATERS");
 assert.equal(underway.panelDisplay, 1, "the menu goes away while the ship is under way");
-assert.equal(underway.shipHeading, 3, "Verdant Cay lies south-east of the home anchorage");
-assert.match(underway.logText, /Course laid SE/);
+assert.equal(underway.shipHeading, 4, "the passage leaves the harbour south, by its mouth");
+assert.match(underway.logText, /by the trade lanes/, "a passage between ports keeps to the lanes");
+assert.equal(props("on-lane").viewLevel, 0, "the lane is sailed on the atlas");
+const madePort = props("made-port");
+assert.equal(madePort.viewLevel, 2, "the passage ends in the far port's waters");
+assert.equal(madePort.regionText, "VERDANT CAY WATERS");
+assert.equal(madePort.category, "YOUR PORT");
+assert.equal(madePort.actionText, "Go ashore");
+assert.match(madePort.logText, /Made port at Verdant Cay/);
 const landfall = props("landfall");
 assert.equal(landfall.viewLevel, 1, "landfall opens the island map");
 assert.equal(landfall.selectedName, "Verdant Cay");
 assert.equal(landfall.category, "ASHORE · LANDFALL");
 assert.equal(landfall.actionText, "Return to sea");
 assert.match(landfall.factOne, /^Anchorage/, "the arrival card reports the anchorage, not a chart guess");
+assert.equal(props("sail-aboard").viewLevel, 2);
 const sailReturn = props("sail-return");
 assert.equal(sailReturn.viewLevel, 0);
-assert.equal(sailReturn.cameraX, chart.cameraX);
-assert.equal(sailReturn.cameraY, chart.cameraY);
+assert.equal(sailReturn.cameraX, whole.cameraX);
+assert.equal(sailReturn.cameraY, whole.cameraY);
 
 // 4. Pressing open water sails there along a cardinal course. The published
 //    ship position and heading prove the traversal and the eight-way facing.
+//    The ship starts at Crown Harbor's dock (x + 0.16w, y + 0.22w).
+const crown = island("crown-harbor");
+const dock = { x: crown.x + crown.w * 0.16, y: crown.y + crown.w * 0.22 };
+const EAST = { x: dock.x + 5700, y: dock.y };
+const NORTH_EAST = { x: EAST.x + 3000, y: EAST.y - 3000 };
 run("open-water", [
   "advance 1", click("Change speed"), click("Change speed"), "advance 1",
-  tapPoint(chartCamera, { x: 10512, y: 7404 }), "advance 1", dump("east-course"),
+  tapPoint(chartCamera, EAST), "advance 1", dump("east-course"),
   "advance 120", dump("east-arrival"),
-  tapPoint(chartCamera, { x: 11800, y: 5800 }), "advance 1", dump("north-east-course"),
+  tapPoint(chartCamera, NORTH_EAST), "advance 1", dump("north-east-course"),
   `screenshot ${resolve(evidence, "open-water.png")}`,
 ]);
 const east = props("east-course");
 assert.equal(east.shipHeading, 2, "a due-east tap faces the ship east");
 const arrived = props("east-arrival");
-near(arrived.shipX, 10512, 60, "the ship reaches the tapped point");
-near(arrived.shipY, 7404, 60, "a due-east course holds its latitude");
+near(arrived.shipX, EAST.x, 60, "the ship reaches the tapped point");
+near(arrived.shipY, EAST.y, 60, "a due-east course holds its latitude");
 const northEast = props("north-east-course");
 assert.equal(northEast.shipHeading, 1, "a diagonal tap faces the ship north-east");
+
+// 4b. Island waters (viewLevel 2), the second of the three map states. Your
+//     own port's card opens its waters; a gate shows its lane; open water
+//     takes the helm, live; zooming out hands back to the atlas and zooming in
+//     hands over again; Open the chart returns to the exact chart camera.
+const worldScript = readFileSync(resolve(root, "app/world.luau"), "utf8");
+const WATERS_MARGIN = Number(worldScript.match(/local WATERS_MARGIN=([\d.]+)/)[1]);
+const WATERS_INSET = Number(worldScript.match(/local WATERS_INSET=([\d.]+)/)[1]);
+const watersCamera = (isl) => ({
+  cameraX: isl.x, cameraY: isl.y,
+  cameraZoom: Math.min(
+    VIEWPORT.width / (isl.w * 0.88 * WATERS_MARGIN * 2),
+    Math.max(VIEWPORT.height / 2, VIEWPORT.height - WATERS_INSET * 2) / (isl.w * 0.64 * WATERS_MARGIN * 2),
+  ),
+});
+const crownWaters = watersCamera(crown);
+const lanePoints = [...chartScript.matchAll(/\{ name="([^"]+)", trunk=(?:true|false), from=(\d+), to=(\d+), pts=\{ ([\d., ]+) \} \}/g)]
+  .map((m) => ({ name: m[1], from: Number(m[2]), to: Number(m[3]), pts: m[4].split(",").map(Number) }));
+const cayPassage = lanePoints.find((lane) => lane.name === "Cay Passage");
+const cayGate = { x: cayPassage.pts[0], y: cayPassage.pts[1] };
+const watersSteps = [
+  "advance 1", tapIsland(chartCamera, "crown-harbor"), "advance 1", dump("waters-card"),
+  click("Enter the waters"), "advance 40", dump("waters-open"), `screenshot ${resolve(evidence, "waters.png")}`,
+  tapPoint(crownWaters, cayGate), "advance 1", dump("waters-gate"), `screenshot ${resolve(evidence, "waters-gate.png")}`,
+  tapIsland(crownWaters, "crown-harbor"), "advance 1", click("Open the chart"), "advance 40", dump("waters-chart"),
+  tapIsland(chartCamera, "crown-harbor"), "advance 1", click("Enter the waters"), "advance 40",
+  tapPoint(crownWaters, { x: crown.x + crown.w * 0.62, y: crown.y + crown.w * 0.1 }), "advance 1", dump("waters-helm"),
+  "advance 600", dump("waters-sailed"),
+  "pointer wheel@640,320:0,40", "advance 1", "pointer wheel@640,320:0,40", "advance 1", "pointer wheel@640,320:0,40", "advance 1", dump("waters-out"),
+];
+run("waters", watersSteps);
+// Crown Harbor lies near the west edge of the sea, so the chart cannot centre
+// on it: the player zooms in with the fingers over the ship.
+const outOfWaters = props("waters-out");
+const overShip = onScreen(outOfWaters, { x: outOfWaters.shipX, y: outOfWaters.shipY });
+run("waters", [...watersSteps,
+  `pointer wheel@${overShip.x},${overShip.y}:0,-200`, "advance 1", `pointer wheel@${overShip.x},${overShip.y}:0,-200`, "advance 1", dump("waters-in"),
+  "pointer wheel@640,320:0,-200", "advance 1", dump("waters-in-centre"),
+]);
+const watersCard = props("waters-card");
+assert.equal(watersCard.secondaryText, "Enter the waters", "your own port's card opens its waters");
+const watersOpen = props("waters-open");
+assert.equal(watersOpen.viewLevel, 2);
+assert.equal(watersOpen.regionText, "CROWN HARBOR WATERS");
+near(watersOpen.cameraX, crown.x, 1, "the waters open on the island");
+near(watersOpen.cameraZoom, crownWaters.cameraZoom, 1e-6, "the waters open whole");
+assert.ok(watersOpen.cameraZoom > chart.cameraZoom, "the waters are closer than the atlas");
+assert.equal(watersOpen.actionText, "Go ashore", "from the harbour the shore is one step away");
+assert.equal(watersOpen.secondaryText, "Open the chart");
+const watersGate = props("waters-gate");
+assert.equal(watersGate.category, "CAY PASSAGE", "a gate shows its lane");
+assert.equal(watersGate.selectedName, "Verdant Cay", "and the port at its far end");
+assert.equal(watersGate.actionText, "Set out");
+assert.match(watersGate.factOne, /min at 1×$/, "the lane is priced on the lane clock");
+const helm = props("waters-helm");
+assert.equal(helm.viewLevel, 2);
+assert.equal(helm.panelDisplay, 1, "taking the helm puts the menu away");
+assert.match(helm.logText, /^Standing E in Crown Harbor waters/);
+const sailed = props("waters-sailed");
+near(sailed.shipX, crown.x + crown.w * 0.62, 80, "the ship sails live to the tapped water");
+assert.equal(props("waters-out").viewLevel, 0, "zooming out of the waters hands back to the atlas");
+assert.equal(props("waters-in").viewLevel, 2, "zooming in over the ship's waters hands over to them");
+assert.equal(props("waters-in-centre").viewLevel, 2, "and zooming on in stays in them");
+const watersChart = props("waters-chart");
+assert.equal(watersChart.viewLevel, 0);
+assert.equal(watersChart.cameraX, chart.cameraX, "Open the chart returns to the exact chart camera");
+assert.equal(watersChart.cameraZoom, chart.cameraZoom);
+
+// 4c. A passage arriving at a gate holds there, then her standing order
+//     applies: make port. A tap on the water in the hold takes the helm.
+const holdRun = ["advance 1", ...zoomOut, tapIsland(wholeSea, "verdant-cay"), "advance 1", click("Travel to")];
+const samples = [];
+for (let k = 0; k < 60; k += 1) samples.push("advance 30", dump(`hold-${k}`));
+run("hold", [...holdRun, ...samples]);
+const holding = samples.filter((line) => line.startsWith("data-dump")).map((_, k) => props(`hold-${k}`));
+const firstHold = holding.findIndex((p) => /^Holding at the Cay Passage gate off Verdant Cay/.test(p.logText));
+assert.ok(firstHold > 0, "the passage holds at the far gate");
+assert.equal(holding[firstHold].viewLevel, 2, "the hold is in the far port's waters");
+assert.equal(holding[firstHold].regionText, "VERDANT CAY WATERS");
+const verdantGate = { x: cayPassage.pts.at(-2), y: cayPassage.pts.at(-1) };
+near(holding[firstHold].shipX, verdantGate.x, 1, "she holds on the gate");
+near(holding[firstHold].shipY, verdantGate.y, 1, "she holds on the gate");
+assert.equal(holding[firstHold - 1].viewLevel, 0, "until then she was on the lane, on the atlas");
+const ported = holding.findIndex((p) => /^Made port at Verdant Cay/.test(p.logText));
+assert.ok(ported > firstHold, "the standing order makes port");
+assert.equal(holding[ported].actionText, "Go ashore");
+const verdantWaters = watersCamera(island("verdant-cay"));
+run("helm", [...holdRun, `advance ${30 * (firstHold + 1) + 5}`, tapPoint(verdantWaters, { x: verdantGate.x + 2500, y: verdantGate.y - 1200 }), "advance 1", dump("helm-taken"), "advance 600", dump("helm-after")]);
+assert.match(props("helm-taken").logText, /^You have the helm/, "a tap in the hold takes the helm");
+assert.doesNotMatch(props("helm-after").logText, /Made port/, "and the standing order is set aside");
 
 // 5. Live stepping hands the watch to the server, and a server landfall opens
 //    the island map with the same local way back. In the connected client the
@@ -243,4 +368,4 @@ assert.equal(props("live-landfall").viewLevel, 1, "a server landfall opens the i
 assert.equal(props("live-landfall").selectedIsland, 2, "a server landfall selects the island it landed on");
 assert.equal(props("live-landfall-return").viewLevel, 0);
 assert.equal(props("live-request").networkRequest, 1, "Live stepping must request the server, not advance a parallel local simulation.");
-console.log("Rive UI passed: 24 editable artboards (five facings each for the ship and the captain, six island maps), clean inspection, a 32000 x 20000 chart, island navigation cards, Travel to, landfall options, menus that hide under way, a walking captain ashore, cardinal courses, 5x development speed, eight-way facing, large island maps, exact chart return, wild shores, live landfall, and server handoff.");
+console.log("Rive UI passed: 24 editable artboards (five facings each for the ship and the captain, six island maps), clean inspection, a 64000 x 40000 sea of fourteen islands with trade lanes, three map states (atlas, island waters, island terrain), island navigation cards, Travel to as a voyage (live out of the waters, the lane on the atlas, a hold at the far gate, make port), gates and their lanes, the helm in the waters, zoom hand-overs, landfall options, menus that hide under way, a walking captain ashore, cardinal courses, 5x development speed, eight-way facing, large island maps, exact chart return, wild shores, live landfall, and server handoff.");
