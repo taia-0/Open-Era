@@ -88,5 +88,28 @@
     "palette": "Fills sampled from wayfarer.svg (hull, deck, cream sail with the teal band, ochre pennant, navy #0D1E3A ink).",
     "credits": "No credits for the shipped art. One exploratory `rive illustrate --image` of the NE render was charged to Studio VeldKaap (1100338) and discarded: it returned the trace re-framed to 512x512, which breaks the waterline anchor. The workspace reported $1.98 of agent credits left afterwards.",
     "regenerate": "`node tools/reference3d/toon.mjs` rewrites the SVGs in docs/assets/reference3d/toon. Re-running `rive svg` over app/art/wayfarer-*.rml replaces the artboard and drops Editor edits; hand-edit the .rml after import, and keep the artboard ids, x/y stage position, styleId and ComponentAsset."
+  },
+  "captainFacings": {
+    "created": "2026-12-07",
+    "generator": "tools/reference3d/toon.mjs --subject=captain (buildCaptain in tools/reference3d/models.mjs, orthographic 30-degree camera, software toon raster with smoothed normals, local pixel-region trace to SVG), converted once with `rive svg` (Rive CLI 1.13.0)",
+    "artboards": {
+      "CaptainN": "0:25",
+      "CaptainNE": "0:26",
+      "CaptainE": "0:27",
+      "CaptainSE": "0:28",
+      "CaptainS": "0:29"
+    },
+    "sources": [
+      "captain-n.svg",
+      "captain-ne.svg",
+      "captain-e.svg",
+      "captain-se.svg",
+      "captain-s.svg"
+    ],
+    "anchor": "The feet stand on artboard point (120, 250); the older single Captain artboard stands on (120, 268).",
+    "mirrored": "W, SW and NW are not authored: the script draws E, SE and NE mirrored about the feet anchor.",
+    "palette": "Fills sampled from captain.svg (teal coat, gold trim, cream collar and shirt front, navy hat, gloves and boots, #0A1B3A ink). The head is one flat navy fill: the captain stays faceless.",
+    "credits": "None. No `rive illustrate` call was made for the captain.",
+    "regenerate": "`node tools/reference3d/toon.mjs --subject=captain` rewrites the SVGs in docs/assets/reference3d/toon. Re-running `rive svg` over app/art/captain-*.rml replaces the artboard and drops Editor edits; hand-edit the .rml after import, and keep the artboard ids, x/y stage position, styleId and ComponentAsset."
   }
 }

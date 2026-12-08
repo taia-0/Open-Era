@@ -287,9 +287,14 @@ function tricorn(base, fold, inner, outer) {
   const group = new THREE.Group();
   const segments = 72;
   const peak = (angle) => Math.pow(0.5 + 0.5 * Math.cos(3 * (angle - Math.PI / 2)), 0.75);
+  // The three corners sit where the folds meet (front, and astern either
+  // side); they reach out past the walls, so the front point says which way
+  // the hat faces even on a faceless head.
+  const corner = (angle) => Math.pow(0.5 - 0.5 * Math.cos(3 * (angle - Math.PI / 2)), 3);
   const at = (radius, angle) => {
     const t = (radius - inner) / (outer - inner);
-    return v(Math.cos(angle) * radius, base + fold * peak(angle) * t, Math.sin(angle) * radius);
+    const r = radius * (1 + 0.22 * corner(angle) * t);
+    return v(Math.cos(angle) * r, base + fold * peak(angle) * t, Math.sin(angle) * r);
   };
   const ring = (from, to) => {
     const quads = [];
@@ -300,8 +305,9 @@ function tricorn(base, fold, inner, outer) {
     }
     return quads;
   };
-  group.add(meshFromQuads(ring(inner, 0.625), PALETTE.navy, { doubleSided: true }));
-  group.add(meshFromQuads(ring(0.625, outer), PALETTE.trim, { doubleSided: true }));
+  const edge = outer - 0.075;
+  group.add(meshFromQuads(ring(inner, edge), PALETTE.navy, { doubleSided: true }));
+  group.add(meshFromQuads(ring(edge, outer), PALETTE.trim, { doubleSided: true }));
   return group;
 }
 
@@ -360,6 +366,9 @@ export function buildCaptain() {
     const arm = taper(0.088, 0.078, 0.44, 0.85, PALETTE.coat, 8);
     arm.position.x = side * 0.325;
     arm.rotation.z = side * 0.22;
+    // Inked apart from the coat: in profile the near sleeve is the only thing
+    // that tells a side view from a back view.
+    arm.userData.outline = "own";
     group.add(arm);
     group.add(taper(0.095, 0.095, 0.05, 0.648, PALETTE.trim, 8).translateX(side * 0.375));
     const glove = new THREE.Mesh(
@@ -395,9 +404,10 @@ export function buildCaptain() {
   head.scale.set(1, 0.95, 0.92);
   group.add(head);
   // Hat: crown, gold band, and the three-folded brim.
-  group.add(taper(0.19, 0.29, 0.34, 1.83, PALETTE.navy, 12));
+  // A low crown: on a tricorn the folded brim hides most of it.
+  group.add(taper(0.2, 0.29, 0.24, 1.78, PALETTE.navy, 12));
   group.add(taper(0.295, 0.302, 0.05, 1.695, PALETTE.trim, 12));
-  group.add(tricorn(1.66, 0.18, 0.30, 0.70));
+  group.add(tricorn(1.66, 0.34, 0.30, 0.62));
   return group;
 }
 
@@ -425,7 +435,7 @@ export const MODELS = {
     label: "Captain",
     build: buildCaptain,
     shadow: () => buildShadow(0.62, 0.5),
-    camera: { position: [0, 2.35, 3.75], target: [0, 0.93, 0], fov: 30 },
+    camera: { position: [0, 2.7, 4.6], target: [0, 1.02, 0], fov: 30 },
     notes: "On foot, matched to art/captain.rml: gold-trimmed tricorn, teal coat, cream V collar, gold belt buckle, rolled chart in one fist.",
   },
 };

@@ -1,31 +1,33 @@
 /**
- * Toon renders of the Wayfarer at the five authored facings, framed exactly as
- * the `Wayfarer*` artboards the script draws.
+ * Toon renders of the Wayfarer and the captain at the five authored facings,
+ * framed exactly as the `Wayfarer*` / `Captain*` artboards the script draws.
  *
- *   node tools/reference3d/toon.mjs [--out=dir] [--elevation=42] [--ink=3]
+ *   node tools/reference3d/toon.mjs [--subject=ship|captain] [--out=dir]
+ *                                   [--elevation=deg] [--ink=px]
  *
- * Writes, per facing N, NE, E, SE, S:
- *   ship-toon-<dir>.png       artboard size (240 x 280), transparent
- *   ship-toon-<dir>@4x.png    the same at 960 x 1120, the vectorizer input
- *   ship-<dir>.svg            the traced vector on the same 240 x 280 frame,
+ * Writes, per facing N, NE, E, SE, S (`<p>` is `ship` or `captain`):
+ *   <p>-toon-<dir>.png        artboard size (240 x 280), transparent
+ *   <p>-toon-<dir>@4x.png     the same at 960 x 1120
+ *   <p>-<dir>.svg             the traced vector on the same 240 x 280 frame,
  *                             the input to `rive svg` (see app/art/provenance.json)
- * and `ship-toon-strip.png`, all eight bearings at the chart's 86 px on sea
- * (W, SW and NW are E, SE and NE mirrored, which is how the script draws them).
+ * and `<p>-toon-strip.png`, all eight bearings at their in-game size (W, SW
+ * and NW are E, SE and NE mirrored, which is how the script draws them).
  *
- * The reference sheets (`render.mjs`) answer "what does the boat look like";
- * these answer "what does the sprite look like": flat palette fills sampled
- * from `app/art/wayfarer.svg`, two tones per part, navy ink around every part,
- * and an orthographic camera so the size never changes with the bearing.
+ * The reference sheets (`render.mjs`) answer "what does it look like"; these
+ * answer "what does the sprite look like": flat palette fills sampled from the
+ * authored art, two tones per part, dark ink around every part, and an
+ * orthographic camera so the size never changes with the bearing.
  *
- * Framing contract (see app/HANDOFF.md, Part A): artboard 240 x 280, the
- * waterline amidships on artboard point (120, 178), bow up at facing 0.
+ * Framing contract (see app/HANDOFF.md, Part A): artboard 240 x 280, bow or
+ * face up-screen at facing 0. The ship's waterline amidships sits on artboard
+ * point (120, 178); the captain's feet sit on (120, 250).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import { encodePng } from "./raster.mjs";
-import { COMPASS, PALETTE, buildShip, poseForHeading } from "./models.mjs";
+import { COMPASS, PALETTE, buildCaptain, buildShip, poseForHeading } from "./models.mjs";
 
 THREE.ColorManagement.enabled = false;
 
@@ -37,24 +39,16 @@ const args = Object.fromEntries(
 );
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const output = resolve(root, args.out ?? "docs/assets/reference3d/toon");
-const ELEVATION = (Number(args.elevation ?? 42) * Math.PI) / 180;
-const INK_PX = Number(args.ink ?? 3); // outline width at artboard scale
-const INNER_PX = INK_PX * 0.6;
 const ART_W = 240;
 const ART_H = 280;
 const SS = 4;
 const W = ART_W * SS;
 const H = ART_H * SS;
-const ANCHOR = { x: 120, y: 178 };
-const ANCHOR_WORLD = new THREE.Vector3(0, 0.5, 0);
-const MARGIN = 7;
 const AUTHORED = [0, 1, 2, 3, 4];
 
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-const INK = hex("#0D1E3A");
-const SEA = hex("#258F98");
 // Fills sampled from app/art/wayfarer.svg; `group` decides where ink is drawn.
-const TOON = new Map([
+const SHIP_TOON = new Map([
   [PALETTE.hull, { group: "hull", lit: "#5A3B2A", shade: "#3A2720" }],
   [PALETTE.strake, { group: "hull", lit: "#9A6A45", shade: "#7F533A" }],
   [PALETTE.rail, { group: "rail", lit: "#A8794E", shade: "#895A3B" }],
@@ -67,6 +61,62 @@ const TOON = new Map([
   [PALETTE.sailShade, { group: "jib", lit: "#F6E7C8", shade: "#DCC59E" }],
   [PALETTE.pennant, { group: "part", lit: "#D89531", shade: "#B87A22" }],
 ]);
+// Fills sampled from app/art/captain.svg, which has no strokes: its darkest
+// navy is the outline, so that is the ink here too. The face is one flat tone
+// on purpose (the character rule: faceless silhouettes, no features).
+const CAPTAIN_TOON = new Map([
+  [PALETTE.coat, { group: "coat", lit: "#1B7280", shade: "#155E6B" }],
+  [PALETTE.trim, { group: "part", lit: "#E2B040", shade: "#BE8F2E" }],
+  [PALETTE.collar, { group: "part", lit: "#F4E8CC", shade: "#DCCDA9" }],
+  [PALETTE.navy, { group: "part", lit: "#1D3A60", shade: "#0E2342" }],
+  [PALETTE.ink, { group: "part", lit: "#142C4E", shade: "#0A1B3A" }],
+  [PALETTE.face, { group: "head", lit: "#102748", shade: "#102748" }],
+]);
+
+const SUBJECTS = {
+  ship: {
+    build: () => buildShip({ stripe: true }),
+    toon: SHIP_TOON,
+    ink: "#0D1E3A",
+    background: "#258F98",
+    elevation: 42,
+    anchor: { x: 120, y: 178 },
+    anchorWorld: new THREE.Vector3(0, 0.5, 0),
+    margin: { top: 7, side: 7, bottom: 7 },
+    stripWidth: 86, // the chart draws the sloop at scale 0.36
+    primitiveNormals: false,
+    depthEdge: Infinity,
+  },
+  captain: {
+    build: () => buildCaptain(),
+    toon: CAPTAIN_TOON,
+    ink: "#0A1B3A",
+    background: "#8FB57A",
+    elevation: 30,
+    anchor: { x: 120, y: 250 },
+    anchorWorld: new THREE.Vector3(0, 0, 0),
+    // The toes may come forward of the anchor; the shadow pool covers them.
+    margin: { top: 6, side: 7, bottom: 1 },
+    stripWidth: 180, // the shore draws the captain at scale 0.75
+    // Cylinders and spheres shade from their own smooth normals, so the head,
+    // sleeves and hat crown read round instead of banded.
+    primitiveNormals: true,
+    // Same-colour parts (sleeve over coat) still get a seam where they overlap.
+    depthEdge: 0.06,
+  },
+};
+const SUBJECT_NAME = args.subject ?? "ship";
+const SUBJECT = SUBJECTS[SUBJECT_NAME];
+if (!SUBJECT) throw new Error(`unknown subject ${SUBJECT_NAME}`);
+const PREFIX = SUBJECT_NAME;
+const TOON = SUBJECT.toon;
+const ELEVATION = (Number(args.elevation ?? SUBJECT.elevation) * Math.PI) / 180;
+const INK_PX = Number(args.ink ?? 3); // outline width at artboard scale
+const INNER_PX = INK_PX * 0.6;
+const ANCHOR = SUBJECT.anchor;
+const ANCHOR_WORLD = SUBJECT.anchorWorld;
+const INK = hex(SUBJECT.ink);
+const SEA = hex(SUBJECT.background);
 const LIGHT = new THREE.Vector3(-0.55, 1, 0.5).normalize();
 
 const forward = new THREE.Vector3(0, Math.sin(ELEVATION), Math.cos(ELEVATION)); // toward the camera
@@ -74,7 +124,7 @@ const up = new THREE.Vector3(0, Math.cos(ELEVATION), -Math.sin(ELEVATION));
 
 /** World triangles with their toon fill, outline group and camera-facing normal. */
 function triangles(heading) {
-  const model = poseForHeading(buildShip({ stripe: true }), heading);
+  const model = poseForHeading(SUBJECT.build(), heading);
   model.updateMatrixWorld(true);
   const out = [];
   let meshIndex = 0;
@@ -83,13 +133,18 @@ function triangles(heading) {
     meshIndex += 1;
     const style = TOON.get(object.material.color.getHex());
     if (!style) throw new Error(`no toon fill for #${object.material.color.getHexString()}`);
-    // Hull and strake share one outline; every box and spar gets its own.
-    const group = style.group === "part" ? `part${meshIndex}` : style.group;
+    // Hull and strake share one outline; every box and spar gets its own, and
+    // so does any mesh that asks for it (the captain's sleeves).
+    const own = style.group === "part" || object.userData.outline === "own";
+    const group = own ? `part${meshIndex}` : style.group;
     const geometry = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry;
     const position = geometry.getAttribute("position");
     // Cloth is shaded per pixel from smoothed vertex normals, so the shadow on
     // a bellied sail is one clean curve instead of a staircase of facets.
-    const smooth = style.group === "sail" || style.group === "jib";
+    const primitive = SUBJECT.primitiveNormals && object.geometry.type !== "BufferGeometry";
+    const smooth = style.group === "sail" || style.group === "jib" || (SUBJECT.primitiveNormals && !primitive);
+    const normalAttr = primitive ? geometry.getAttribute("normal") : null;
+    const normalMatrix = new THREE.Matrix3().getNormalMatrix(object.matrixWorld);
     const faces = [];
     const shared = new Map();
     const keyOf = (p) => `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}`;
@@ -102,7 +157,10 @@ function triangles(heading) {
         .cross(new THREE.Vector3().subVectors(points[2], points[0]));
       if (raw.lengthSq() < 1e-12) continue;
       raw.normalize();
-      faces.push({ points, raw });
+      const own = normalAttr
+        ? [0, 1, 2].map((c) => new THREE.Vector3().fromBufferAttribute(normalAttr, i + c).applyMatrix3(normalMatrix).normalize())
+        : null;
+      faces.push({ points, raw, own });
       if (smooth) {
         for (const p of points) {
           const key = keyOf(p);
@@ -110,12 +168,15 @@ function triangles(heading) {
         }
       }
     }
-    for (const { points, raw } of faces) {
+    for (const { points, raw, own } of faces) {
       const normal = raw.clone();
       if (normal.dot(forward) < 0) normal.negate();
       const lit = normal.dot(LIGHT) > 0.32;
       const tri = { points, fill: hex(lit ? style.lit : style.shade), group };
-      if (smooth) {
+      if (own) {
+        tri.normals = own;
+        tri.tones = [hex(style.lit), hex(style.shade)];
+      } else if (smooth) {
         tri.normals = points.map((p) => shared.get(keyOf(p)).clone().normalize());
         tri.tones = [hex(style.lit), hex(style.shade)];
       }
@@ -140,11 +201,12 @@ function fitScale() {
         const p = project(point, 1);
         const dx = p.x - ANCHOR.x;
         const dy = p.y - ANCHOR.y;
-        const pad = MARGIN + INK_PX;
-        if (dx > 0) k = Math.min(k, (ART_W - pad - ANCHOR.x) / dx);
-        if (dx < 0) k = Math.min(k, (ANCHOR.x - pad) / -dx);
-        if (dy > 0) k = Math.min(k, (ART_H - pad - ANCHOR.y) / dy);
-        if (dy < 0) k = Math.min(k, (ANCHOR.y - pad) / -dy);
+        const { top, side, bottom } = SUBJECT.margin;
+        const half = INK_PX / 2;
+        if (dx > 0) k = Math.min(k, (ART_W - side - INK_PX - ANCHOR.x) / dx);
+        if (dx < 0) k = Math.min(k, (ANCHOR.x - side - INK_PX) / -dx);
+        if (dy > 0) k = Math.min(k, (ART_H - bottom - half - ANCHOR.y) / dy);
+        if (dy < 0) k = Math.min(k, (ANCHOR.y - top - INK_PX) / -dy);
       }
     }
   }
@@ -215,7 +277,7 @@ function render(heading, k) {
     for (let x = 0; x < W - 1; x += 1) {
       const i = y * W + x;
       for (const j of [i + 1, i + W]) {
-        if (group[i] === group[j]) continue;
+        if (group[i] === group[j] && !(group[i] !== -1 && Math.abs(depth[i] - depth[j]) > SUBJECT.depthEdge)) continue;
         const silhouette = group[i] === -1 || group[j] === -1;
         // Stamp on the nearer side's pixel so a seam hugs the front part.
         const near = silhouette ? (group[i] === -1 ? j : i) : depth[i] <= depth[j] ? i : j;
@@ -454,15 +516,15 @@ for (const heading of AUTHORED) {
   const big = result.big;
   frames.set(heading, big);
   const name = COMPASS[heading];
-  writeFileSync(resolve(output, `ship-${name}.svg`), trace(result));
-  writeFileSync(resolve(output, `ship-toon-${name}@4x.png`), encodePng(W, H, big));
+  writeFileSync(resolve(output, `${PREFIX}-${name}.svg`), trace(result));
+  writeFileSync(resolve(output, `${PREFIX}-toon-${name}@4x.png`), encodePng(W, H, big));
   const small = shrink(big, W, H, SS);
-  writeFileSync(resolve(output, `ship-toon-${name}.png`), encodePng(small.width, small.height, small.pixels));
+  writeFileSync(resolve(output, `${PREFIX}-toon-${name}.png`), encodePng(small.width, small.height, small.pixels));
   process.stdout.write(`rendered ${name}\n`);
 }
 
-// All eight bearings at the chart's 86 px, mirrored exactly as the script does.
-const CHART_W = 86;
+// All eight bearings at their in-game width, mirrored exactly as the script does.
+const CHART_W = SUBJECT.stripWidth;
 const cells = COMPASS.map((_, heading) => {
   const source = heading <= 4 ? heading : 8 - heading;
   return sprite(frames.get(source), W, H, CHART_W, heading > 4);
@@ -477,5 +539,5 @@ cells.forEach((cell, n) => {
     cell.pixels.copy(strip, ((y + gap) * stripW + gap + n * (CHART_W + gap)) * 4, y * cell.width * 4, (y + 1) * cell.width * 4);
   }
 });
-writeFileSync(resolve(output, "ship-toon-strip.png"), encodePng(stripW, stripH, strip));
+writeFileSync(resolve(output, `${PREFIX}-toon-strip.png`), encodePng(stripW, stripH, strip));
 process.stdout.write(`wrote ${output}\n`);

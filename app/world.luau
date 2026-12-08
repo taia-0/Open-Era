@@ -31,6 +31,11 @@ type World = {
     shipE: Input<Artboard<Data.WorldUi>>?, shipSE: Input<Artboard<Data.WorldUi>>?,
     shipS: Input<Artboard<Data.WorldUi>>?,
     facingArt: { [number]: Artboard<{}> },
+    -- The captain's five authored facings, mirrored the same way.
+    walkerN: Input<Artboard<Data.WorldUi>>?, walkerNE: Input<Artboard<Data.WorldUi>>?,
+    walkerE: Input<Artboard<Data.WorldUi>>?, walkerSE: Input<Artboard<Data.WorldUi>>?,
+    walkerS: Input<Artboard<Data.WorldUi>>?,
+    walkerFacingArt: { [number]: Artboard<{}> },
     islandArt: Artboard<{}>?, greenArt: Artboard<{}>?, crownArt: Artboard<{}>?, shipArt: Artboard<{}>?, walkerArt: Artboard<{}>?,
     size: Vector, elapsed: number, playing: boolean, speed: number,
     ticks: number, watchTime: number, selected: number, mode: number,
@@ -194,10 +199,6 @@ local regions: { { name: string, x: number, y: number, w: number, h: number } } 
     { name='THE EMBER REACH', x=3800, y=11800, w=11000, h=8200 },
 }
 local headingNames = { 'N','NE','E','SE','S','SW','W','NW' }
-local headingSteps = {
-    Vector.xy(0,-1),Vector.xy(0.7071,-0.7071),Vector.xy(1,0),Vector.xy(0.7071,0.7071),
-    Vector.xy(0,1),Vector.xy(-0.7071,0.7071),Vector.xy(-1,0),Vector.xy(-0.7071,-0.7071),
-}
 local TRAVEL_BASE = 900.0
 local WALK_SPEED = 900.0
 
@@ -1050,10 +1051,15 @@ local function ensureArt(self: World)
     if self.shipArt==nil then self.shipArt=instanceOf(self.ship) end
     if self.walkerArt==nil then self.walkerArt=instanceOf(self.walker) end
     local facings={self.shipN,self.shipNE,self.shipE,self.shipSE,self.shipS}
+    local walkers={self.walkerN,self.walkerNE,self.walkerE,self.walkerSE,self.walkerS}
     for i=1,5 do
         if self.facingArt[i]==nil then
             local made=instanceOf(facings[i])
             if made then self.facingArt[i]=made end
+        end
+        if self.walkerFacingArt[i]==nil then
+            local made=instanceOf(walkers[i])
+            if made then self.walkerFacingArt[i]=made end
         end
     end
 end
@@ -1064,22 +1070,20 @@ local function drawWalker(self: World,renderer: Renderer)
     ensureWalker(self)
     local at=toScreen(self,self.walkAt)
     renderer:drawPath(ellipse(at.x,at.y-3,34,13),self.shadowPaint)
-    if self.walkerArt then
-        -- One design-pixel at the opening shore zoom is ~8 world units, so the
-        -- captain has to be drawn larger than life to read as a person at all.
-        local scale=0.75
-        local bob=if self.walking then math.abs(math.sin(self.elapsed*7))*2.5 else 0
+    -- One design-pixel at the opening shore zoom is ~8 world units, so the
+    -- captain has to be drawn larger than life to read as a person at all.
+    local scale=0.75
+    local bob=if self.walking then math.abs(math.sin(self.elapsed*7))*2.5 else 0
+    -- Ashore `shipHeading` follows the captain. The facings stand on artboard
+    -- point (120,250); headings 5-7 are the authored 3-1 mirrored.
+    local heading=self.shipHeading
+    local facing=self.walkerFacingArt[(if heading<=4 then heading else 8-heading)+1]
+    if facing then
+        local mirror=heading>4
+        art(facing,renderer,if mirror then at.x+120*scale else at.x-120*scale,at.y-250*scale-bob,scale,mirror)
+    elseif self.walkerArt then
         art(self.walkerArt,renderer,at.x-120*scale,at.y-268*scale-bob,scale)
     end
-    -- The facing tick stands in for the eight walking sprites, exactly as the
-    -- heading marker does aboard ship.
-    local step=headingSteps[self.shipHeading+1]
-    local tip=Vector.xy(at.x+step.x*20,at.y-8+step.y*20)
-    local p=Path.new()
-    p:moveTo(Vector.xy(at.x,at.y-8))
-    p:lineTo(tip)
-    renderer:drawPath(p,self.routePaint)
-    renderer:drawPath(ellipse(tip.x,tip.y,2.6,2.6),self.routePaint)
 end
 local function drawShoreOverlay(self: World,renderer: Renderer)
     local index=clamp(self.island,1,#islands)
@@ -1237,6 +1241,8 @@ return function(context: Context): Layout<World>
         walker = late(),
         shipN = late(), shipNE = late(), shipE = late(), shipSE = late(), shipS = late(),
         facingArt={},
+        walkerN = late(), walkerNE = late(), walkerE = late(), walkerSE = late(), walkerS = late(),
+        walkerFacingArt={},
         islandArt=nil,greenArt=nil,crownArt=nil,shipArt=nil,walkerArt=nil,
         size=Vector.xy(1280,640),elapsed=0,playing=false,speed=1,ticks=0,watchTime=0,
         selected=1,mode=0,

@@ -114,6 +114,11 @@
         <ScriptInputArtboard name="shipE" artboardId="0:22"/>
         <ScriptInputArtboard name="shipSE" artboardId="0:23"/>
         <ScriptInputArtboard name="shipS" artboardId="0:24"/>
+        <ScriptInputArtboard name="walkerN" artboardId="0:25"/>
+        <ScriptInputArtboard name="walkerNE" artboardId="0:26"/>
+        <ScriptInputArtboard name="walkerE" artboardId="0:27"/>
+        <ScriptInputArtboard name="walkerSE" artboardId="0:28"/>
+        <ScriptInputArtboard name="walkerS" artboardId="0:29"/>
       </ScriptedLayout>
     </LayoutComponent>
     <StateMachine name="Chart controller" id="10:10">

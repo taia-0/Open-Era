@@ -152,6 +152,19 @@
     "docs/assets/mobile/phone-facing-e.png",
     "docs/assets/reference3d/toon/rive-facings.png"
    ]
+  },
+  {
+   "date": "2026-12-07",
+   "agent": "Claude Code",
+   "action": "mobile:install with the five Captain facings; Go ashore at Crown Harbor, then tap the ground to the W, to the SE and to the NW",
+   "result": "The captain draws the facing for the walk bearing: CaptainS at the landing, the mirrored CaptainE walking W, CaptainE on the E leg of the SE course, the mirrored CaptainNE walking NW. Feet stay on the ground shadow; the heading tick is gone.",
+   "captures": [
+    "docs/assets/mobile/phone-captain-s.png",
+    "docs/assets/mobile/phone-captain-w.png",
+    "docs/assets/mobile/phone-captain-e.png",
+    "docs/assets/mobile/phone-captain-nw.png",
+    "docs/assets/reference3d/toon/rive-captain-facings.png"
+   ]
   }
  ],
  "captures": {
@@ -192,7 +205,6 @@
  "remainingScope": [
   "authored per-island map art (island maps are procedural today)",
   "island site actions (sites are selectable and named, but not yet interactive)",
-  "eight authored ship facing sprites wired to shipHeading",
   "full communications",
   "detailed party and settlement screens",
   "combat phase UI",
