@@ -141,6 +141,17 @@
     "docs/assets/mobile/phone-sprite-landfall.png",
     "docs/assets/mobile/phone-sprite-walking.png"
    ]
+  },
+  {
+   "date": "2026-12-07",
+   "agent": "Claude Code",
+   "action": "mobile:install with the five Wayfarer facings; in the preview, lay a SW course and an open-water course whose long leg runs E",
+   "result": "The ship draws the facing for its bearing (SW is SE mirrored) and the wake streams astern of it; the bow marker is gone. Headless mobile:check: landfall keeps the arrival bearing on the anchored hull.",
+   "captures": [
+    "docs/assets/mobile/phone-facing-sw.png",
+    "docs/assets/mobile/phone-facing-e.png",
+    "docs/assets/reference3d/toon/rive-facings.png"
+   ]
   }
  ],
  "captures": {

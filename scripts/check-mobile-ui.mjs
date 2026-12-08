@@ -14,12 +14,18 @@ function rive(args) {
 rive(["app", "--verify"]);
 const inspection = JSON.parse(rive(["inspect", "app", "--summary"]));
 assert.deepEqual(inspection.problems, [], "The editable Rive project must inspect cleanly.");
-// Six charted artboards plus the two script-drawable sprite twins: a component
+// Six charted artboards, the two script-drawable sprite twins (a component
 // artboard with its own default state machine draws nothing when a script
-// instances it, so the captain and the ship are drawn from plain copies.
-assert.equal(inspection.artboards.length, 8);
+// instances it, so the captain and the fallback ship are drawn from plain
+// copies), and the five authored ship facings, which carry no state machine.
+assert.equal(inspection.artboards.length, 13);
 const artboardNames = inspection.artboards.map((a) => a.name);
 assert.ok(artboardNames.includes("CaptainSprite") && artboardNames.includes("WayfarerSprite"), "the script draws the sprite twins");
+for (const facing of ["WayfarerN", "WayfarerNE", "WayfarerE", "WayfarerSE", "WayfarerS"]) {
+  const board = inspection.artboards.find((a) => a.name === facing);
+  assert.ok(board, `missing ship facing ${facing}`);
+  assert.ok(!board.types.StateMachine, `${facing} must stay a plain artboard so the script can draw it`);
+}
 const semantics = resolve(evidence, "semantics.json");
 rive(["app", `--semantics=${semantics}`, "--advance=1"]);
 const targets = JSON.parse(readFileSync(semantics, "utf8")).roots;
@@ -227,4 +233,4 @@ assert.equal(props("live-landfall").viewLevel, 1, "a server landfall opens the i
 assert.equal(props("live-landfall").selectedIsland, 2, "a server landfall selects the island it landed on");
 assert.equal(props("live-landfall-return").viewLevel, 0);
 assert.equal(props("live-request").networkRequest, 1, "Live stepping must request the server, not advance a parallel local simulation.");
-console.log("Rive UI passed: 8 editable artboards, clean inspection, a 32000 x 20000 chart, island navigation cards, Travel to, landfall options, menus that hide under way, a walking captain ashore, cardinal courses, 5x development speed, eight-way facing, large island maps, exact chart return, wild shores, live landfall, and server handoff.");
+console.log("Rive UI passed: 13 editable artboards (five ship facings), clean inspection, a 32000 x 20000 chart, island navigation cards, Travel to, landfall options, menus that hide under way, a walking captain ashore, cardinal courses, 5x development speed, eight-way facing, large island maps, exact chart return, wild shores, live landfall, and server handoff.");

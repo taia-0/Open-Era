@@ -2,18 +2,91 @@
   "created": "2026-11-28",
   "generator": "Quiver via Rive CLI 1.11.0, rive illustrate",
   "model": "arrow-2",
-  "workspace": { "name": "Studio VeldKaap", "id": 1100338 },
+  "workspace": {
+    "name": "Studio VeldKaap",
+    "id": 1100338
+  },
   "billing": "Generated assets consumed workspace agent credits. One failed request may also have been charged; exact credit totals were not returned.",
   "reference": "The three user-supplied November 28 maritime map mockups; original vector art was prompted, not extracted from the mockup images.",
   "assets": [
-    { "name": "CrownHarbor", "source": "crown-harbor.svg", "editable": "crown-harbor.rml", "brief": "A small snowy fortified medieval port on a sage island, navy outlines, blue-gray roofs, ivory snow, high three-quarter map view, transparent background.", "requestId": "b611fc7e-7372-4254-aeef-b904d58370f5" },
-    { "name": "VerdantCay", "source": "verdant-cay.svg", "editable": "verdant-cay.rml", "brief": "A low green island, sand and slate cliffs, round trees, six cream terracotta-roofed harbor buildings, watchtower and dock, simple flat vector map asset.", "requestId": "87337912-3186-45f7-bc94-ed96408427c8", "reuse": "Also used as the distant Glassport island in this initial slice." },
-    { "name": "CinderKey", "source": "cinder-key.svg", "editable": "cinder-key.rml", "brief": "A compact volcanic island with a charcoal caldera, olive grass, ochre sand, simple pine trees, tiny red-roof port and dock.", "requestId": "ff2fedca-57a3-4496-9574-a396e70bba28" },
-    { "name": "Wayfarer", "source": "wayfarer.svg", "editable": "wayfarer.rml", "brief": "A simple wooden merchant sloop, cream square sail with one teal stripe, ochre pennant, three-quarter top-down game token, no people or water.", "requestId": "968db375-df47-41b2-a1d5-275de1da53fa", "handAuthoredAfterGeneration": "Fair wind state machine and Gentle roll timeline." },
-    { "name": "Captain", "source": "captain.svg", "editable": "captain.rml", "brief": "A faceless chibi captain with a completely solid navy shadow face, tricorn hat, brass trim, teal coat, ivory chart, and dark boots. No eyes, mouth or facial marks.", "requestId": "753738b4-52f6-4647-8cad-08167cb5c50e", "handAuthoredAfterGeneration": "At ease state machine and Quiet breath timeline." }
+    {
+      "name": "CrownHarbor",
+      "source": "crown-harbor.svg",
+      "editable": "crown-harbor.rml",
+      "brief": "A small snowy fortified medieval port on a sage island, navy outlines, blue-gray roofs, ivory snow, high three-quarter map view, transparent background.",
+      "requestId": "b611fc7e-7372-4254-aeef-b904d58370f5"
+    },
+    {
+      "name": "VerdantCay",
+      "source": "verdant-cay.svg",
+      "editable": "verdant-cay.rml",
+      "brief": "A low green island, sand and slate cliffs, round trees, six cream terracotta-roofed harbor buildings, watchtower and dock, simple flat vector map asset.",
+      "requestId": "87337912-3186-45f7-bc94-ed96408427c8",
+      "reuse": "Also used as the distant Glassport island in this initial slice."
+    },
+    {
+      "name": "CinderKey",
+      "source": "cinder-key.svg",
+      "editable": "cinder-key.rml",
+      "brief": "A compact volcanic island with a charcoal caldera, olive grass, ochre sand, simple pine trees, tiny red-roof port and dock.",
+      "requestId": "ff2fedca-57a3-4496-9574-a396e70bba28"
+    },
+    {
+      "name": "Wayfarer",
+      "source": "wayfarer.svg",
+      "editable": "wayfarer.rml",
+      "brief": "A simple wooden merchant sloop, cream square sail with one teal stripe, ochre pennant, three-quarter top-down game token, no people or water.",
+      "requestId": "968db375-df47-41b2-a1d5-275de1da53fa",
+      "handAuthoredAfterGeneration": "Fair wind state machine and Gentle roll timeline."
+    },
+    {
+      "name": "Captain",
+      "source": "captain.svg",
+      "editable": "captain.rml",
+      "brief": "A faceless chibi captain with a completely solid navy shadow face, tricorn hat, brass trim, teal coat, ivory chart, and dark boots. No eyes, mouth or facial marks.",
+      "requestId": "753738b4-52f6-4647-8cad-08167cb5c50e",
+      "handAuthoredAfterGeneration": "At ease state machine and Quiet breath timeline."
+    }
   ],
-  "failedRequest": { "asset": "first Verdant Cay attempt", "status": "HTTP 504, possibly charged", "requestId": "8b602db4-3114-4d1d-ae13-949e7ec0d0e5" },
-  "handAuthored": [ "Rive UI layouts and text", "compass and launcher icon", "water marks", "selection rings", "route dots", "ship wakes", "curved route motion" ],
-  "fontLicenses": [ "../fonts/Nunito-OFL.txt", "../fonts/BreeSerif-OFL.txt" ],
-  "characterRule": "All characters must remain faceless silhouettes. No expression rig is present."
+  "failedRequest": {
+    "asset": "first Verdant Cay attempt",
+    "status": "HTTP 504, possibly charged",
+    "requestId": "8b602db4-3114-4d1d-ae13-949e7ec0d0e5"
+  },
+  "handAuthored": [
+    "Rive UI layouts and text",
+    "compass and launcher icon",
+    "water marks",
+    "selection rings",
+    "route dots",
+    "ship wakes",
+    "curved route motion"
+  ],
+  "fontLicenses": [
+    "../fonts/Nunito-OFL.txt",
+    "../fonts/BreeSerif-OFL.txt"
+  ],
+  "characterRule": "All characters must remain faceless silhouettes. No expression rig is present.",
+  "facings": {
+    "created": "2026-12-07",
+    "generator": "tools/reference3d/toon.mjs (Three.js model in tools/reference3d/models.mjs, orthographic 42-degree camera, software toon raster, local pixel-region trace to SVG), converted once with `rive svg` (Rive CLI 1.13.0)",
+    "artboards": {
+      "WayfarerN": "0:20",
+      "WayfarerNE": "0:21",
+      "WayfarerE": "0:22",
+      "WayfarerSE": "0:23",
+      "WayfarerS": "0:24"
+    },
+    "sources": [
+      "wayfarer-n.svg",
+      "wayfarer-ne.svg",
+      "wayfarer-e.svg",
+      "wayfarer-se.svg",
+      "wayfarer-s.svg"
+    ],
+    "mirrored": "W, SW and NW are not authored: the script draws E, SE and NE mirrored about the waterline anchor (120, 178).",
+    "palette": "Fills sampled from wayfarer.svg (hull, deck, cream sail with the teal band, ochre pennant, navy #0D1E3A ink).",
+    "credits": "No credits for the shipped art. One exploratory `rive illustrate --image` of the NE render was charged to Studio VeldKaap (1100338) and discarded: it returned the trace re-framed to 512x512, which breaks the waterline anchor. The workspace reported $1.98 of agent credits left afterwards.",
+    "regenerate": "`node tools/reference3d/toon.mjs` rewrites the SVGs in docs/assets/reference3d/toon. Re-running `rive svg` over app/art/wayfarer-*.rml replaces the artboard and drops Editor edits; hand-edit the .rml after import, and keep the artboard ids, x/y stage position, styleId and ComponentAsset."
+  }
 }

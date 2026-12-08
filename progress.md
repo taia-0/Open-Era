@@ -28,6 +28,14 @@ Git remains the complete history. This file exists for three things git does not
 - Links    — PR, playtest, design doc
 ```
 
+### 2026-12-07 — The ship faces where it sails
+- Claude Code / `feature/world-atlas-island-maps` / `app/art/wayfarer-{n,ne,e,se,s}.rml`, `app/world.luau`, `app/scene.rml`, `tools/reference3d/toon.mjs`, `tools/reference3d/models.mjs`, `scripts/check-mobile-ui.mjs` / Art + client
+- Changed  — five authored ship facings (`WayfarerN` … `WayfarerS`, `0:20`–`0:24`) replace the bow-marker placeholder; the script draws the facing for `shipHeading` and mirrors E/SE/NE for W/SW/NW, the wake rotates to stream astern, and the anchored hull ashore keeps the bearing it arrived on (`anchorHeading`, also restored on `Return to chart`). The art pipeline is new: `tools/reference3d/toon.mjs` renders the Three.js sloop in the Wayfarer palette with navy ink and traces it to SVG on the exact 240 × 280 frame, then `rive svg` imports it once. The reference hull gained topsides, bulwarks, a rail and a wale (a shallow V hid every topside from above), and the reference sheets were re-rendered. `mobile:check` now expects 13 artboards and asserts the facings carry no state machine.
+- Why      — HANDOFF queue item 1: the chart could not show which way the ship was going, and the 3D references existed to make eight consistent facings possible.
+- Verified — `rive app --verify` clean, inspection problems empty; `npm run mobile:check` green (SE course, NE open water, landfall keeps E); `npm test` 727/727; `tsc --noEmit` clean; USB Pixel 8 Pro: SW course draws the mirrored SE hull with its wake to the NE, an E leg draws `WayfarerE` with its wake to the W (`docs/assets/mobile/phone-facing-*.png`).
+- Left open — captain facings; bow spray; the 1.8× ashore ship scale looks oversized; one exploratory `rive illustrate --image` call was charged to Studio VeldKaap and not used (the workspace reports $1.98 of credits left).
+- Links    — [handoff §1](app/HANDOFF.md), [provenance](app/art/provenance.json), [facings sheet](docs/assets/reference3d/toon/rive-facings.png)
+
 ### 2026-12-07 — Script-drawn art confirmed painting on the phone
 - Claude Code / `feature/world-atlas-island-maps` / `docs/assets/mobile/verification.json`, `app/HANDOFF.md` / Verification
 - Changed  — no code. The 2026-12-01 open item ("the artboard instances still paint no art") is closed: the `ensureArt` lazy instancing already in `app/world.luau` is the fix. The handoff's "Still open" note is rewritten as fixed.

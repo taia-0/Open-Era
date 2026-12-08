@@ -27,6 +27,9 @@ const PALETTE = {
   sail: 0xf1e7cf,
   sailShade: 0xd9cfb6,
   pennant: 0xb8493a,
+  stripe: 0x6a8d8d,
+  rail: 0x9a7048,
+  bulwark: 0x5e4330,
   iron: 0x3b3b3b,
   // Captain, sampled from `app/art/captain.svg` so the reference and the
   // authored artboard agree fill for fill: teal #1B7280, cream #F4E8CC,
@@ -91,52 +94,112 @@ function box(size, at, color, rotation) {
   return mesh;
 }
 
+/** Catmull-Rom through the key stations, so the sheer and the bilge read as curves. */
+function smoothStations(keys, perSpan) {
+  const out = [];
+  const at = (i) => keys[Math.max(0, Math.min(keys.length - 1, i))];
+  const cr = (p0, p1, p2, p3, t) =>
+    0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  for (let i = 0; i < keys.length - 1; i += 1) {
+    for (let step = 0; step < perSpan; step += 1) {
+      const t = step / perSpan;
+      const station = {};
+      for (const key of ["z", "w", "deck", "keel"]) {
+        station[key] = cr(at(i - 1)[key], at(i)[key], at(i + 1)[key], at(i + 2)[key], t);
+      }
+      station.w = Math.max(0.035, station.w);
+      out.push(station);
+    }
+  }
+  out.push({ ...keys[keys.length - 1] });
+  return out;
+}
+
 /**
- * A ship hull lofted through six stations. Each station is a deck edge on both
- * sides plus a keel point, which is enough to read as a sloop from any bearing.
+ * A ship hull lofted through six key stations, smoothed to a curve. Each
+ * station is a rail and deck edge on both sides, a chine and a keel point,
+ * which is enough to read as a sloop from any bearing.
  */
 function hull() {
-  const stations = [
-    { z: -4.2, w: 0.035, deck: 1.06, keel: 0.62 },
-    { z: -3.0, w: 0.6, deck: 1.0, keel: 0.2 },
-    { z: -1.2, w: 1.12, deck: 0.94, keel: 0.03 },
-    { z: 1.0, w: 1.28, deck: 0.92, keel: 0.0 },
-    { z: 2.9, w: 1.0, deck: 0.95, keel: 0.14 },
-    { z: 3.6, w: 0.84, deck: 1.0, keel: 0.28 },
-  ];
+  const stations = smoothStations([
+    { z: -4.2, w: 0.035, deck: 1.22, keel: 0.7 },
+    { z: -3.0, w: 0.62, deck: 1.14, keel: 0.24 },
+    { z: -1.2, w: 1.14, deck: 1.08, keel: 0.04 },
+    { z: 1.0, w: 1.3, deck: 1.06, keel: 0.0 },
+    { z: 2.9, w: 1.04, deck: 1.1, keel: 0.16 },
+    { z: 3.6, w: 0.88, deck: 1.16, keel: 0.32 },
+  ], 4);
+  // Topsides stand nearly upright down to a chine, then the bottom runs in to
+  // the keel. A shallow V alone hides every topside behind the deck edge from
+  // any camera above ~35 degrees, and the hull reads as a flat plank.
+  const BULWARK = 0.26;
+  const profile = (st, side) => {
+    const t = Math.min(0.12, st.w * 0.5);
+    const rail = st.deck + BULWARK;
+    const chineY = st.keel + (st.deck - st.keel) * 0.3;
+    return {
+      rail: v(side * st.w, rail, st.z),
+      waleTop: v(side * st.w * 1.012, rail - 0.3, st.z),
+      waleBottom: v(side * st.w * 1.012, rail - 0.46, st.z),
+      chine: v(side * st.w * 0.9, chineY, st.z),
+      keel: v(0, st.keel, st.z),
+      innerTop: v(side * (st.w - t), rail, st.z),
+      innerDeck: v(side * (st.w - t), st.deck, st.z),
+    };
+  };
   const group = new THREE.Group();
   const sides = [];
   const decks = [];
-  const strakes = [];
+  const wales = [];
+  const rails = [];
+  const bulwarks = [];
   for (let i = 0; i < stations.length - 1; i += 1) {
-    const a = stations[i];
-    const b = stations[i + 1];
-    sides.push([v(-a.w, a.deck, a.z), v(-b.w, b.deck, b.z), v(0, b.keel, b.z), v(0, a.keel, a.z)]);
-    sides.push([v(a.w, a.deck, a.z), v(0, a.keel, a.z), v(0, b.keel, b.z), v(b.w, b.deck, b.z)]);
-    decks.push([v(-a.w, a.deck, a.z), v(a.w, a.deck, a.z), v(b.w, b.deck, b.z), v(-b.w, b.deck, b.z)]);
-    // A lighter strake band halfway up the topsides gives the silhouette grain.
-    const ya = a.keel + (a.deck - a.keel) * 0.52;
-    const yb = b.keel + (b.deck - b.keel) * 0.52;
-    strakes.push([v(-a.w * 0.93, ya, a.z), v(-b.w * 0.93, yb, b.z), v(-b.w * 0.93, yb + 0.1, b.z), v(-a.w * 0.93, ya + 0.1, a.z)]);
-    strakes.push([v(a.w * 0.93, ya, a.z), v(a.w * 0.93, ya + 0.1, a.z), v(b.w * 0.93, yb + 0.1, b.z), v(b.w * 0.93, yb, b.z)]);
+    for (const side of [-1, 1]) {
+      const a = profile(stations[i], side);
+      const b = profile(stations[i + 1], side);
+      sides.push([a.rail, b.rail, b.chine, a.chine]);
+      sides.push([a.chine, b.chine, b.keel, a.keel]);
+      wales.push([a.waleTop, b.waleTop, b.waleBottom, a.waleBottom]);
+      rails.push([a.rail, b.rail, b.innerTop, a.innerTop]);
+      bulwarks.push([a.innerTop, b.innerTop, b.innerDeck, a.innerDeck]);
+    }
+    const a = profile(stations[i], 1);
+    const b = profile(stations[i + 1], 1);
+    const am = profile(stations[i], -1);
+    const bm = profile(stations[i + 1], -1);
+    decks.push([am.innerDeck, a.innerDeck, b.innerDeck, bm.innerDeck]);
   }
-  const stern = stations[stations.length - 1];
-  sides.push([v(-stern.w, stern.deck, stern.z), v(0, stern.keel, stern.z), v(stern.w, stern.deck, stern.z), v(stern.w, stern.deck, stern.z)]);
-  group.add(meshFromQuads(sides, PALETTE.hull));
-  group.add(meshFromQuads(decks, PALETTE.deck));
-  group.add(meshFromQuads(strakes, PALETTE.strake));
+  // Transom: the outer stern face, its rail cap and the inner wall.
+  const sl = profile(stations[stations.length - 1], -1);
+  const sr = profile(stations[stations.length - 1], 1);
+  sides.push([sl.rail, sr.rail, sr.chine, sl.chine]);
+  sides.push([sl.chine, sr.chine, sr.keel, sl.keel]);
+  const back = (point, dz) => v(point.x, point.y, point.z - dz);
+  rails.push([sl.rail, sr.rail, back(sr.innerTop, 0.12), back(sl.innerTop, 0.12)]);
+  bulwarks.push([back(sl.innerTop, 0.12), back(sr.innerTop, 0.12), back(sr.innerDeck, 0.12), back(sl.innerDeck, 0.12)]);
+  decks.push([sl.innerDeck, sr.innerDeck, back(sr.innerDeck, 0.12), back(sl.innerDeck, 0.12)]);
+  group.add(meshFromQuads(sides, PALETTE.hull, { doubleSided: true }));
+  group.add(meshFromQuads(decks, PALETTE.deck, { doubleSided: true }));
+  group.add(meshFromQuads(wales, PALETTE.strake, { doubleSided: true }));
+  group.add(meshFromQuads(rails, PALETTE.rail, { doubleSided: true }));
+  group.add(meshFromQuads(bulwarks, PALETTE.bulwark, { doubleSided: true }));
   // Deckhouse aft, so the quarterdeck reads at a glance.
-  group.add(box(v(1.05, 0.34, 1.15), v(0, 1.13, 2.25), PALETTE.hullDark));
-  group.add(box(v(1.2, 0.07, 1.3), v(0, 1.33, 2.25), PALETTE.strake));
+  group.add(box(v(1.05, 0.4, 1.15), v(0, 1.3, 2.25), PALETTE.hullDark));
+  group.add(box(v(1.2, 0.07, 1.3), v(0, 1.53, 2.25), PALETTE.strake));
   // Rudder.
   group.add(box(v(0.09, 0.9, 0.55), v(0, 0.55, 3.95), PALETTE.hullDark, { x: 0.06, y: 0, z: 0 }));
   return group;
 }
 
-/** A curved quadrilateral sail: luff on the mast, foot along the boom. */
-function sail(luffBottom, luffTop, leechTop, leechBottom, billow) {
-  const rows = 7;
-  const cols = 6;
+/**
+ * A curved quadrilateral sail: luff on the mast, foot along the boom.
+ * `stripe` is an optional [from, to) band across the sail (0 = luff, 1 = leech) drawn as its
+ * own mesh in `PALETTE.stripe`, so the toon renders carry the Wayfarer's teal
+ * band; the reference sheets leave it off.
+ */
+function sail(luffBottom, luffTop, leechTop, leechBottom, billow, stripe = null) {
+  const rows = 14;
+  const cols = 12;
   const points = [];
   const normal = new THREE.Vector3().subVectors(leechTop, luffTop)
     .cross(new THREE.Vector3().subVectors(luffBottom, luffTop)).normalize();
@@ -154,37 +217,47 @@ function sail(luffBottom, luffTop, leechTop, leechBottom, billow) {
     points.push(row);
   }
   const quads = [];
+  const band = [];
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
-      quads.push([points[r][c], points[r][c + 1], points[r + 1][c + 1], points[r + 1][c]]);
+      const quad = [points[r][c], points[r][c + 1], points[r + 1][c + 1], points[r + 1][c]];
+      const mid = (c + 0.5) / cols;
+      if (stripe && mid >= stripe[0] && mid < stripe[1]) band.push(quad);
+      else quads.push(quad);
     }
   }
-  return meshFromQuads(quads, PALETTE.sail, { doubleSided: true });
+  const cloth = meshFromQuads(quads, PALETTE.sail, { doubleSided: true });
+  if (band.length === 0) return cloth;
+  const group = new THREE.Group();
+  group.add(cloth);
+  group.add(meshFromQuads(band, PALETTE.stripe, { doubleSided: true }));
+  return group;
 }
 
-export function buildShip() {
+/** `{ stripe: true }` adds the Wayfarer's teal sail band (used by the toon renders). */
+export function buildShip({ stripe = false } = {}) {
   const group = new THREE.Group();
   group.add(hull());
 
   // Spars: mast amidships, bowsprit forward, boom laid off to leeward.
   const mastTop = v(0, 5.9, 0.1);
   group.add(spar(v(0, 0.95, 0.1), mastTop, 0.085));
-  group.add(spar(v(0, 1.08, -3.3), v(0, 1.28, -4.9), 0.06));
-  group.add(spar(v(0, 1.62, 0.12), v(0.95, 1.62, 2.95), 0.055));
+  group.add(spar(v(0, 1.38, -3.3), v(0, 1.62, -4.75), 0.065));
+  group.add(spar(v(0, 1.86, 0.12), v(0.95, 1.86, 2.95), 0.06));
 
-  group.add(sail(v(0.03, 1.66, 0.1), v(0.03, 5.5, 0.1), v(1.5, 4.85, 1.75), v(1.15, 1.68, 2.85), 0.42));
+  group.add(sail(v(0.03, 1.9, 0.1), v(0.03, 5.5, 0.1), v(1.5, 4.85, 1.75), v(1.15, 1.92, 2.85), 0.42, stripe ? [0.34, 0.5] : null));
   // Jib before the mast: a small triangle tacked to the bowsprit.
   group.add(meshFromTriangles(
     [
-      [v(0.06, 1.25, -4.6), v(0.06, 4.9, 0.05), v(0.5, 1.35, 0.2)],
-      [v(0.06, 1.25, -4.6), v(0.5, 1.35, 0.2), v(0.36, 3.1, -1.9)],
+      [v(0.06, 1.62, -4.6), v(0.06, 4.9, 0.05), v(0.55, 1.95, -0.55)],
+      [v(0.06, 1.62, -4.6), v(0.55, 1.95, -0.55), v(0.42, 3.2, -2.0)],
     ],
     PALETTE.sailShade,
     { doubleSided: true },
   ));
   // Masthead pennant.
   group.add(meshFromTriangles(
-    [[v(0, 5.92, 0.1), v(0, 5.62, 0.12), v(0, 5.72, 1.0)]],
+    [[v(0, 5.98, 0.1), v(0, 5.55, 0.12), v(0, 5.8, 1.45)]],
     PALETTE.pennant,
     { doubleSided: true },
   ));

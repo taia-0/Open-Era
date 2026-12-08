@@ -79,6 +79,7 @@ npm run mobile:check
 - `art/verdant-cay.rml`: green island and terracotta harbor; also reused for the distant Glassport marker.
 - `art/cinder-key.rml`: volcanic island and timber landing.
 - `art/wayfarer.rml`: sloop component, `Fair wind` state machine, and the editable `Gentle roll` timeline.
+- `art/wayfarer-{n,ne,e,se,s}.rml`: the five ship facings the script draws (`WayfarerN` … `WayfarerS`), plain artboards traced from `tools/reference3d/toon.mjs`; W, SW and NW are mirrors. `art/wayfarer.rml` and its twin are now the fallback only.
 - `art/captain.rml`: faceless captain component, `At ease` state machine, and `Quiet breath` timeline. The face is a solid navy silhouette.
 
 The authored landscape artboard is 1280 × 640, fitted with `Contain` on Android. It was reviewed on the USB Pixel 8 Pro. Portrait layouts and broad device adaptation remain future work. SVG originals are kept beside every generated artwork source so conversion can be repeated without generating art again. Font sources and SIL Open Font Licenses are in `fonts/`; the shipped Nunito is a static weight-600 instance of its variable source.
@@ -113,7 +114,7 @@ This is a connected visual slice. Full communications, detailed party management
 
 The interface, layout, copy, and mechanics are in place. What remains is art, and the script already exposes the hooks it needs.
 
-**Eight-direction ship.** `art/wayfarer.rml` is currently one sloop, and `world.luau` draws it upright with a heading marker line so the bearing is visible before sprites exist. `shipHeading` is a `WorldUi` number property with eight values (`0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW`). Author eight facing artboards (or one artboard with a heading-driven state machine) and bind them to that property; the script already updates it per course leg and while the server reports a passage. Until then, the marker is the honest placeholder. Sizes that must not change are in [`HANDOFF.md`](HANDOFF.md).
+**Eight-direction ship.** `world.luau` draws `WayfarerN`, `WayfarerNE`, `WayfarerE`, `WayfarerSE` or `WayfarerS` for `shipHeading` 0–4 and the E/SE/NE art mirrored for 6/5/7 (`0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW`), anchored on the waterline point `(120, 178)` at every scale, with the wake rotated astern. Ashore the anchored hull keeps the bearing it arrived on. To restyle the facings, change `tools/reference3d/models.mjs` or `toon.mjs`, run `node tools/reference3d/toon.mjs`, and re-import the SVGs with `rive svg` (see `art/provenance.json`). Sizes that must not change are in [`HANDOFF.md`](HANDOFF.md).
 
 **Large island-map art.** The island map is 16000 × 11000 units and is drawn procedurally today: a smooth coastline from the atlas `coast` samples, a sand rim, terrain patches, a town cluster, and landmark markers. This is a placeholder, not the final look. The data to art against is in `src/world/atlas.ts` (`terrain`, `sites`, `anchorage`, `landing`, `coast`); `scripts/emit-chart-tables.ts` prints the matching Luau block, which must be pasted into `app/world.luau` between the atlas-data markers so `tests/atlas.test.ts` keeps passing. Current headless captures are in `docs/assets/mobile/checks`; the last phone captures are beside them.
 

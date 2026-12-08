@@ -21,7 +21,7 @@ The interaction backbone is built. Nothing in this list is a placeholder for fut
 | World chart | 32000 × 20000 world units, six islands 4800–8200 wide, pan/zoom/double-tap, clamped to bounds, opening camera shows 30,769 × 15,385 units (nearly the whole sea) |
 | Course routing | Tap anywhere → octilinear course (at most two legs, only the eight compass bearings N, NE, E, SE, S, SW, W, NW), drawn as route dots plus a destination ring, walked at 900 units/s |
 | Speed | `Change speed` cycles 1× → 2× → 5× (5× is the development traverse speed) |
-| Ship facing | `WorldUi.shipHeading` publishes 0–7 (`0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW`); a bow marker is drawn as an honest placeholder |
+| Ship facing | `WorldUi.shipHeading` publishes 0–7 (`0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW`); the script draws `WayfarerN/NE/E/SE/S` (`0:20`–`0:24`) for 0–4 and mirrors E, SE, NE for W, SW, NW; the wake turns with the bearing; the anchored hull ashore keeps its arrival bearing (`anchorHeading`) |
 | Card states | Three states, driven by `panelDisplay` (`10:168`): `0` = card visible, `1` = card hidden. Tapping an island opens the **preview** card and never starts a passage; pressing `Travel to` starts it and hides the card; arriving opens the **landfall** card with anchorage, landmark count and `Return to sea` |
 | Ashore on foot | On a shore map the ship is drawn anchored at the atlas anchorage and `CaptainSprite` (`0:18`, the plain twin of `Captain`) walks the island at `900` units/s over a soft ground shadow, with a heading pointer; the chart still draws the ship |
 | 3D references | `tools/reference3d` builds the sloop and the captain as procedural Three.js meshes and renders all eight bearings; open `docs/assets/reference3d/sheet-ship.png` and `sheet-captain.png` before drawing facings |
@@ -30,7 +30,7 @@ The interaction backbone is built. Nothing in this list is a placeholder for fut
 | Sprite twins | `CaptainSprite` (`0:18`) and `WayfarerSprite` (`0:19`) are the plain copies the script draws, because a component artboard with a default state machine renders nothing under `Artboard:draw`; `scripts/make-sprite-twins.ts` regenerates them |
 | Tests | `tests/atlas.test.ts`, `tests/camera.test.ts`, `tests/course.test.ts` pin the geography, camera, and routing math and prove `app/world.luau` agrees with the TypeScript; `tests/sprite-twins.test.ts` keeps the sprite twins in step with their art; `tests/android-host.test.ts` pins the `Fit.Contain` and the nested HUD the device needs |
 
-What is not built: authored island art, authored ship facings, landmark **actions** (a landmark reads today, it does nothing), portrait layout, release signing.
+What is not built: authored island art, captain facings, landmark **actions** (a landmark reads today, it does nothing), portrait layout, release signing.
 
 ---
 
@@ -44,7 +44,14 @@ New artboards that the script must draw (the six island maps, any extra ship fac
 
 ## The five deliverables, in priority order
 
-### 1. Eight ship facings (highest value, smallest scope)
+### 1. Eight ship facings (highest value, smallest scope) — done 2026-12-07
+
+**Built.** Five plain component artboards, `WayfarerN` `0:20`, `WayfarerNE` `0:21`, `WayfarerE` `0:22`, `WayfarerSE` `0:23`, `WayfarerS` `0:24` (240 × 280, waterline amidships on `(120, 178)`, no state machine), in `art/wayfarer-{n,ne,e,se,s}.rml`. `world.luau` picks one per `shipHeading` in `drawHull` and mirrors E/SE/NE for W/SW/NW, so the mirror pairs are one hull by construction. Structure (2) was chosen over (1) because a state machine on a script-drawn artboard renders blank (see "The sprite twins"); a single artboard with a keyed timeline would also work if one-artboard is ever preferred. The art is a toon render of the Three.js sloop (`tools/reference3d/toon.mjs`: same model, Wayfarer palette, orthographic 42° camera, navy ink), traced locally to SVG and converted once with `rive svg`. The model's hull gained topsides, bulwarks, a rail and a wale so it reads from above, and the reference sheets were re-rendered from it. Evidence: `docs/assets/reference3d/toon/rive-facings.png` (all five at 1× plus all eight at 86 px, rendered by Rive), `docs/assets/mobile/phone-facing-*.png`, `rive app --verify` clean. The old `Wayfarer`/`WayfarerSprite` stay as the fallback when a facing input is missing.
+
+Open on the ship: bow spray, and the ashore draw scale (1.8×) now looks oversized next to the captain; revisit it with the island maps.
+
+The original brief follows.
+
 
 Today `art/wayfarer.rml` is one sloop and the script draws a bearing marker line where a facing should be.
 
@@ -237,7 +244,7 @@ Nothing merges without: tests green, `mobile:check` green, and a device capture 
 
 ## Queue, in order
 
-1. **Eight ship facings** — art against `docs/assets/reference3d/sheet-ship.png`, then a coding task to bind `WorldUi.shipHeading` (id `10:165`) to the artboard and delete the bow marker in `drawShip`. Small, high impact, unblocks the "does the ship face where it sails" question.
+1. ~~**Eight ship facings**~~ — done 2026-12-07 (see Part A §1). Art against `docs/assets/reference3d/sheet-ship.png`, then a coding task to bind `WorldUi.shipHeading` (id `10:165`) to the artboard and delete the bow marker in `drawShip`. Small, high impact, unblocks the "does the ship face where it sails" question.
 2. **Landmark actions** — the outstanding gameplay gap: a site is named today but does nothing. Smallest honest slice: pressing the primary action while standing on a selected site logs a local readout (no server command, no new event), so the loop "walk a shore, find a wreck, read it" closes. Keep the rule layer in `src/sim` untouched until a decision is made about survey orders.
 3. **Island map art integration** — visual agent authors `*Map` artboards, coding agent adds a lookup in `drawShoreWorld` that draws art when present and keeps the procedural path as fallback. Coordinate contract is in Part A; verify landmarks still tap.
 4. **Glassport chart art** — replaces the reused Verdant Cay art; independent of 3.

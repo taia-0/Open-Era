@@ -26,6 +26,11 @@ type World = {
     green: Input<Artboard<Data.WorldUi>>?,
     crown: Input<Artboard<Data.WorldUi>>?,
     walker: Input<Artboard<Data.WorldUi>>?,
+    -- The five authored facings; W, SW and NW are E, SE and NE mirrored.
+    shipN: Input<Artboard<Data.WorldUi>>?, shipNE: Input<Artboard<Data.WorldUi>>?,
+    shipE: Input<Artboard<Data.WorldUi>>?, shipSE: Input<Artboard<Data.WorldUi>>?,
+    shipS: Input<Artboard<Data.WorldUi>>?,
+    facingArt: { [number]: Artboard<{}> },
     islandArt: Artboard<{}>?, greenArt: Artboard<{}>?, crownArt: Artboard<{}>?, shipArt: Artboard<{}>?, walkerArt: Artboard<{}>?,
     size: Vector, elapsed: number, playing: boolean, speed: number,
     ticks: number, watchTime: number, selected: number, mode: number,
@@ -36,6 +41,9 @@ type World = {
     cameraReady: boolean,
     -- Ship and course.
     shipAt: Vector, chartShip: Vector, shipHeading: number,
+    -- The bearing the ship lay on when she anchored. Ashore `shipHeading`
+    -- follows the captain, so the anchored hull keeps this one instead.
+    anchorHeading: number,
     courseLegs: { Leg }, courseLength: number, courseAt: number,
     courseActive: boolean, courseIsland: number, courseFrom: Vector, courseTo: Vector,
     pendingIsland: number, pendingUntil: number, lastShipTo: number,
@@ -440,6 +448,7 @@ local function openIsland(self: World,index: number)
     self.siteName=''
     self.chartShip=dockWorld(index)
     self.shipAt=Vector.xy(isl.ax,isl.ay)
+    self.anchorHeading=self.shipHeading
     self.shipHeading=4
     self.walkAt=Vector.xy(isl.lx,isl.ly)
     self.walkTarget=nil
@@ -468,7 +477,7 @@ local function closeIsland(self: World)
     self.zoom=self.savedZoom
     self.camX,self.camY=self.savedX,self.savedY
     self.shipAt=self.chartShip
-    self.shipHeading=4
+    self.shipHeading=self.anchorHeading
     clearCourse(self)
     focusAt(self,self.camX,self.camY)
     syncCamera(self)
@@ -890,26 +899,35 @@ local function drawWaves(self: World,renderer: Renderer)
         renderer:drawPath(p,self.wavePaint)
     end
 end
+-- Draws the sloop on `heading` with its waterline amidships (artboard point
+-- 120,178 of the 240x280 frame) on the screen point `at`. Headings 5-7 are
+-- the authored 3-1 mirrored, so NE and NW are one hull seen both ways.
+local function drawHull(self: World,renderer: Renderer,at: Vector,scale: number,heading: number)
+    local source=if heading<=4 then heading else 8-heading
+    local facing=self.facingArt[source+1]
+    if facing then
+        local mirror=heading>4
+        art(facing,renderer,if mirror then at.x+120*scale else at.x-120*scale,at.y-178*scale,scale,mirror)
+    elseif self.shipArt then
+        art(self.shipArt,renderer,at.x-120*scale,at.y-178*scale,scale)
+    end
+end
 local function drawShip(self: World,renderer: Renderer,scale: number,at3: Vector)
-    if not self.shipArt then return end
+    if not self.shipArt and not self.facingArt[1] then return end
     local at=toScreen(self,at3)
+    -- The wake is drawn for a ship heading north (arcs trailing south) and
+    -- turned with the bearing, so it always streams astern of the facing.
+    renderer:save()
+    renderer:transform(Mat2D.withTranslation(at.x,at.y)*Mat2D.withRotation(self.shipHeading*math.pi/4))
     for j=1,3 do
         local p=Path.new()
         local drift=(self.elapsed*12+j*15)%48
-        p:moveTo(Vector.xy(at.x-12-drift*0.2,at.y+18+drift))
-        p:cubicTo(Vector.xy(at.x-2,at.y+30+drift),Vector.xy(at.x+15,at.y+30+drift),Vector.xy(at.x+20+drift*0.2,at.y+18+drift))
+        p:moveTo(Vector.xy(-16-drift*0.2,18+drift))
+        p:cubicTo(Vector.xy(-6,30+drift),Vector.xy(6,30+drift),Vector.xy(16+drift*0.2,18+drift))
         renderer:drawPath(p,self.foamPaint)
     end
-    -- The heading marker stands in for the eight facing sprites the visual
-    -- agent will draw: it shows which of the eight bearings the ship holds.
-    local step=headingSteps[self.shipHeading+1]
-    local bow=Vector.xy(at.x-43+step.x*46,at.y-56+step.y*46)
-    local p=Path.new()
-    p:moveTo(Vector.xy(at.x-43,at.y-56))
-    p:lineTo(bow)
-    renderer:drawPath(p,self.routePaint)
-    renderer:drawPath(ellipse(bow.x,bow.y,3,3),self.routePaint)
-    art(self.shipArt,renderer,at.x-43,at.y-64+math.sin(self.elapsed*2)*2.5,scale)
+    renderer:restore()
+    drawHull(self,renderer,Vector.xy(at.x,at.y+math.sin(self.elapsed*2)*2.5),scale,self.shipHeading)
 end
 local function drawChartWorld(self: World,renderer: Renderer)
     local view=Vector.xy(self.size.x/self.zoom,self.size.y/self.zoom)
@@ -1031,6 +1049,13 @@ local function ensureArt(self: World)
     if self.crownArt==nil then self.crownArt=instanceOf(self.crown) end
     if self.shipArt==nil then self.shipArt=instanceOf(self.ship) end
     if self.walkerArt==nil then self.walkerArt=instanceOf(self.walker) end
+    local facings={self.shipN,self.shipNE,self.shipE,self.shipSE,self.shipS}
+    for i=1,5 do
+        if self.facingArt[i]==nil then
+            local made=instanceOf(facings[i])
+            if made then self.facingArt[i]=made end
+        end
+    end
 end
 local function ensureWalker(self: World)
     if self.walkerArt==nil then self.walkerArt=instanceOf(self.walker) end
@@ -1074,8 +1099,7 @@ local function drawShoreOverlay(self: World,renderer: Renderer)
     renderer:drawPath(ellipse(anchor.x,anchor.y+22,52,22),self.ringPaint)
     -- The sprite's waterline sits at 120,178 of its 240x280 frame, the same
     -- anchor the chart uses, so the hull rides the ring at any scale.
-    local anchorScale=1.8
-    if self.shipArt then art(self.shipArt,renderer,anchor.x-120*anchorScale,anchor.y-178*anchorScale,anchorScale) end
+    drawHull(self,renderer,anchor,1.8,self.anchorHeading)
     drawWalker(self,renderer)
 end
 function draw(self: World,renderer: Renderer)
@@ -1211,12 +1235,14 @@ return function(context: Context): Layout<World>
         green = nil,
         crown = nil,
         walker = late(),
+        shipN = late(), shipNE = late(), shipE = late(), shipSE = late(), shipS = late(),
+        facingArt={},
         islandArt=nil,greenArt=nil,crownArt=nil,shipArt=nil,walkerArt=nil,
         size=Vector.xy(1280,640),elapsed=0,playing=false,speed=1,ticks=0,watchTime=0,
         selected=1,mode=0,
         level=0,island=0,camX=16000,camY=10000,zoom=0.0416,
         savedX=16000,savedY=10000,savedZoom=0.0416,cameraReady=false,
-        shipAt=dockWorld(1),chartShip=dockWorld(1),shipHeading=4,
+        shipAt=dockWorld(1),chartShip=dockWorld(1),shipHeading=4,anchorHeading=4,
         courseLegs={},courseLength=0,courseAt=0,courseActive=false,courseIsland=0,
         courseFrom=Vector.xy(0,0),courseTo=Vector.xy(0,0),
         pendingIsland=0,pendingUntil=0,lastShipTo=0,
