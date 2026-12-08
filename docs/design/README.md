@@ -6,6 +6,7 @@ These documents capture the decisions made during the initial design conversatio
 - [World simulation](world-simulation.md) — factions, economy, settlements, troops, combat, progression, aging, captivity, and inheritance
 - [Autonomous characters](autonomous-characters.md) — decision architecture, knowledge, memory, relationships, communication, and the bounded role of language models
 - [UI and art direction](ui-art-direction.md) — map structure, information hierarchy, character treatment, screen inventory, and mockup status
+- [The real app](real-app-plan.md) — Accepted by the owner (2026-12-07; decisions 1–8, audience still open): the current Android app is a proof of concept. The plan covers pace (a world day is a real day), world tiers, zoom levels, what the map and port show, the check-in loop, client and server architecture, a phased plan, and the decisions it needs
 - [Reconnaissance](reconnaissance.md) — Open / investigation, except the survey slice, which M18 built and M18.1 made readable: earned, dated knowledge of rival strength, with provenance
 - [Party sightings](party-sightings.md) — Built in M21: a dated troop count and party power for parties anchored at a surveyed port, or delivered by a targeted explore
 - [Sea sightings](sea-sightings.md) — Open / proposal: what a captain learns from a ship met on a voyage, derived when the state is read and left out of the hash

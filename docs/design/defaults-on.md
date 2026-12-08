@@ -1,6 +1,6 @@
 # Defaults-on: which built layers stop being opt-in
 
-Status: **Open / proposal** for the Lead. Off `main` e9ac8b6 (#188). Offline, no AI, $0. 13 seeds × 1,200 ticks
+Status: **Owner ruling 2026-12-07: on for live sessions** ([real-app plan](real-app-plan.md) §6, decision 4). The ruling says the five layers run by default in a live session, each with an opt-out. Wiring them and re-pinning the fixtures is still the sim agents' job. Originally an open proposal for the Lead. Off `main` e9ac8b6 (#188). Offline, no AI, $0. 13 seeds × 1,200 ticks
 (1847, 2718, 4096, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000). No constant was tuned.
 Scripts and raw output: [defaults-on/](defaults-on/).
 

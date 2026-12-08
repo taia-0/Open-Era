@@ -276,13 +276,18 @@ Nothing merges without: tests green, `mobile:check` green, and a device capture 
 
 1. ~~**Eight ship facings**~~ — done 2026-12-07 (see Part A §1). Art against `docs/assets/reference3d/sheet-ship.png`, then a coding task to bind `WorldUi.shipHeading` (id `10:165`) to the artboard and delete the bow marker in `drawShip`. Small, high impact, unblocks the "does the ship face where it sails" question.
    - ~~**Captain facings**~~ — done 2026-12-07 (see Part A §1, "The captain"). Five artboards plus mirroring, same pipeline as the ship.
-2. **Landmark actions** — the outstanding gameplay gap: a site is named today but does nothing. Smallest honest slice: pressing the primary action while standing on a selected site logs a local readout (no server command, no new event), so the loop "walk a shore, find a wreck, read it" closes. Keep the rule layer in `src/sim` untouched until a decision is made about survey orders.
-3. ~~**Island map art integration**~~ — done 2026-12-07 (see Part A §2). Six generated `*Map` artboards are drawn at ×10 with the procedural shore as the fallback. The harbour keeps the captain out of the water, and the ship and captain scale with the map. Still open: the map renders at ~70 fps on the Pixel 8 Pro, against 120 on the chart.
-4. **Glassport chart art** — replaces the reused Verdant Cay art; independent of 3.
-5. **Live-mode passage fidelity** — a local open-water course is a preview; a server passage still overrides it. Decide whether the connected client should refuse open-water courses or keep the preview ship to the server's last position. This is a product call, not a bug.
-6. **Portrait layout** — the artboard is authored at 1280 × 640 and the host letterboxes it with `Fit.Contain`. Portrait still needs its own layout component and a breakpoint; the nested `Screen` component is the place to add it.
-7. **Cloudflare tunnel on the phone** — the route is documented in `app/README.md` but never exercised end to end. Needed for a phone without working WiFi once the cable is not an option.
-8. **Release signing** — debug APK only today.
+**Re-planned 2026-12-07.** The owner accepted the [real-app plan](../docs/design/real-app-plan.md). This client is a proof of concept, and the work now follows that plan's phases. The items that were here are re-sorted below.
+
+2. ~~**Landmark actions**~~ — dropped. The walk-to-landmark loop is retired (plan §6, decision 3). Sites become sim objects when exploration lands, and the island becomes the port.
+3. ~~**Island map art integration**~~ — done 2026-12-07 (see Part A §2). Six generated `*Map` artboards are drawn at ×10 with the procedural shore as the fallback. The harbour keeps the captain out of the water, and the ship and captain scale with the map. Still open: the map renders at ~70 fps on the Pixel 8 Pro, against 120 on the chart. That is now part of Phase 3.
+4. ~~**Phase 0 — Rive list spike**~~ — passed 2026-12-07. The Android host appends to, edits and removes from a view-model list, and `world.luau` draws it live. 300 items cost nothing visible on the Pixel 8 Pro. The map stays a Rive script fed by the host. Details and gotchas are in the [real-app plan](../docs/design/real-app-plan.md) §4.3.
+5. **Phase 1 — connected slice** (plan §5):
+   - **Sim and server:** a real server clock with a multiplier (pace C, one tick = 4 h); the atlas becomes the sim's geography; snapshot plus a per-player stream; the five layers on (decision 4).
+   - **App:** the briefing first; a sea map fed by the server with interpolated ships; a port sheet with real data and intelligence ages; trade; orders and reports.
+   - Client sailing and walking go, which settles the old "live-mode passage fidelity" item: the server's passage is the only passage.
+6. **Glassport chart art** — Phase 3, through the generator, along with the chart art for every Tier 1 island.
+7. **Portrait layout** — waits for the client split (plan §4.3). Native screens make this a layout question, not a Rive artboard question.
+8. **Cloudflare tunnel on the phone** and **release signing** — Phase 4.
 
 ## Card state machine (contract)
 
