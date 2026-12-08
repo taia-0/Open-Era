@@ -16,6 +16,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +37,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** Native shell only. All game artwork, layout, and controls are in the signed Rive file. */
+/**
+ * The chart, its art and its controls are the signed Rive file. Screens that are
+ * lists and decisions are native and sit over it; the check-in is the first.
+ */
 class MainActivity : ComponentActivity() {
     private var endpoint by mutableStateOf("")
 
@@ -77,8 +82,9 @@ private fun OpenEra(endpoint: String) {
                     is Result.Error -> Text("Could not bind the chart: ${model.throwable.message}", color = Color.White)
                     is Result.Success -> {
                         val vm = model.value
-                        LaunchedEffect(vm, endpoint) {
-                            val bridge = LocalWorldBridge(vm, endpoint)
+                        val bridge = remember(vm, endpoint) { LocalWorldBridge(vm, endpoint) }
+                        val scope = rememberCoroutineScope()
+                        LaunchedEffect(bridge) {
                             launch { vm.getNumberFlow("selectedIsland").collect { bridge.selected = it.toInt(); bridge.render() } }
                             launch { vm.getNumberFlow("viewMode").collect { bridge.mode = it.toInt(); bridge.render() } }
                             launch { vm.getNumberFlow("viewLevel").collect { bridge.level = it.toInt(); bridge.render() } }
@@ -90,6 +96,16 @@ private fun OpenEra(endpoint: String) {
                             while (isActive) { bridge.refresh(); delay(3000) }
                         }
                         Rive(file.value, viewModelInstance = vm, modifier = Modifier.fillMaxSize(), fit = Fit.Contain())
+                        // Connected, the journal tab is the check-in. The script keeps its own
+                        // card down in that mode, and every way out goes back through the script.
+                        if (bridge.connected && bridge.mode == 2) {
+                            CheckInPanel(
+                                bridge,
+                                onAcknowledge = { items -> scope.launch { bridge.acknowledge(items) } },
+                                onDecide = { item, decision -> scope.launch { bridge.decide(item, decision) } },
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                            )
+                        }
                     }
                 }
             }

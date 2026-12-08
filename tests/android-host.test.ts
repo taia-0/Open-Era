@@ -72,3 +72,51 @@ test("the host builds the APK from the published chart, not a cached copy", () =
     "build-mobile.sh must copy the freshly published chart into res/raw before Gradle runs",
   );
 });
+
+// The check-in is the first native screen. It reads the server's briefing as is
+// and offers the dashboard's decisions, so these hold it to the server's words.
+const bridge = readFileSync(
+  new URL("../android/app/src/main/java/com/studioveldkaap/openera/LocalWorldBridge.kt", import.meta.url),
+  "utf8",
+);
+const viewModel = readFileSync(new URL("../src/dashboard/view-model.ts", import.meta.url), "utf8");
+
+test("the check-in answers every decision kind the briefing raises", () => {
+  const builder = viewModel.slice(viewModel.indexOf("function checkInBriefing("));
+  const body = builder.slice(0, builder.indexOf("\n}\n"));
+  const raised = [...body.matchAll(/action: "([a-z-]+)"/g)].map((match) => match[1]);
+  assert.ok(raised.length >= 5, "the briefing builder raises its decisions with `action:`");
+  const reader = bridge.slice(bridge.indexOf("private fun readCheckIn("));
+  for (const kind of new Set(raised)) {
+    assert.match(reader, new RegExp(`"${kind}" ->`), `the phone shows "${kind}" items with no way to decide them`);
+  }
+});
+
+test("every check-in decision is a command the server accepts", async () => {
+  const { COMMAND_TYPES, ACTION_CAPABILITIES } = await import("../src/sim/commands.ts");
+  const decide = bridge.slice(bridge.indexOf("suspend fun decide("), bridge.indexOf("fun focus("));
+  for (const [, type] of decide.matchAll(/put\("type", "([a-z-]+)"\)/g)) {
+    assert.ok(COMMAND_TYPES.includes(type), `the server has no command type "${type}"`);
+  }
+  const actions = ACTION_CAPABILITIES.map((entry: { action: string }) => entry.action);
+  const line = decide.split("\n").find((entry) => entry.includes('put("type", "character-action")'));
+  assert.ok(line, "the bridge sends character actions from the check-in");
+  for (const [, action] of line.slice(0, line.indexOf("->")).matchAll(/"([a-z-]+)"/g)) {
+    assert.ok(actions.includes(action), `the server has no character action "${action}"`);
+  }
+});
+
+test("the check-in opens and closes through the chart script", () => {
+  // 12 opens the journal, 13 shows a named port with its card, 14 closes the journal ashore or at sea.
+  assert.match(bridge, /number\("action", 12\)/);
+  assert.match(bridge, /number\("action", 13\)/);
+  assert.match(bridge, /number\("action", 14\)/);
+  assert.match(world, /elseif action==13 then/, "the script has to bring a port the check-in names into view");
+  assert.match(world, /elseif action==14 then/, "the script has to leave journal mode without leaving the shore");
+  assert.match(
+    world,
+    /local hostJournal=self\.mode==2 and ui\.serverState\.value>0/,
+    "connected, the Rive journal card must stay down under the native check-in",
+  );
+  assert.match(host, /bridge\.connected && bridge\.mode == 2/, "the host shows the check-in exactly when the script is in connected journal mode");
+});

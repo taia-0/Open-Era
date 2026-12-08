@@ -546,7 +546,9 @@ local function refresh(self: World)
     ui.journalColor.value=if self.mode==2 then Color.rgb(217,228,207) else Color.rgba(242,237,218,0)
     -- The card is a menu. It is up while browsing, and gone the moment the
     -- player is underway on the sea or walking the shore.
-    ui.panelDisplay.value=if self.mode~=0 or self.panel>0 then 0 else 1
+    -- Connected, the journal is the host's native check-in, so the card stays down.
+    local hostJournal=self.mode==2 and ui.serverState.value>0
+    ui.panelDisplay.value=if (self.mode~=0 or self.panel>0) and not hostJournal then 0 else 1
     syncCamera(self)
     if ui.serverState.value>0 then return end
     local watches={'MORNING','MIDDAY','AFTERNOON','EVENING','NIGHT','DAWN'}
@@ -798,6 +800,18 @@ local function act(self: World,action: number)
     elseif action==10 then
         if self.level==1 then closeIsland(self) else self.mode=0 end
     elseif action>=11 and action<=12 then self.mode=action-10
+    elseif action==13 then
+        -- The host's check-in names a port: bring it into view with its card,
+        -- left of the card so the card does not cover it.
+        if self.level==1 then closeIsland(self) end
+        local isl=islands[clamp(self.selected,1,#islands)]
+        self.mode=0
+        self.panel=1
+        focusAt(self,isl.x+150/self.zoom,isl.y)
+        syncCamera(self)
+    elseif action==14 then
+        -- The host closed its check-in: back to the chart, wherever the captain stands.
+        self.mode=0
     end
     refresh(self)
 end

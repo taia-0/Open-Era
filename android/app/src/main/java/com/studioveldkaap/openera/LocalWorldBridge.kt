@@ -1,5 +1,9 @@
 package com.studioveldkaap.openera
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.rive.ViewModelInstance
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -28,9 +32,20 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
     private var atlasLoaded = false
     private var initialized = false
     private var docked: String? = null
+    private var checkInOpened = false
     var selected = 1
-    var mode = 0
     var level = 0
+
+    /** Compose reads these: the check-in panel is open while the script is in journal mode. */
+    var mode by mutableIntStateOf(0)
+    var connected by mutableStateOf(false)
+        private set
+    var checkIn by mutableStateOf<CheckIn?>(null)
+        private set
+    var checkInNote by mutableStateOf<String?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
 
     private data class ChartedIsland(
         val id: String,
@@ -127,6 +142,14 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
         docked = location
         render()
         number("serverState", 1)
+        checkIn = readCheckIn(updated)
+        connected = true
+        if (!checkInOpened) {
+            // The check-in comes first: a captain who has been away reads what
+            // needs them before the chart.
+            checkInOpened = true
+            if ((checkIn?.attention ?: 0) > 0) number("action", 12)
+        }
     }
 
     private fun commander(world: JSONObject): JSONObject {
@@ -136,6 +159,7 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
     }
 
     private fun disconnected() {
+        connected = false
         if (state == null) {
             text("sourceText", "Visual preview · $endpoint unavailable")
         } else {
@@ -197,6 +221,120 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
         } finally { number("networkRequest", 0) }
     }
 
+    /**
+     * The server's own `briefing`, unchanged in substance. The decisions offered
+     * per item mirror the dashboard's, so both clients ask the same questions.
+     */
+    private fun readCheckIn(world: JSONObject): CheckIn? {
+        val briefing = world.optJSONObject("briefing") ?: return null
+        val ports = world.optJSONArray("settlements")?.let { arr -> (0 until arr.length()).associate { arr.getJSONObject(it).let { p -> p.getString("id") to p.getString("name") } } } ?: emptyMap()
+        val battle = world.optJSONObject("combat")?.optJSONObject("commandedBattle")
+        val entries = briefing.optJSONArray("items")
+        val items = (0 until (entries?.length() ?: 0)).map { at ->
+            val item = entries!!.getJSONObject(at)
+            val port = item.optStringOrNull("settlementId")
+            val decisions = when (item.optString("action")) {
+                "confirm-order" -> listOf(Decision("Confirm completion", "confirm-order"))
+                "review-surrender" -> listOf(Decision("Accept and claim", "claim-settlement"), Decision("Decline and fight on", "decline-surrender", danger = true))
+                "review-battle" -> listOfNotNull(
+                    Decision("Fight on · next watch", "advance"),
+                    if (battle?.optBoolean("canRetreat") == true) Decision("Withdraw to ${battle.optString("retreatDestinationName", "open water")}", "retreat-battle", danger = true) else null,
+                )
+                "review-captivity" -> listOf(Decision("Escape · it wounds you", "escape-captivity", danger = true))
+                "review-provisions" -> if (item.optBoolean("aboard")) listOf(Decision("Buy provisions here", "buy-provisions")) else emptyList()
+                else -> emptyList()
+            }
+            CheckInItem(
+                id = item.getString("id"),
+                severity = item.optString("severity", "info"),
+                actionRequired = item.optBoolean("actionRequired"),
+                title = item.optString("title"),
+                summary = item.optString("summary"),
+                day = item.optDouble("day", 0.0),
+                settlementId = port?.takeIf { id -> islands.any { it.id == id } },
+                place = port?.let { ports[it] ?: islands.firstOrNull { island -> island.id == it }?.name },
+                acknowledgeable = item.optBoolean("acknowledgeable"),
+                throughSequence = if (item.has("throughSequence") && !item.isNull("throughSequence")) item.getInt("throughSequence") else null,
+                characterId = item.optStringOrNull("characterId"),
+                orderId = item.optStringOrNull("orderId"),
+                battleId = item.optStringOrNull("battleId") ?: battle?.optStringOrNull("id"),
+                decisions = decisions,
+            )
+        }
+        return CheckIn(
+            attention = briefing.optInt("attentionCount"),
+            omitted = briefing.optInt("omittedInfoCount"),
+            officer = briefing.optJSONObject("reportingOfficer")?.optStringOrNull("name"),
+            today = world.getInt("tick").toDouble() / world.getInt("ticksPerDay").coerceAtLeast(1),
+            items = items,
+        )
+    }
+
+    /** "Noted": the server keeps acknowledgements, so a noted report stays noted on every client. */
+    suspend fun acknowledge(items: List<CheckInItem>) = checkInRequest {
+        val player = playerId()
+        for (item in items) {
+            val body = JSONObject().put("playerId", player).put("itemId", item.id)
+            item.throughSequence?.let { body.put("routineThroughSequence", it) }
+            http("/api/briefing/acknowledge", body)
+        }
+        checkInNote = if (items.size == 1) "Noted." else "${items.size} reports noted."
+    }
+
+    /**
+     * A decision is a queued command, and the world resolves commands on its next
+     * watch. Until the server keeps its own clock (Phase 1, sim side), the client
+     * advances that watch, as the chart's orders already do.
+     */
+    suspend fun decide(item: CheckInItem, decision: Decision) = checkInRequest {
+        val player = playerId()
+        val command = when (decision.command) {
+            "confirm-order" -> JSONObject().put("type", "confirm-order").put("characterId", item.characterId).put("orderId", item.orderId)
+            "retreat-battle" -> JSONObject().put("type", "retreat-battle").put("battleId", item.battleId)
+            "escape-captivity" -> JSONObject().put("type", "escape-captivity")
+            "claim-settlement", "decline-surrender", "buy-provisions" -> JSONObject().put("type", "character-action").put("action", decision.command)
+            else -> null
+        }
+        if (command != null) http("/api/commands", command.put("playerId", player))
+        val result = http("/api/advance", JSONObject().put("ticks", 1))
+        checkInNote = result.optStringOrNull("pauseNote") ?: when (decision.command) {
+            "advance" -> "The fight goes on. One watch has passed."
+            else -> "Order given. One watch has passed."
+        }
+    }
+
+    /** Show a port the check-in names: the chart turns to it and opens its card. */
+    fun focus(settlementId: String) {
+        val at = islands.indexOfFirst { it.id == settlementId }
+        if (at < 0) return
+        selected = at + 1
+        number("selectedIsland", selected)
+        number("action", 13)
+    }
+
+    fun closeCheckIn() {
+        checkInNote = null
+        number("action", 14)
+    }
+
+    private fun playerId(): String =
+        state?.getJSONObject("player")?.getString("id") ?: throw IOException("Connect the local world first.")
+
+    private suspend fun checkInRequest(block: suspend () -> Unit) = mutation.withLock {
+        busy = true
+        try {
+            block()
+            load()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: IOException) {
+            checkInNote = error.message ?: "The world refused that."
+            try { load() } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { disconnected() }
+        } catch (error: Exception) {
+            checkInNote = "The world could not complete this request. ${error.message.orEmpty()}"
+        } finally { busy = false }
+    }
+
     fun render() {
         val world = state ?: return
         val party = world.getJSONObject("party")
@@ -220,7 +358,7 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
         val meaningful = (0 until events.length()).map { events.getJSONObject(it) }.filter {
             it.optString("actorId") == world.getString("commanderId") ||
                 it.optString("type") in setOf("settlement-claimed", "battle-resolved", "character-captured", "secession-declared")
-        }.filter { it.optString("type") !in setOf("decision-made", "agency-reviewed", "character-upkeep") }
+        }.filter { it.optString("type") !in setOf("decision-made", "agency-reviewed", "character-upkeep", "briefing-item-acknowledged", "reporting-officer-assigned") }
         val latest = meaningful.maxByOrNull { it.optInt("sequence") }?.optString("summary")
             ?: "The sea is quiet. Choose a shore to explore."
         text("logText", (receipt ?: latest).take(145))
@@ -293,6 +431,9 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
         }
     }
 
+    private fun JSONObject.optStringOrNull(key: String): String? =
+        if (has(key) && !isNull(key)) optString(key).takeIf { it.isNotEmpty() } else null
+
     private companion object {
         /** Matches the atlas order and the art index in `app/world.luau`. */
         val fallbackIslands = listOf(
@@ -311,3 +452,32 @@ internal class LocalWorldBridge(private val vm: ViewModelInstance, private val e
         )
     }
 }
+
+internal data class Decision(val label: String, val command: String, val danger: Boolean = false)
+
+internal data class CheckInItem(
+    val id: String,
+    val severity: String,
+    val actionRequired: Boolean,
+    val title: String,
+    val summary: String,
+    /** World days since the start, as the server reports them. */
+    val day: Double,
+    /** Set only when the port is on this chart, so "Show on chart" always lands. */
+    val settlementId: String?,
+    val place: String?,
+    val acknowledgeable: Boolean,
+    val throughSequence: Int?,
+    val characterId: String?,
+    val orderId: String?,
+    val battleId: String?,
+    val decisions: List<Decision>,
+)
+
+internal data class CheckIn(
+    val attention: Int,
+    val omitted: Int,
+    val officer: String?,
+    val today: Double,
+    val items: List<CheckInItem>,
+)

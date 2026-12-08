@@ -285,6 +285,15 @@ Nothing merges without: tests green, `mobile:check` green, and a device capture 
    - **Sim and server:** a real server clock with a multiplier (pace C, one tick = 4 h); the atlas becomes the sim's geography; snapshot plus a per-player stream; the five layers on (decision 4).
    - **App:** the briefing first; a sea map fed by the server with interpolated ships; a port sheet with real data and intelligence ages; trade; orders and reports.
    - Client sailing and walking go, which settles the old "live-mode passage fidelity" item: the server's passage is the only passage.
+   - **App slice 1, the check-in: done 2026-12-07.** This is the first native screen (`android/.../CheckInPanel.kt`), a Compose sheet over the chart in the card's palette and fonts (`res/font`, copied from `app/fonts`).
+     - **What it reads.** It reads the server's `briefing` unchanged. It groups items into needs-you, warnings and reports, and dates them as today, yesterday or N days ago.
+     - **What it offers.** The dashboard's decisions: confirm an order, accept or decline a surrender, fight on or withdraw, escape captivity, and buy provisions aboard. Also "Noted" (the server keeps acknowledgements), "Note all", and "Show on chart".
+     - **When it opens.** On launch when the briefing is non-empty, and from the Journal tab while connected.
+     - **Script contract.** Action 12 opens it, 13 shows the selected port with its card, and 14 closes it without leaving the shore. Connected journal mode keeps the Rive card down. `tests/android-host.test.ts` holds the briefing's decision kinds and the commands against the server's own lists.
+     - **Checked on the Pixel 8 Pro:** open on launch, Noted, reopen from Journal, Show on chart and Back to chart (`docs/assets/mobile/checkin-launch.png`, `checkin-show-on-chart.png`).
+     - **Not yet checked on the phone:** the decision buttons. The live world had no decision items, so only the contract test covers them.
+     - **Interim behaviour.** A decision queues its command, then advances one watch, as the chart's orders already do. This lasts until the server keeps its own clock.
+   - **Next app slice:** ports and ships on the map from the server, through host view-model lists (the Phase 0 pattern).
 6. **Glassport chart art** — Phase 3, through the generator, along with the chart art for every Tier 1 island.
 7. **Portrait layout** — waits for the client split (plan §4.3). Native screens make this a layout question, not a Rive artboard question.
 8. **Cloudflare tunnel on the phone** and **release signing** — Phase 4.
@@ -307,7 +316,8 @@ Invariants:
 - **Arrival is automatic.** When the last course leg completes at a charted island, the client opens that shore and raises `panel = 2`. The player does not have to tap again to find out they arrived.
 - **`Return to sea` is always local**, connected or not, and restores the exact chart camera the shore was entered from. It is action `1` while `level == 1`.
 - **Copy lives in data, never in art.** The card's fact rows are `factOne`/`factTwo`/`factThree`; the connected host fills them from the server's own landfall report (`LocalWorldBridge.kt`), which is why the landfall card can be richer than the preview card. Never bake text into a card artboard.
-- **The art hook is `panelDisplay` (`10:168`)**: `0` is flex (card shown), `1` is none (card hidden). It is deliberately not called `panelVisible`, because the value is the Rive display mode.
+- **The art hook is `panelDisplay` (`10:168`)**: `0` is flex (card shown), `1` is none (card hidden). It is deliberately not called `panelVisible`, because the value is the Rive display mode. While connected, journal mode (`mode == 2`) keeps it at `1`, because the native check-in is up instead.
+- **Host actions.** `10` closes (back to sea when ashore), `11` and `12` open crew and journal, `13` shows `selectedIsland` with its card, left of the card, and `14` leaves journal mode without leaving the shore.
 
 
 - **Atlas drift.** The Luau block is a copy. Run the emitter, paste between the markers, test.
