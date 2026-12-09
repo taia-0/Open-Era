@@ -121,7 +121,7 @@ The island map stays as the backdrop. The walk-to-landmark loop is retired, beca
 | UI | Rive components on the existing palette (ivory panels, navy ink, teal actions, gold emphasis) | Hand-built once |
 
 **Two budgets need to be set now:**
-- **File size.** One island map is 0.9–1.7 MB of `.riv`. Sixty islands cannot ship in one file, so each island's art becomes its own `.riv`, fetched on first visit and cached.
+- **File size.** One island map is 0.9–1.7 MB of `.riv`. Sixty islands cannot ship in one file, so each island's art becomes its own `.riv`, fetched on first visit and cached. *Checked 2026-12-09:* rive-android 11.17 can hand an artboard from a second file to the chart through a view-model artboard property bound to a `NestedArtboard`. Luau cannot draw it, so the map would sit under the script, placed by numbers the script publishes. A spike is still needed.
 - **Frame rate.** Today's maps render at about 70 fps on a Pixel 8 Pro, against 120 on the chart. The target should be at least 60 fps on a mid-range phone. That means level-of-detail passes in the generator: merged paints, fewer forest edges, and a chart-detail version at low zoom.
 
 ## 4. How the app should work

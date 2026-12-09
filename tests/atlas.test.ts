@@ -30,6 +30,7 @@ import {
   type AtlasWorldFacts,
 } from "../src/world/atlas.ts";
 import { atlasFactsFromWorld } from "../src/world/atlas-facts.ts";
+import { chartSource } from "./chart-source.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 
 const facts: AtlasWorldFacts = {
@@ -329,6 +330,7 @@ test("an island map resolves a tap to one of its sites", () => {
   assert.equal(siteAt(verdant.map, { x: 5, y: 5 }), undefined, "the sea is not a site");
 });
 
+/** The chart script, `app/world.luau`, on its own. */
 function chartScript(): string {
   return readFileSync(new URL("../app/world.luau", import.meta.url), "utf8");
 }
@@ -346,6 +348,26 @@ test("the chart's atlas module is exactly what the emitter writes", async () => 
   const module = scene.indexOf('<ScriptAsset name="atlas" file="atlas.luau" isModule="true"');
   assert.ok(module >= 0, "the scene declares the module");
   assert.ok(module < scene.indexOf('<ScriptAsset name="world" file="world.luau"'), "above the script that requires it, or require fails at run time");
+});
+
+test("every module the chart requires is declared above the script that requires it", () => {
+  // --verify type-checks a require it cannot resolve at run time, and the
+  // script then does nothing at all; only the scene order decides it.
+  const scene = readFileSync(new URL("../app/scene.rml", import.meta.url), "utf8");
+  const assets = [...scene.matchAll(/<ScriptAsset name="(\w+)"(?: folderPath="(\w+)")? file="([\w/]+\.luau)"/g)].map((match) => ({
+    name: match[2] ? `${match[2]}/${match[1]}` : match[1]!,
+    file: match[3]!,
+    at: match.index!,
+  }));
+  assert.ok(assets.some((asset) => asset.file === "chart/camera.luau"), "the scene declares the chart's modules");
+  for (const asset of assets) {
+    const source = readFileSync(new URL(`../app/${asset.file}`, import.meta.url), "utf8");
+    for (const [, required] of source.matchAll(/require\('([\w/]+)'\)/g)) {
+      const module = assets.find((entry) => entry.name === required);
+      assert.ok(module, `${asset.file} requires '${required}', which the scene does not declare`);
+      assert.ok(module.at < asset.at, `'${required}' must be declared above ${asset.file}`);
+    }
+  }
 });
 
 function close(actual: number, expected: number, label: string): void {
@@ -450,7 +472,7 @@ test("the Rive view model exposes the camera and the region chip reads it", () =
 });
 
 test("the Rive chart carries the same waters, lanes and passages", () => {
-  const luau = chartScript();
+  const luau = chartSource();
   const data = chartData();
   const block = (from: string, to: string) => data.slice(data.indexOf(from), data.indexOf(to, data.indexOf(from)));
 

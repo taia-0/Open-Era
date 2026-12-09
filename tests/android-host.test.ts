@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { chartSource } from "./chart-source.ts";
 
 // Two device-only rules live here, because the headless runner gets both of
 // them right and neither shows up in `mobile:check`:
@@ -20,7 +21,8 @@ const host = readFileSync(
   "utf8",
 );
 const scene = readFileSync(new URL("../app/scene.rml", import.meta.url), "utf8");
-const world = readFileSync(new URL("../app/world.luau", import.meta.url), "utf8");
+// The chart script and its modules: a definition may live in either.
+const world = chartSource();
 
 test("the Android host scales the chart with Fit.Contain", () => {
   assert.match(host, /fit = Fit\.Contain\(\)/, "the design is authored in points, so the host must scale it, not resize it");

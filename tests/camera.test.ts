@@ -37,7 +37,7 @@ import {
   type Navigation,
 } from "../src/world/navigation.ts";
 import { inWaters, islandAtPoint, islandWaters, WORLD_ATLAS } from "../src/world/atlas.ts";
-import { readFileSync } from "node:fs";
+import { chartModule } from "./chart-source.ts";
 
 const viewport = { width: 1280, height: 640 };
 const worldBounds = boundsOf(WORLD_ATLAS.size);
@@ -258,7 +258,7 @@ test("zooming hands the chart to an island's waters and back on any screen", () 
 });
 
 test("the chart script frames the waters with the reference's numbers", () => {
-  const luau = readFileSync(new URL("../app/world.luau", import.meta.url), "utf8");
+  const luau = chartModule("camera");
   assert.match(luau, new RegExp(`local WATERS_MARGIN=${WATERS_MARGIN}\\b`));
   assert.match(luau, new RegExp(`local WATERS_INSET=${WATERS_INSET}\\b`));
   assert.match(luau, new RegExp(`local WATERS_ZOOM_RANGE=${WATERS_ZOOM_RANGE}\\b`));

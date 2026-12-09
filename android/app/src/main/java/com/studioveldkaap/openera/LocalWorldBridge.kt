@@ -462,7 +462,7 @@ internal class LocalWorldBridge(file: RiveFile, private val vm: ViewModelInstanc
     }
 
     private companion object {
-        /** Matches the atlas order and the art index in `app/world.luau`. */
+        /** Matches the atlas order (`app/atlas.luau`), which the chart's art slots in `app/scene.rml` follow. */
         val fallbackIslands = listOf(
             ChartedIsland("crown-harbor", "Crown Harbor", true, "White walls under snow-capped peaks."),
             ChartedIsland("verdant-cay", "Verdant Cay", true, "Green pasture and terracotta rooftops."),

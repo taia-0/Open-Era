@@ -257,9 +257,9 @@ assert.equal(northEast.shipHeading, 1, "a diagonal tap faces the ship north-east
 //     own port's card opens its waters; a gate shows its lane; open water
 //     takes the helm, live; zooming out hands back to the atlas and zooming in
 //     hands over again; Open the chart returns to the exact chart camera.
-const worldScript = readFileSync(resolve(root, "app/world.luau"), "utf8");
-const WATERS_MARGIN = Number(worldScript.match(/local WATERS_MARGIN=([\d.]+)/)[1]);
-const WATERS_INSET = Number(worldScript.match(/local WATERS_INSET=([\d.]+)/)[1]);
+const cameraScript = readFileSync(resolve(root, "app/chart/camera.luau"), "utf8");
+const WATERS_MARGIN = Number(cameraScript.match(/local WATERS_MARGIN=([\d.]+)/)[1]);
+const WATERS_INSET = Number(cameraScript.match(/local WATERS_INSET=([\d.]+)/)[1]);
 const watersCamera = (isl) => ({
   cameraX: isl.x, cameraY: isl.y,
   cameraZoom: Math.min(

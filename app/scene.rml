@@ -104,10 +104,7 @@
         </LayoutComponent>
       </LayoutComponent>
       <ScriptedLayout name="World" scriptAssetId="10:90" id="10:5">
-        <ScriptInputArtboard name="volcano" artboardId="0:13"/>
         <ScriptInputArtboard name="ship" artboardId="0:19"/>
-        <ScriptInputArtboard name="green" artboardId="0:16"/>
-        <ScriptInputArtboard name="crown" artboardId="0:17"/>
         <ScriptInputArtboard name="walker" artboardId="0:18"/>
         <ScriptInputArtboard name="shipN" artboardId="0:20"/>
         <ScriptInputArtboard name="shipNE" artboardId="0:21"/>
@@ -119,6 +116,11 @@
         <ScriptInputArtboard name="walkerE" artboardId="0:27"/>
         <ScriptInputArtboard name="walkerSE" artboardId="0:28"/>
         <ScriptInputArtboard name="walkerS" artboardId="0:29"/>
+        <!-- Chart art by atlas index; Glassport borrows Verdant Cay's until it has its own. -->
+        <ScriptInputArtboard name="chart1" artboardId="0:17"/>
+        <ScriptInputArtboard name="chart2" artboardId="0:16"/>
+        <ScriptInputArtboard name="chart3" artboardId="0:13"/>
+        <ScriptInputArtboard name="chart4" artboardId="0:16"/>
         <ScriptInputArtboard name="map1" artboardId="0:30"/>
         <ScriptInputArtboard name="map2" artboardId="0:31"/>
         <ScriptInputArtboard name="map3" artboardId="0:32"/>
@@ -142,8 +144,18 @@
   </Artboard>
   <FontAsset name="Nunito" file="fonts/Nunito.ttf" id="10:80"/>
   <FontAsset name="BreeSerif" file="fonts/BreeSerif.ttf" id="10:81"/>
-  <!-- A module must be declared above the scripts that require it. -->
+  <!-- A module must be declared above the scripts that require it. The chart
+       script's modules (app/chart) follow the order they require each other. -->
   <ScriptAsset name="atlas" file="atlas.luau" isModule="true" id="10:89"/>
+  <ScriptAsset name="types" folderPath="chart" file="chart/types.luau" isModule="true" id="14:1"/>
+  <ScriptAsset name="geometry" folderPath="chart" file="chart/geometry.luau" isModule="true" id="14:2"/>
+  <ScriptAsset name="sea" folderPath="chart" file="chart/sea.luau" isModule="true" id="14:3"/>
+  <ScriptAsset name="camera" folderPath="chart" file="chart/camera.luau" isModule="true" id="14:4"/>
+  <ScriptAsset name="voyage" folderPath="chart" file="chart/voyage.luau" isModule="true" id="14:5"/>
+  <ScriptAsset name="art" folderPath="chart" file="chart/art.luau" isModule="true" id="14:6"/>
+  <ScriptAsset name="draw_sea" folderPath="chart" file="chart/draw_sea.luau" isModule="true" id="14:7"/>
+  <ScriptAsset name="draw_waters" folderPath="chart" file="chart/draw_waters.luau" isModule="true" id="14:8"/>
+  <ScriptAsset name="draw_shore" folderPath="chart" file="chart/draw_shore.luau" isModule="true" id="14:9"/>
   <ScriptAsset name="world" file="world.luau" id="10:90"/>
   <!-- One port on the chart, filled by the host from the server's settlements.
        `island` is the 1-based atlas index; `known` is 1 when the holder is
