@@ -7,13 +7,16 @@
 //   payer  - works every tick it is docked and free; answers "pay" when the purse covers the debt, otherwise lets it lapse.
 //   repent - refuses every demand, then works every tick once one of its debts is blocked (the daily collection pays the debt down; the block lifts when the row closes).
 // Usage: SEEDS=… SCRIPTS=idle,refuse,payer node --experimental-strip-types docs/design/debt-demand/measure.ts <label> '<TickOptions JSON>'
-import { runTick, DEBT_SILENCE_TICKS, factionRepresentative } from "../../../src/sim/engine.ts";
+import { runTick, DEBT_SILENCE_TICKS, debtDemandProbe, factionRepresentative } from "../../../src/sim/engine.ts";
 import { createPrototypeWorld } from "../../../src/sim/scenario.ts";
 import { stateHash } from "../../../src/sim/state.ts";
 import { submitCommand } from "../../../src/sim/commands.ts";
 import { replayWithSilentStarts } from "../../../src/sim/tick-start.ts";
 import { projectEventFeed } from "../../../src/dashboard/view-model.ts";
 import type { DebtDemand, SimEvent, SupplyContract, WorldState } from "../../../src/sim/types.ts";
+import { openNpcThreads, type Drop, type Opened } from "../human-contracts/thread-hook.ts";
+import { openDebtThreads, openDemandThreads, type DebtCandidate, type DebtDrop } from "./debt-hook.ts";
+const CAPS = { perReceiver: Infinity, perPair: 3, perSender: 9 }; // npc-threads ruling: no receiver cap
 
 const label = process.argv[2] ?? "default";
 const baseOpts = JSON.parse(process.argv[3] ?? "{}");
@@ -46,12 +49,15 @@ function run(seed: number, kind: Kind, script: string) {
   const answers: Record<string, number> = {};
   const refused = new Map<string, { tick: number; debtor: string; human: boolean; faction: string; refusal: string; paysAfter: number; lifted: number | null; remainingAtRefusal: number; incomeAfter: number; offersFromOthersAfter: number }>();
   const lastMoney = new Map<string, number>();
-  let grievanceWrites = 0; const grievanceDelta: number[] = [];
+  let grievanceWrites = 0; const grievanceAfter: number[] = [];
   let blockedPairTicks = 0, humanBlockedTicks = 0, offersToBlocked = 0, offersToHuman = 0, offersToHumanFromCreditor = 0;
   let maxSilenceAfterLast = 0; let shortageTicks = 0, portChanges = 0;
   let prevOwner = Object.fromEntries(Object.values(w.settlements).map((s) => [s.id, s.factionId]));
   const lastPay = new Map<string, number>();
   let feedRows = 0;
+  const npcDrops: Drop[] = [], npcOpened: Opened[] = [], debtDrops: DebtDrop[] = [], debtOpened: DebtCandidate[] = []; let maxOpenDemandThreads = 0;
+  const debtorPays = new Map<string, number[]>();
+  debtDemandProbe.walkSkips = 0; debtDemandProbe.humanSkips = 0;
 
   for (let i = 0; i < ticks; i++) {
     const ch = w.characters[cmd];
@@ -102,10 +108,11 @@ function run(seed: number, kind: Kind, script: string) {
       }
       if (e.type === "relationship-changed" && e.data.trigger === "debt-demand-refused") {
         grievanceWrites++;
-        const rel = e.data.relationship as { grievance?: number } | undefined; if (rel && typeof rel.grievance === "number") grievanceDelta.push(rel.grievance);
+        const rel = e.data.relationship as { grievance?: number } | undefined; if (rel && typeof rel.grievance === "number") grievanceAfter.push(rel.grievance);
       }
       if (e.type === "debt-repaid") {
         const id = String(e.data.debtId); lastPay.set(id, e.tick);
+        if (e.actorId) { const a = debtorPays.get(e.actorId) ?? []; a.push(e.tick); debtorPays.set(e.actorId, a); }
         if (e.data.demandAnswer) { const D = demanded.get(id); const k = `${D?.human ? "human" : "npc"}-paid`; answers[k] = (answers[k] ?? 0) + 1; }
         const R = refused.get(id); if (R) { R.paysAfter++; if (e.data.closed === true) R.lifted = e.tick; }
         if (e.data.closed === true && demanded.has(id) && !R && !e.data.demandAnswer) { answers["closed-by-collection-while-open"] = (answers["closed-by-collection-while-open"] ?? 0) + 1; }
@@ -121,6 +128,12 @@ function run(seed: number, kind: Kind, script: string) {
       replayWithSilentStarts(rep, log.slice(cursor)); cursor = log.length; replay.checked++;
       if (stateHash(rep) !== stateHash(w)) { replay.mismatches++; replay.first ??= t; }
     }
+    // Threads (after the replay check, as in human-contracts/measure.ts): the npc-threads hook, then the debt rule. Hash-neutral for the sim stream.
+    if (kind !== "base") {
+      keep(openNpcThreads(w, result.events, CAPS, npcDrops, npcOpened));
+      keep(openDebtThreads(w, result.events, CAPS, debtDrops, debtOpened));
+      maxOpenDemandThreads = Math.max(maxOpenDemandThreads, openDemandThreads(w, cmd));
+    }
     if (Object.values(w.settlements).some((s) => s.factionId && s.stocks.provisions < 1)) shortageTicks++;
     for (const s of Object.values(w.settlements)) { if (prevOwner[s.id] !== s.factionId) portChanges++; prevOwner[s.id] = s.factionId; }
     if (t === 72) pins.h72 = stateHash(w).slice(0, 8);
@@ -135,7 +148,9 @@ function run(seed: number, kind: Kind, script: string) {
   // Deadlock: refused, never lifted, debtor alive at end. Silent = no payment in the last DEBT_SILENCE_TICKS of the run.
   const open = [...refused.entries()].filter(([, r]) => r.lifted === null);
   const stillBlocked = open.filter(([, r]) => { const c = w.characters[r.debtor]; return c && !c.dead && c.debts.some((d) => d.creditorFactionId === r.faction && d.remainingValue > 0); });
-  const silentBlocked = stillBlocked.filter(([id]) => w.tick - (lastPay.get(id) ?? 0) >= DEBT_SILENCE_TICKS);
+  // Deadlock candidate: blocked for at least DEBT_SILENCE_TICKS before the end, debtor alive, and no payment by that debtor on ANY debt since the
+  // refusal (the daily collection pays the oldest debt first, so a payment on an older row is progress on this one).
+  const silentBlocked = stillBlocked.filter(([, r]) => w.tick - r.tick >= DEBT_SILENCE_TICKS && !(debtorPays.get(r.debtor) ?? []).some((t) => t > r.tick));
   const eligibleNoDemand: Record<string, number> = {};
   if (kind === "dd") for (const c of Object.values(w.characters)) for (const d of c.debts) {
     if (d.demand || !d.creditorFactionId || d.remainingValue <= 0 || w.tick - (d.lastPaidTick ?? d.incurredTick) < DEBT_SILENCE_TICKS) continue;
@@ -150,13 +165,15 @@ function run(seed: number, kind: Kind, script: string) {
     dd: kind !== "dd" ? undefined : {
       demands: demanded.size, demandsHuman: [...demanded.values()].filter((d) => d.human).length,
       demandTicks: [...demanded.values()].map((d) => d.tick), remainingAtDemand: [...demanded.values()].map((d) => d.remainingAtDemand),
-      answers, refusals: refused.size, grievanceWrites, grievanceDelta: [...new Set(grievanceDelta)],
+      answers, refusals: refused.size, grievanceWrites, grievanceAfter,
       lifted: [...refused.values()].filter((r) => r.lifted !== null).length,
       timeToLift: [...refused.values()].filter((r) => r.lifted !== null).map((r) => r.lifted! - r.tick),
       refusedRows: [...refused.entries()].map(([id, r]) => ({ id, ...r })),
       stillBlockedAtEnd: stillBlocked.length, silentBlockedAtEnd: silentBlocked.length,
       silentBlocked: silentBlocked.map(([id, r]) => { const c = w.characters[r.debtor]; return { id, debtor: r.debtor, human: r.human, captive: !!c.captivity, money: Math.round(c.money * 100) / 100, remaining: c.debts.find((d) => d.id === id)?.remainingValue, paysAfter: r.paysAfter, incomeAfter: r.incomeAfter, offersFromOthersAfter: r.offersFromOthersAfter, refusedTick: r.tick }; }),
-      blockedPairTicks, humanBlockedTicks, offersToBlocked, offersToHuman, offersToHumanFromCreditor, eligibleNoDemand, feedChecked, humanDebts,
+      threads: { opened: debtOpened.reduce((m: Record<string, number>, c) => { m[c.template] = (m[c.template] ?? 0) + 1; return m; }, {}), drops: debtDrops.reduce((m: Record<string, number>, d) => { const k = `${d.template}/${d.reason}`; m[k] = (m[k] ?? 0) + 1; return m; }, {}), maxOpenDemandThreads, npcOpenersToHuman: npcOpened.filter((o) => o.c.receiverId === cmd).length, numbersInText: debtOpened.filter((c) => /\d/.test(c.text)).length },
+      blockedPairTicks, humanBlockedTicks, probe: { ...debtDemandProbe }, censoredBlocked: stillBlocked.filter(([, r]) => w.tick - r.tick < DEBT_SILENCE_TICKS).length,
+      stillBlockedProgress: stillBlocked.filter(([, r]) => (debtorPays.get(r.debtor) ?? []).some((t) => t > r.tick)).length, offersToBlocked, offersToHuman, offersToHumanFromCreditor, eligibleNoDemand, feedChecked, humanDebts,
     },
     hc: kind !== "hc" ? undefined : { offersToHuman, offersToHumanFromCreditor, humanDebts },
   };

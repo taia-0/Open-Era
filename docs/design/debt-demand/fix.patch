@@ -179,7 +179,7 @@ index c973553..bc4c35f 100644
    // Without this, an unrecognised `type` fell through to order cancellation and
    // was reported as "The order recipient is unknown", because the request also
 diff --git a/src/sim/engine.ts b/src/sim/engine.ts
-index bc0bb41..c3ffff6 100644
+index bc0bb41..abbd93e 100644
 --- a/src/sim/engine.ts
 +++ b/src/sim/engine.ts
 @@ -77,6 +77,7 @@ import {
@@ -190,11 +190,12 @@ index bc0bb41..c3ffff6 100644
    type DebtObligation,
    type DecisionCandidate,
    type EventDraft,
-@@ -1966,11 +1967,121 @@ function collectCaptivityDebts(world: WorldState, events: SimEvent[]): void {
+@@ -1966,11 +1967,125 @@ function collectCaptivityDebts(world: WorldState, events: SimEvent[]): void {
          characterMoney: round(character.money - paid, 2),
          factionTreasury: round(faction.treasury + paid, 2),
          closed: remainingValue === 0,
 +        ...(debtDemandOn ? { lastPaidTick: world.tick } : {}),
++        ...(debtDemandOn && debt.demand ? { demandStatus: debt.demand.status, demanderId: debt.demand.demanderId } : {}),
        },
      });
    }
@@ -215,6 +216,9 @@ index bc0bb41..c3ffff6 100644
 +  if (!owner || owner.dead || owner.captivity || owner.controller.kind === "human") return null;
 +  return owner;
 +}
++
++/** DEBT_DEMAND measurement probe: how often the block removed a carrier from a buyer's candidates. Module counters, never world state, never hashed. */
++export const debtDemandProbe = { walkSkips: 0, humanSkips: 0 };
 +
 +/** DEBT_DEMAND: the creditor faction offers no contract to a debtor who refused its demand, until the row is repaid (closed rows are removed). */
 +export function debtBlocked(carrier: Character, factionId: string | null): boolean {
@@ -252,7 +256,7 @@ index bc0bb41..c3ffff6 100644
 +    data: {
 +      debtId: row.id, paid, remainingValue: 0, originalValue: row.originalValue,
 +      characterMoney: round(debtor.money - paid, 2), factionTreasury: round(faction.treasury + paid, 2), closed: true,
-+      demandAnswer: answer, ...(commandId ? { commandId } : {}),
++      demandAnswer: answer, demandStatus: row.demand?.status, demanderId: row.demand?.demanderId, ...(commandId ? { commandId } : {}),
 +    },
 +  });
 +}
@@ -312,7 +316,7 @@ index bc0bb41..c3ffff6 100644
  function progressTroopRecoveries(world: WorldState, events: SimEvent[]): void {
    for (const character of Object.values(world.characters).sort((left, right) => left.id.localeCompare(right.id))) {
      if (character.dead) continue;
-@@ -3011,6 +3122,11 @@ function processPlayerCommands(
+@@ -3011,6 +3126,11 @@ function processPlayerCommands(
        continue;
      }
  
@@ -324,7 +328,7 @@ index bc0bb41..c3ffff6 100644
      if (commander.travel || !commander.locationId) {
        emit(world, events, {
          type: "player-command-failed",
-@@ -3725,6 +3841,8 @@ export interface TickOptions {
+@@ -3725,6 +3845,8 @@ export interface TickOptions {
    secessionAftermath?: boolean;
    /** HUMAN_CONTRACTS (human-contracts.md): a human character may be offered a supply contract and answers it by command. Off by default; off is byte-identical. */
    humanContracts?: boolean;
@@ -333,24 +337,26 @@ index bc0bb41..c3ffff6 100644
    /* "news-only" runs step 1 (couriers) without the step-2 claim, for the per-step trace. */
    /**
     * AI pilot A (ai-pilot-a.md section 4). Absent means off: the tax step runs
-@@ -4539,6 +4657,7 @@ function humanCarrierCandidates(world: WorldState, buyer: Character, settlement:
-     if (Object.values(world.activeBattles).some((battle) => battle.attackerId === carrier.id)) continue;
-     if (!player.knownCharacterIds.includes(buyer.id)) continue;
-     if (openSupplyContract(world, buyer.id, carrier.id)) continue;
-+    if (debtBlocked(carrier, buyer.factionId)) continue; // DEBT_DEMAND: refused demand, unpaid
-     const mine = Object.values(world.contracts ?? {}).filter((c) => c.carrierId === carrier.id);
-     if (mine.some((c) => c.status === "offered" && !c.settled)) continue;
-     if (mine.some((c) => c.buyerId === buyer.id && (c.status === "declined" || c.status === "expired" || c.status === "breached") && world.tick - c.observedTick < HUMAN_OFFER_WINDOW_TICKS)) continue;
-@@ -4599,6 +4718,8 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
-       deadlineTick = world.tick + Math.min(SUPPLY_DEADLINE_CAP, Math.max(contractTravelTicks(world, first, settlement.id) + 1, 2));
-     } else for (const carrier of carriers) {
-       if (openSupplyContract(world, buyer.id, carrier.id)) continue;
+@@ -4549,6 +4671,8 @@ function humanCarrierCandidates(world: WorldState, buyer: Character, settlement:
+       const shortfall = SUPPLY_QUANTITY + provisionDemand(carrier) * voyage - carrier.cargo.provisions;
+       if (world.settlements[carrier.locationId].stocks.provisions < shortfall) continue;
+     }
++    // DEBT_DEMAND: refused demand, unpaid. Checked last, so the probe counts only candidates the block alone removed.
++    if (debtBlocked(carrier, buyer.factionId)) { debtDemandProbe.humanSkips++; continue; }
+     out.push(carrier);
+   }
+   return out.sort((a, b) => a.id.localeCompare(b.id));
+@@ -4617,6 +4741,9 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+         deadlineTick: deadline,
+       });
+       if (!assessment.accepted) continue;
 +      // DEBT_DEMAND: the creditor faction offers nothing to a debtor who refused its demand, until the debt is paid.
-+      if (debtBlocked(carrier, buyer.factionId)) continue;
-       // Walk skip: standing on the destination without the quantity aboard.
-       if (carrier.locationId === settlement.id && carrier.cargo.provisions < SUPPLY_QUANTITY) continue;
-       // Own-port extension: this port cannot supply the shortfall for the voyage.
-@@ -4761,6 +4882,7 @@ let lifecycleOn = false;
++      // Checked last, so the probe counts only carriers the walk would otherwise have chosen.
++      if (debtBlocked(carrier, buyer.factionId)) { debtDemandProbe.walkSkips++; continue; }
+       chosen = carrier;
+       deadlineTick = deadline;
+       break;
+@@ -4761,6 +4888,7 @@ let lifecycleOn = false;
  let portTransferOn = false;
  let aftermathOn = false;
  let humanContractsOn = false;
@@ -358,7 +364,7 @@ index bc0bb41..c3ffff6 100644
  
  export function runTick(world: WorldState, options: TickOptions = {}): TickResult {
    occupationOn = options.occupation ?? OCCUPATION_DEFAULT;
-@@ -4769,6 +4891,7 @@ export function runTick(world: WorldState, options: TickOptions = {}): TickResul
+@@ -4769,6 +4897,7 @@ export function runTick(world: WorldState, options: TickOptions = {}): TickResul
    lifecycleOn = options.lifecycle ?? LIFECYCLE_DEFAULT;
    aftermathOn = options.secessionAftermath ?? SECESSION_AFTERMATH_DEFAULT;
    humanContractsOn = options.humanContracts ?? HUMAN_CONTRACTS_DEFAULT;
@@ -366,7 +372,7 @@ index bc0bb41..c3ffff6 100644
    if (options.exileRecovery === undefined) options = { ...options, exileRecovery: EXILE_RECOVERY_DEFAULT };
    if (options.ai?.feedReasons && options.ai.feedReasons.exileRecovery === undefined) options.ai.feedReasons.exileRecovery = options.exileRecovery === true;
    const leading: SimEvent[] = [];
-@@ -4803,6 +4926,10 @@ function runTickBody(world: WorldState, options: TickOptions, notices: ReturnTyp
+@@ -4803,6 +4932,10 @@ function runTickBody(world: WorldState, options: TickOptions, notices: ReturnTyp
    offerAutonomousSupply(world, events);
    processCaptivityDeadlines(world, events, rng);
    collectCaptivityDebts(world, events);
