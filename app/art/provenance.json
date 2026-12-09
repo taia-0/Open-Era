@@ -1,0 +1,149 @@
+{
+  "created": "2026-11-28",
+  "generator": "Quiver via Rive CLI 1.11.0, rive illustrate",
+  "model": "arrow-2",
+  "workspace": {
+    "name": "Studio VeldKaap",
+    "id": 1100338
+  },
+  "billing": "Generated assets consumed workspace agent credits. One failed request may also have been charged; exact credit totals were not returned.",
+  "reference": "The three user-supplied November 28 maritime map mockups; original vector art was prompted, not extracted from the mockup images.",
+  "assets": [
+    {
+      "name": "CrownHarbor",
+      "source": "crown-harbor.svg",
+      "editable": "crown-harbor.rml",
+      "brief": "A small snowy fortified medieval port on a sage island, navy outlines, blue-gray roofs, ivory snow, high three-quarter map view, transparent background.",
+      "requestId": "b611fc7e-7372-4254-aeef-b904d58370f5"
+    },
+    {
+      "name": "VerdantCay",
+      "source": "verdant-cay.svg",
+      "editable": "verdant-cay.rml",
+      "brief": "A low green island, sand and slate cliffs, round trees, six cream terracotta-roofed harbor buildings, watchtower and dock, simple flat vector map asset.",
+      "requestId": "87337912-3186-45f7-bc94-ed96408427c8",
+      "reuse": "Also used as the distant Glassport island in this initial slice."
+    },
+    {
+      "name": "CinderKey",
+      "source": "cinder-key.svg",
+      "editable": "cinder-key.rml",
+      "brief": "A compact volcanic island with a charcoal caldera, olive grass, ochre sand, simple pine trees, tiny red-roof port and dock.",
+      "requestId": "ff2fedca-57a3-4496-9574-a396e70bba28"
+    },
+    {
+      "name": "Wayfarer",
+      "source": "wayfarer.svg",
+      "editable": "wayfarer.rml",
+      "brief": "A simple wooden merchant sloop, cream square sail with one teal stripe, ochre pennant, three-quarter top-down game token, no people or water.",
+      "requestId": "968db375-df47-41b2-a1d5-275de1da53fa",
+      "handAuthoredAfterGeneration": "Fair wind state machine and Gentle roll timeline."
+    },
+    {
+      "name": "Captain",
+      "source": "captain.svg",
+      "editable": "captain.rml",
+      "brief": "A faceless chibi captain with a completely solid navy shadow face, tricorn hat, brass trim, teal coat, ivory chart, and dark boots. No eyes, mouth or facial marks.",
+      "requestId": "753738b4-52f6-4647-8cad-08167cb5c50e",
+      "handAuthoredAfterGeneration": "At ease state machine and Quiet breath timeline."
+    }
+  ],
+  "failedRequest": {
+    "asset": "first Verdant Cay attempt",
+    "status": "HTTP 504, possibly charged",
+    "requestId": "8b602db4-3114-4d1d-ae13-949e7ec0d0e5"
+  },
+  "handAuthored": [
+    "Rive UI layouts and text",
+    "compass and launcher icon",
+    "water marks",
+    "selection rings",
+    "route dots",
+    "ship wakes",
+    "curved route motion"
+  ],
+  "fontLicenses": [
+    "../fonts/Nunito-OFL.txt",
+    "../fonts/BreeSerif-OFL.txt"
+  ],
+  "characterRule": "All characters must remain faceless silhouettes. No expression rig is present.",
+  "facings": {
+    "created": "2026-12-07",
+    "generator": "tools/reference3d/toon.mjs (Three.js model in tools/reference3d/models.mjs, orthographic 42-degree camera, software toon raster, local pixel-region trace to SVG), converted once with `rive svg` (Rive CLI 1.13.0)",
+    "artboards": {
+      "WayfarerN": "0:20",
+      "WayfarerNE": "0:21",
+      "WayfarerE": "0:22",
+      "WayfarerSE": "0:23",
+      "WayfarerS": "0:24"
+    },
+    "sources": [
+      "wayfarer-n.svg",
+      "wayfarer-ne.svg",
+      "wayfarer-e.svg",
+      "wayfarer-se.svg",
+      "wayfarer-s.svg"
+    ],
+    "mirrored": "W, SW and NW are not authored: the script draws E, SE and NE mirrored about the waterline anchor (120, 178).",
+    "palette": "Fills sampled from wayfarer.svg (hull, deck, cream sail with the teal band, ochre pennant, navy #0D1E3A ink).",
+    "credits": "No credits for the shipped art. One exploratory `rive illustrate --image` of the NE render was charged to Studio VeldKaap (1100338) and discarded: it returned the trace re-framed to 512x512, which breaks the waterline anchor. The workspace reported $1.98 of agent credits left afterwards.",
+    "regenerate": "`node tools/reference3d/toon.mjs` rewrites the SVGs in docs/assets/reference3d/toon. Re-running `rive svg` over app/art/wayfarer-*.rml replaces the artboard and drops Editor edits; hand-edit the .rml after import, and keep the artboard ids, x/y stage position, styleId and ComponentAsset."
+  },
+  "captainFacings": {
+    "created": "2026-12-07",
+    "generator": "tools/reference3d/toon.mjs --subject=captain (buildCaptain in tools/reference3d/models.mjs, orthographic 30-degree camera, software toon raster with smoothed normals, local pixel-region trace to SVG), converted once with `rive svg` (Rive CLI 1.13.0)",
+    "artboards": {
+      "CaptainN": "0:25",
+      "CaptainNE": "0:26",
+      "CaptainE": "0:27",
+      "CaptainSE": "0:28",
+      "CaptainS": "0:29"
+    },
+    "sources": [
+      "captain-rig-N.svg",
+      "captain-rig-NE.svg",
+      "captain-rig-E.svg",
+      "captain-rig-SE.svg",
+      "captain-rig-S.svg"
+    ],
+    "rig": "Rebuilt 2026-12-09 from `toon.mjs --subject=captain --rig`: buildCaptain is five parts (body, two legs, two arms, joints in CAPTAIN_JOINTS), each traced on its own and converted once with `rive svg`. Each limb is a RootBone (HipL, HipR, ShoulderL, ShoulderR) on its joint, pointing down the limb, with the part counter-rotated inside it; a Torso node carries everything and a Body node the coat, head and hat. Ids: N 15:*, NE 16:*, E 17:*, SE 18:*, S 19:* (1 Torso, 2 Body, 3 ShoulderR, 4 HipR, 5 HipL, 6 ShoulderL, 10 Walk, 11 Idle). The bones, ids and both timelines were written by hand.",
+    "timelines": "Walk (60 frames, loop, exported): one stride; frame 0 the left leg's full stride forward, 30 the right's, 15 and 45 the rest pose. Each limb turns and stretches by the numbers `--rig` prints for its facing (the projection of a 3D swing of 0.42 rad for legs and 0.34 for arms); the body dips 3.42 at full stride. Idle (120 frames, loop, exported): a breath, the Body node down 1.2 and the arms swaying 0.035 rad. Both key the same properties so either sets the whole pose. No default state machine: the map script drives them (app/chart/art.luau poseWalker).",
+    "anchor": "The feet stand on artboard point (120, 250); the older single Captain artboard stands on (120, 268).",
+    "mirrored": "W, SW and NW are not authored: the script draws E, SE and NE mirrored about the feet anchor.",
+    "palette": "Fills sampled from captain.svg (teal coat, gold trim, cream collar and shirt front, navy hat, gloves and boots, #0A1B3A ink). The head is one flat navy fill: the captain stays faceless.",
+    "credits": "None. No `rive illustrate` call was made for the captain.",
+    "regenerate": "`node tools/reference3d/toon.mjs --subject=captain --rig` rewrites captain-rig-*.svg and the captain-walk-*.png 3D walk references in docs/assets/reference3d/toon, and prints each facing's joints, bone lengths and Walk keys. Re-running `rive svg` over app/art/captain-*.rml replaces the artboard and drops the bones, timelines and Editor edits; prefer editing the .rml. If the art must be re-imported, keep the artboard ids, x/y stage position, styleId and ComponentAsset, turn the Hip/Shoulder nodes back into RootBones with the same ids, and keep the timelines."
+  },
+  "islandMaps": {
+    "created": "2026-12-07",
+    "generator": "tools/islandmap/map.mjs (geometry.mjs, glyphs.mjs, palettes.mjs, kit.mjs): reads the atlas in src/world/atlas.ts and writes a plan-view map with three-quarter pieces lit from the upper left, navy ink, deterministic per island (mulberry32 seeded by the island id); each SVG converted once with `rive svg` (Rive CLI 1.13.0)",
+    "artboards": {
+      "CrownHarborMap": "0:30",
+      "VerdantCayMap": "0:31",
+      "CinderKeyMap": "0:32",
+      "GlassportMap": "0:33",
+      "GullsRestMap": "0:34",
+      "BrinewatchMap": "0:35"
+    },
+    "sources": [
+      "crown-harbor-map.svg",
+      "verdant-cay-map.svg",
+      "cinder-key-map.svg",
+      "glassport-map.svg",
+      "gulls-rest-map.svg",
+      "brinewatch-map.svg"
+    ],
+    "contract": "1600 x 1100 base units, drawn by world.luau at x10 from shore point (0, 0). The atlas coastline is the 1.0 shell; shoal at 1.14 and 1.07, wet sand 1.0, dry sand 0.975, land 0.93. Every site, the anchorage and the landing are drawn on their atlas points.",
+    "harbour": "Each map cuts a round basin on the anchorage and a funnel channel (w at the basin, 2.4w at the mouth) out to sea along the bearing from the island centre. The generator prints the table that world.luau keeps as `harbours`; regenerate both together.",
+    "palette": "One palette per biome in palettes.mjs, sampled from the chart art (crown-harbor.svg, verdant-cay.svg, cinder-key.svg) and the shore paints in world.luau; the water colours are shared.",
+    "credits": "None. No `rive illustrate` call was made for the island maps; the kit reuses the three chart islands' existing Quiver art.",
+    "regenerate": "`node --experimental-strip-types tools/islandmap/map.mjs --island=<id>` rewrites docs/assets/islandmap/<id>-map.svg (without --island it writes every atlas island, most of which have no map artboard yet). `node tools/islandmap/kit.mjs` redraws kit-sheet.svg. Copy the SVG to app/art and re-run `rive svg` over app/art/<id>-map.rml; that replaces the artboard and drops Editor edits. Keep the artboard id, x/y stage position, styleId and ComponentAsset, and paste the printed harbour table into app/chart/sea.luau (`harbours`).",
+    "kit": {
+      "redrawn": "2026-12-09",
+      "what": "The six maps draw their towns, keeps, forests, peaks, lone trees, boulders, lookout towers and docks with the hand-drawn kit: pieces cut from the Quiver chart art (crown-harbor.svg, verdant-cay.svg, cinder-key.svg) by tools/islandmap/kit.mjs, sized to the captain (a house 34-40 map px wide, the captain about 29 tall). Per-island choices are KIT_STYLE in map.mjs; the coast, ground, roads, sites without a kit piece and the volcanic peaks are still the recipe glyphs. South-facing shores carry taller slate cliffs; the captain walks no further than 0.9 of the coast (sea.luau landPoint), so they never meet his feet.",
+      "pieces": "kit.mjs cuts a piece by a box in the source's 512-unit space (every shape wholly inside, small shapes only where they touch the large ones, with per-piece drop/keep lists) or by naming shapes outright (a single tree). Circles and ellipses are read as paths. Placement bakes the size into the path data: Quiver writes every command relative after the opening moveto, so only that point moves. docs/assets/islandmap/kit-sheet.svg shows every piece.",
+      "cost": "A forest is a handful of paths (all trunks in one, two crown paths and one cap path per row) rather than a shape per tree: on the Pixel 8 Pro, walking Crown Harbor renders 320-350 frames in five seconds at a 16-20 ms median (the recipe map: 315-340 at 19-22 ms). docs/assets/mobile/phone-crown-kit-map.png.",
+      "evidence": "docs/assets/islandmap/crown-harbor-kit-before-after.png, kit-island-maps.png"
+    }
+  }
+}

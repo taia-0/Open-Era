@@ -8,6 +8,11 @@
     "node": ">=24"
   },
   "scripts": {
+    "mobile:world": "node --experimental-strip-types src/cli/run-dashboard.ts --port 4318 --database .open-era/mobile-ui.sqlite",
+    "mobile:check": "node scripts/check-mobile-ui.mjs",
+    "mobile:build": "bash scripts/build-mobile.sh",
+    "mobile:install": "bash scripts/build-mobile.sh --install",
+    "rive": "rive app",
     "simulate": "node --experimental-strip-types src/cli/run-simulation.ts",
     "dashboard": "node --experimental-strip-types src/cli/run-dashboard.ts",
     "dynamism": "node --experimental-strip-types src/cli/dynamism-readout.ts",
@@ -24,6 +29,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.13.6",
+    "three": "^0.180.0",
     "typescript": "^5.9.3"
   }
 }

@@ -1,6 +1,18 @@
 # Generated UI mockups
 
-These 13 images were generated during the initial Open Era design conversation. They are preserved at their original 940×1672 resolution as design history and visual reference.
+This catalog preserves the initial 13 portrait concepts and the newer user-supplied landscape references.
+
+## November 28 landscape references
+
+These references take precedence for the map and app composition. Their toony islands, outlined coasts, compact ports, ship wakes, and nautical controls guide the [Rive Android slice](../../../app/README.md). Characters in the implementation remain faceless silhouettes.
+
+- [Voyage and world map](2026-11-28/sea-voyage.jpg)
+- [Snowy port and contextual actions](2026-11-28/snowy-port.jpg)
+- [Sea encounter and narrative panel](2026-11-28/sea-encounter.jpg)
+
+## Earlier portrait concepts
+
+The original 13 images were generated during the initial design conversation and are preserved at 940×1672 as iteration history.
 
 Written decisions in [`docs/design`](../../design/README.md) take precedence over image details. Names, numbers, icons, resource categories, and controls inside the images are placeholders rather than implementation requirements.
 

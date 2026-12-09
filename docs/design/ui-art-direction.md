@@ -2,7 +2,7 @@
 
 ## Visual target
 
-The game uses a bright, minimalist, tooney maritime style with warm illustrated panels over a turquoise world map. The current mockups are portrait mobile concepts at 940×1672; they establish hierarchy and mood rather than exact production layouts.
+The game uses a bright, minimalist, tooney maritime style with warm illustrated panels over a turquoise world map. The November 28 references supersede the earlier portrait concepts: the current target is a landscape map with outlined island silhouettes, small three-quarter ports, ship wakes, and compact nautical controls. The first [Rive Android slice](../../app/README.md) implements this direction; the older portrait concepts remain iteration history.
 
 Primary visual ingredients:
 
@@ -56,7 +56,7 @@ During a major battle, the normal action panel becomes a phase report. It shows 
 
 ## Character art
 
-Named characters should consistently use a chibi-anime design viewed from a three-quarter top-down angle. The same construction applies in party cards, messages, inspection panels, and battle summaries. Full-size conventional portraits in early concepts are retained only as iteration history.
+Named characters use simple chibi silhouettes viewed from a three-quarter top-down angle. Faces must be a solid shadow with no eyes, mouths, facial marks, or expression rig. Clothing, hats, equipment, and color distinguish characters. The same construction applies in party cards, messages, inspection panels, and battle summaries. Full-size conventional portraits in early concepts are retained only as iteration history.
 
 Troops and sailors should be visually simpler than named characters. Their silhouettes and equipment communicate branch and tier without competing for character-level attention.
 

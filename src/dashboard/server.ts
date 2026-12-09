@@ -25,6 +25,8 @@ import { createPrototypeWorld } from "../sim/scenario.ts";
 import type { SimEvent, WorldState } from "../sim/types.ts";
 import { dashboardTickOptions, type SimFlagValues } from "../cli/tick-options.ts";
 import { advancePauseNote, CHECK_IN_EVENT_CAP, CHECK_IN_TICKS, dashboardState, FEED_OMITTED_TYPES, projectEventFeed, type DashboardRefusal } from "./view-model.ts";
+import { projectAtlas } from "../world/atlas.ts";
+import { atlasFactsFromWorld } from "../world/atlas-facts.ts";
 
 const moduleDirectory = dirname(fileURLToPath(import.meta.url));
 const page = readFileSync(resolve(moduleDirectory, "index.html"), "utf8");
@@ -145,6 +147,12 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
       }
       if (request.method === "GET" && url.pathname === "/api/health") {
         json(response, 200, { ok: true, tick: world.tick, events: store.eventCount() });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/atlas") {
+        // Geography and settlement placement only. No garrison, stock, or
+        // ownership: those stay on the player-safe state projection.
+        json(response, 200, { ok: true, atlas: projectAtlas(atlasFactsFromWorld(world)) });
         return;
       }
       if (request.method === "POST" && url.pathname === "/api/advance") {

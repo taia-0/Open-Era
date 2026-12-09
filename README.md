@@ -6,12 +6,16 @@ The accumulated product decisions and visual concepts are preserved in the [desi
 
 Work in progress, fixes, and which agent made them are tracked in the [progress log](progress.md). Read its current-state and open-items sections before starting work.
 
-This branch contains the first **headless world prototype**. It is intentionally focused on simulation behavior rather than presentation: we can accelerate days of world activity, inspect why characters made decisions, stop and restart the process, and compare outcomes before committing to the mobile UI or networking stack.
+This repository contains the headless world prototype and a first **Rive Android visual slice**. The simulation can accelerate days of world activity, explain character decisions, and recover saved worlds. The mobile client now puts a wide pannable, zoomable sea chart with six spread-out islands, per-island maps for four harbours and two unsettled wild shores, an animated ship, port actions, company readout, and journal on an Android phone.
+
+## Run the Android visual slice
+
+Keep `npm run mobile:world` running, then use `npm run mobile:install` with a USB-authorized Android phone. The app connects to an isolated local save over `adb reverse`, so a phone without working WiFi still plays over the cable. For cellular testing, point the installed app at a temporary HTTPS tunnel with the `server` intent extra; see the [Rive client handoff](app/README.md#a-phone-without-working-wifi). `npm run rive` opens the editable Rive preview, and `npm run mobile:check` verifies its interactions. See the [Rive client handoff](app/README.md) for prerequisites, source files, exports, integration contracts, asset provenance, and remaining screens, and [app/HANDOFF.md](app/HANDOFF.md) for the visual-agent and managing-agent briefing.
 
 ## What the prototype exercises
 
 - 30 persistent named autonomous characters with personality-weighted decisions
-- Four islands, including a dominant World Government and a smaller rival faction
+- Four settled islands on a wider six-island chart, including a dominant World Government and a smaller rival faction, plus two unsettled wild shores kept for exploration and future settlement
 - Four abstract resources: provisions, arms, medicine, and ship materials
 - Local production, consumption, shortages, supply-and-demand prices, and territorial taxes
 - Party provisions, sailors, troop recruitment, morale, and attrition
@@ -136,7 +140,7 @@ src/dashboard/           local browser map, inspector, and command API
 tests/                   determinism and recovery checks
 ```
 
-The simulation files are intended to survive into the production server. The CLI and report generator are diagnostic adapters; a future Expo client can observe this state through an API without moving game rules into the UI.
+The simulation files are intended to survive into the production server. The CLI and report generator are diagnostic adapters; the Rive/Android client observes the player-safe API without moving game rules into the UI.
 
 ## Current boundary
 
