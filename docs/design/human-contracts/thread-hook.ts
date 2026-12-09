@@ -42,6 +42,18 @@ function contractCandidates(world: WorldState, ev: SimEvent): Candidate[] {
   return out;
 }
 
+/**
+ * OER-10, Lead ruling 3. A contract status notice to the human about their own deal: any `contract-*` event other than the offer itself, on a
+ * contract whose carrier is this human receiver, that the human accepted (`acceptedTick` not null) or tried to accept (`closeReason` "buyer-cannot-fund").
+ * Refill cancel, withdrawal, fulfilment, breach and any later status change all qualify. An offer, a lapse and a decline do not (the human never took the deal).
+ */
+export function ownDealNotice(world: WorldState, ev: SimEvent, c: Candidate): boolean {
+  if (c.topic !== "contract" || !ev.type.startsWith("contract-") || ev.type === "contract-offered") return false;
+  const k = ev.data.contract as { carrierId?: string; acceptedTick?: number | null; closeReason?: string } | undefined;
+  if (!k || k.carrierId !== c.receiverId || !humans(world).includes(c.receiverId)) return false;
+  return (k.acceptedTick !== undefined && k.acceptedTick !== null) || k.closeReason === "buyer-cannot-fund";
+}
+
 /** Messages after the player's read marker; the whole thread if the marker is null (npc-threads 5.1, the thread_reads side table). */
 export function unreadCount(world: WorldState, threadId: string, lastReadTick: number | null): number {
   return world.conversationMessages.filter((m) => m.threadId === threadId && (lastReadTick === null || m.createdTick > lastReadTick)).length;
@@ -74,6 +86,10 @@ export function openNpcThreads(world: WorldState, tickEvents: SimEvent[], caps: 
       const drop = (reason: Drop["reason"], blocker?: Drop["blocker"]) => drops.push({ reason, topic: c.topic, trigger: c.trigger, template: c.template, contractId: evContract?.id, senderId: c.senderId, receiverId: c.receiverId, tick: c.tick, ...(blocker ? { blocker } : {}) });
       if (c.summary === null) { drop("not-visible"); continue; }
       if (!player.knownCharacterIds.includes(c.senderId)) { drop("sender-unknown"); continue; }
+      // OER-10 (Lead ruling 3): a status notice on the human's own deal (a contract the human carries and accepted, or tried to accept and the
+      // buyer could not fund) answers the player's own deal and must always reach the thread: it bypasses the pair rule and every rate cap.
+      // The sender-known and feed-visibility checks above still apply (privacy); the opener is stored like any other and still counts toward later caps.
+      const ownDeal = ownDealNotice(world, ev, c);
       const participantIds = [c.senderId, c.receiverId].sort();
       const direct = Object.values(world.conversationThreads).find((t) => t.kind === "direct" && t.participantIds.length === 2 && t.participantIds[0] === participantIds[0] && t.participantIds[1] === participantIds[1]);
       const msgs = direct ? world.conversationMessages.filter((m) => m.threadId === direct.id) : [];
@@ -82,13 +98,13 @@ export function openNpcThreads(world: WorldState, tickEvents: SimEvent[], caps: 
       // human-contracts: a contract-offered opener is also answered once its contract has left `offered` (the human answers by command, not by message).
       const contractClosed = (m: ConversationMessage) => { const id = originOf(m)?.contractId; const k = id ? world.contracts?.[id] : undefined; return originOf(m)?.trigger === "contract-offered" && !!k && k.status !== "offered"; };
       const answered = lastOpener ? msgs.some((m) => m.senderId === c.receiverId && m.createdTick >= lastOpener.createdTick) || contractClosed(lastOpener) : true;
-      if (lastOpener && !answered && c.tick - lastOpener.createdTick < WINDOW) { drop("pair-open", { trigger: originOf(lastOpener)!.trigger, createdTick: lastOpener.createdTick, contractId: originOf(lastOpener)!.contractId }); continue; }
+      if (!ownDeal && lastOpener && !answered && c.tick - lastOpener.createdTick < WINDOW) { drop("pair-open", { trigger: originOf(lastOpener)!.trigger, createdTick: lastOpener.createdTick, contractId: originOf(lastOpener)!.contractId }); continue; }
       // Rate caps read stored openers in the last 100 ticks.
       const recent = world.conversationMessages.filter((m) => isOpener(m) && m.createdTick > c.tick - 100);
       const inThread = (m: ConversationMessage) => world.conversationThreads[m.threadId]?.participantIds ?? [];
-      if (recent.filter((m) => inThread(m).includes(c.receiverId) && m.senderId !== c.receiverId).length >= caps.perReceiver) { drop("cap-receiver"); continue; }
-      if (recent.filter((m) => m.senderId === c.senderId && inThread(m).includes(c.receiverId)).length >= caps.perPair) { const b = recent.filter((m) => m.senderId === c.senderId && inThread(m).includes(c.receiverId)).map((m) => ({ trigger: originOf(m)!.trigger, createdTick: m.createdTick, contractId: originOf(m)!.contractId }))[0]; drop("cap-pair", b); continue; }
-      if (recent.filter((m) => m.senderId === c.senderId).length >= caps.perSender) { drop("cap-sender"); continue; }
+      if (!ownDeal && recent.filter((m) => inThread(m).includes(c.receiverId) && m.senderId !== c.receiverId).length >= caps.perReceiver) { drop("cap-receiver"); continue; }
+      if (!ownDeal && recent.filter((m) => m.senderId === c.senderId && inThread(m).includes(c.receiverId)).length >= caps.perPair) { const b = recent.filter((m) => m.senderId === c.senderId && inThread(m).includes(c.receiverId)).map((m) => ({ trigger: originOf(m)!.trigger, createdTick: m.createdTick, contractId: originOf(m)!.contractId }))[0]; drop("cap-pair", b); continue; }
+      if (!ownDeal && recent.filter((m) => m.senderId === c.senderId).length >= caps.perSender) { drop("cap-sender"); continue; }
       void humanIds;
 
       let thread: ConversationThread | undefined = direct;
