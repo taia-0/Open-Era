@@ -1,0 +1,351 @@
+<Rive version="1" kind="fragment">
+  <!-- Native Rive layout and data binding. The computed playfield sits behind it. -->
+  <Artboard width="1280" height="640" name="OpenEra" id="10:1" styleId="10:2" defaultStateMachineId="10:10" viewModelId="10:100" viewModelInstanceId="10:101" clip="true">
+    <LayoutComponentStyle name="Screen style" id="10:2"/>
+    <Fill><SolidColor colorValue="FF258F98"/></Fill>
+    <!-- One full-bleed screen box. Draw order is front to back, so the pinned HUD comes before the chart. -->
+    <LayoutComponent name="Screen" styleId="10:4" id="10:3">
+      <LayoutComponentStyle name="Chart style" id="10:4" layoutWidthScaleType="fill" layoutHeightScaleType="fill"/>
+      <LayoutComponent name="HUD" styleId="10:21" id="10:20" clip="false">
+        <LayoutComponentStyle name="HUD style" id="10:21" positionTypeValue="absolute" positionLeft="24" positionLeftUnitsValue="points" positionRight="24" positionRightUnitsValue="points" positionTop="20" positionTopUnitsValue="points" positionBottom="20" positionBottomUnitsValue="points" widthUnitsValue="auto" heightUnitsValue="auto" layoutWidthScaleType="fill" layoutHeightScaleType="fill" flexDirectionValue="column" gapVertical="12"/>
+        <LayoutComponent name="Header" styleId="10:23" id="10:22" height="56" clip="false">
+          <LayoutComponentStyle name="Header style" id="10:23" layoutWidthScaleType="fill" layoutHeightScaleType="fixed" flexDirectionValue="row" layoutAlignmentType="spaceBetweenCenter" gapHorizontal="14"/>
+          <LayoutComponent name="Wordmark" styleId="10:25" id="10:24" width="230" height="56" clip="false">
+            <LayoutComponentStyle name="Wordmark style" id="10:25" flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="12"/>
+            <LayoutComponent name="Compass badge" styleId="10:27" id="10:26" width="48" height="48">
+              <LayoutComponentStyle name="Badge style" id="10:27" cornerRadiusTL="24" layoutAlignmentType="center"/>
+              <Fill><SolidColor colorValue="FF183E48"/></Fill><Stroke thickness="1.5"><SolidColor colorValue="FFDEB96A"/></Stroke>
+              <Node x="24" y="24" name="Compass art"><Shape name="Compass star"><Star points="4" innerRadius="0.23" width="32" height="32"/><Fill><SolidColor colorValue="FFF1D292"/></Fill></Shape><Shape name="Center"><Ellipse width="5" height="5"/><Fill><SolidColor colorValue="FF183E48"/></Fill></Shape></Node>
+            </LayoutComponent>
+            <LayoutComponent name="Brand" styleId="10:29" id="10:28" clip="false">
+              <LayoutComponentStyle name="Brand style" id="10:29" layoutWidthScaleType="hug" layoutHeightScaleType="hug" flexDirectionValue="column" gapVertical="-3"/>
+              <Text name="Title"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:81" fontSize="30" familyName="Bree Serif" styleName="Regular" id="10:301"><Fill><SolidColor colorValue="FFF9F1DA"/></Fill></TextStylePaint><TextValueRun text="Open Era" styleId="10:301"/></Text>
+              <Text name="Subtitle"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="10" familyName="Nunito" styleName="Regular" letterSpacing="1.7" id="10:302"><Fill><SolidColor colorValue="FFC4E5DC"/></Fill></TextStylePaint><TextValueRun text="A WORLD IN THE MAKING" styleId="10:302"/></Text>
+            </LayoutComponent>
+          </LayoutComponent>
+          <LayoutComponent name="Region chip" styleId="10:31" id="10:30" height="38">
+            <LayoutComponentStyle name="Region chip style" id="10:31" layoutWidthScaleType="hug" layoutHeightScaleType="fixed" paddingLeft="18" paddingRight="18" cornerRadiusTL="19" layoutAlignmentType="center"/>
+            <Fill><SolidColor colorValue="70204F57"/></Fill><Stroke thickness="1"><SolidColor colorValue="507DD0CB"/></Stroke>
+            <Text name="Region"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:303"><Fill><SolidColor colorValue="FFE2F4E8"/></Fill></TextStylePaint><TextValueRun text="THE SUNWARD ISLES" styleId="10:303"><DataBindContext sourcePathIds="10:100-10:160" propertyKey="268"/></TextValueRun></Text>
+          </LayoutComponent>
+          <LayoutComponent name="Resources" styleId="10:33" id="10:32" height="48">
+            <LayoutComponentStyle name="Resource style" id="10:33" layoutWidthScaleType="hug" layoutHeightScaleType="fixed" flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="20" paddingLeft="20" paddingRight="20" cornerRadiusTL="14"/>
+            <Fill><SolidColor colorValue="FFF4EEDC"/></Fill><Stroke thickness="2"><SolidColor colorValue="FF254A50"/></Stroke>
+            <Text name="Gold"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="17" familyName="Nunito" styleName="Regular" id="10:304"><Fill><SolidColor colorValue="FF6C542A"/></Fill></TextStylePaint><TextValueRun text="308 gold" styleId="10:304"><DataBindContext sourcePathIds="10:100-10:110" propertyKey="268"/></TextValueRun></Text>
+            <LayoutComponent name="Divider" styleId="10:35" id="10:34" width="1" height="20"><LayoutComponentStyle name="Divider style" id="10:35"/><Fill><SolidColor colorValue="FFCCCBB7"/></Fill></LayoutComponent>
+            <Text name="Provisions"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="17" familyName="Nunito" styleName="Regular" id="10:305"><Fill><SolidColor colorValue="FF365E56"/></Fill></TextStylePaint><TextValueRun text="36 supplies" styleId="10:305"><DataBindContext sourcePathIds="10:100-10:111" propertyKey="268"/></TextValueRun></Text>
+          </LayoutComponent>
+        </LayoutComponent>
+        <LayoutComponent name="Middle row" styleId="10:37" id="10:36" clip="false">
+          <LayoutComponentStyle name="Middle style" id="10:37" layoutWidthScaleType="fill" layoutHeightScaleType="fill" flexDirectionValue="row" layoutAlignmentType="topRight"/>
+          <LayoutComponent name="Map space" styleId="10:39" id="10:38"><LayoutComponentStyle name="Map space style" id="10:39" layoutWidthScaleType="fill" layoutHeightScaleType="fill"/></LayoutComponent>
+          <LayoutComponent name="Port card" styleId="10:41" id="10:40" width="282" clip="false">
+            <LayoutComponentStyle name="Port card style" id="10:41" layoutWidthScaleType="fixed" layoutHeightScaleType="hug" flexDirectionValue="column" paddingLeft="20" paddingRight="20" paddingTop="14" paddingBottom="14" gapVertical="6" cornerRadiusTL="17"><DataBindContext sourcePathIds="10:100-10:168" propertyKey="596"/></LayoutComponentStyle>
+            <Fill><SolidColor colorValue="FFF6F0DD"/></Fill><Stroke thickness="2"><SolidColor colorValue="FF244B51"/></Stroke>
+            <Text name="Card category"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="10" letterSpacing="1.8" familyName="Nunito" styleName="Regular" id="10:306"><Fill><SolidColor colorValue="FF7B8C71"/></Fill></TextStylePaint><TextValueRun text="A QUIET ANCHORAGE" styleId="10:306"><DataBindContext sourcePathIds="10:100-10:112" propertyKey="268"/></TextValueRun></Text>
+            <Text name="Selected name"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:81" fontSize="28" familyName="Bree Serif" styleName="Regular" id="10:307"><Fill><SolidColor colorValue="FF203F46"/></Fill></TextStylePaint><TextValueRun text="Verdant Cay" styleId="10:307"><DataBindContext sourcePathIds="10:100-10:113" propertyKey="268"/></TextValueRun></Text>
+            <Text name="Allegiance"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="12" familyName="Nunito" styleName="Regular" id="10:308"><Fill><SolidColor colorValue="FF64876A"/></Fill></TextStylePaint><TextValueRun text="Independent port" styleId="10:308"><DataBindContext sourcePathIds="10:100-10:114" propertyKey="268"/></TextValueRun></Text>
+            <LayoutComponent name="Rule" styleId="10:43" id="10:42" height="1"><LayoutComponentStyle name="Rule style" id="10:43" layoutWidthScaleType="fill" layoutHeightScaleType="fixed" marginTop="3" marginBottom="3"/><Fill><SolidColor colorValue="FFD9D5BF"/></Fill></LayoutComponent>
+            <Text name="Description" sizingValue="autoHeight" width="242"><LayoutParticipant layoutWidthScaleType="fixed" layoutHeightScaleType="hug" width="242"/><TextStylePaint fontAssetId="10:80" fontSize="14" lineHeight="21" familyName="Nunito" styleName="Regular" id="10:309"><Fill><SolidColor colorValue="FF5D706C"/></Fill></TextStylePaint><TextValueRun text="A green shore, a sheltered harbor. A good place to begin again." styleId="10:309"><DataBindContext sourcePathIds="10:100-10:115" propertyKey="268"/></TextValueRun></Text>
+            <LayoutComponent name="Intelligence" styleId="10:45" id="10:44" clip="false">
+              <LayoutComponentStyle name="Intelligence style" id="10:45" layoutWidthScaleType="fill" layoutHeightScaleType="hug" flexDirectionValue="column" paddingLeft="12" paddingRight="12" paddingTop="10" paddingBottom="10" gapVertical="8" cornerRadiusTL="9"/>
+              <Fill><SolidColor colorValue="FFE6E7D4"/></Fill>
+              <Text name="First fact"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:310"><Fill><SolidColor colorValue="FF36554C"/></Fill></TextStylePaint><TextValueRun text="Known for   Provisions" styleId="10:310"><DataBindContext sourcePathIds="10:100-10:116" propertyKey="268"/></TextValueRun></Text>
+              <Text name="Second fact"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:311"><Fill><SolidColor colorValue="FF36554C"/></Fill></TextStylePaint><TextValueRun text="Passage     2 watches" styleId="10:311"><DataBindContext sourcePathIds="10:100-10:117" propertyKey="268"/></TextValueRun></Text>
+              <Text name="Third fact"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:325"><Fill><SolidColor colorValue="FF36554C"/></Fill></TextStylePaint><TextValueRun text="Landmarks   6 charted" styleId="10:325"><DataBindContext sourcePathIds="10:100-10:169" propertyKey="268"/></TextValueRun></Text>
+            </LayoutComponent>
+            <LayoutComponent name="Primary action" styleId="10:47" id="10:46" height="64">
+              <LayoutComponentStyle name="Primary action style" id="10:47" layoutWidthScaleType="fill" layoutHeightScaleType="fixed" layoutAlignmentType="center" cornerRadiusTL="10" marginTop="4"/>
+              <SemanticData role="button" label="Travel to"/>
+              <Fill><SolidColor colorValue="FF245D59"/></Fill><Stroke thickness="1.5"><SolidColor colorValue="FF183F43"/></Stroke>
+              <Text name="Action label"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="15" familyName="Nunito" styleName="Regular" id="10:312"><Fill><SolidColor colorValue="FFFFF3D4"/></Fill></TextStylePaint><TextValueRun text="Set sail  →" styleId="10:312"><DataBindContext sourcePathIds="10:100-10:118" propertyKey="268"/></TextValueRun></Text>
+            </LayoutComponent>
+            <LayoutComponent name="Buy supplies" styleId="10:77" id="10:76" height="64">
+              <LayoutComponentStyle name="Buy supplies style" id="10:77" layoutWidthScaleType="fill" layoutHeightScaleType="fixed" layoutAlignmentType="center" cornerRadiusTL="10" displayValue="none"><DataBindContext sourcePathIds="10:100-10:155" propertyKey="596"/></LayoutComponentStyle>
+              <SemanticData role="button" label="Buy twelve provisions"/>
+              <Fill><SolidColor colorValue="FFE5D8AE"/></Fill><Stroke thickness="1"><SolidColor colorValue="FFC3B17E"/></Stroke>
+              <Text name="Buy supplies label"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:324"><Fill><SolidColor colorValue="FF5C512D"/></Fill></TextStylePaint><TextValueRun text="Buy 12 provisions" styleId="10:324"><DataBindContext sourcePathIds="10:100-10:156" propertyKey="268"/></TextValueRun></Text>
+            </LayoutComponent>
+            <Text name="Information age"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="10" familyName="Nunito" styleName="Regular" id="10:313"><Fill><SolidColor colorValue="FF92927F"/></Fill></TextStylePaint><TextValueRun text="Visual preview · unconfirmed ashore" styleId="10:313"><DataBindContext sourcePathIds="10:100-10:119" propertyKey="268"/></TextValueRun></Text>
+          </LayoutComponent>
+        </LayoutComponent>
+        <LayoutComponent name="Log strip" styleId="10:49" id="10:48" height="26" clip="false">
+          <LayoutComponentStyle name="Log strip style" id="10:49" layoutWidthScaleType="fill" layoutHeightScaleType="fixed" flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="10"/>
+          <Shape name="Log dot"><LayoutParticipant layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" width="5" height="5"/><Ellipse width="5" height="5"/><Fill><SolidColor colorValue="FFF1D18D"/></Fill></Shape>
+          <Text name="Log excerpt"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:314"><Fill><SolidColor colorValue="FFE3F2DF"/></Fill></TextStylePaint><TextValueRun text="The sea is quiet. Choose an island to chart your course." styleId="10:314"><DataBindContext sourcePathIds="10:100-10:120" propertyKey="268"/></TextValueRun></Text>
+        </LayoutComponent>
+        <LayoutComponent name="Bottom dock" styleId="10:51" id="10:50" height="76" clip="false">
+          <LayoutComponentStyle name="Bottom dock style" id="10:51" layoutWidthScaleType="fill" layoutHeightScaleType="fixed" flexDirectionValue="row" layoutAlignmentType="spaceBetweenCenter" gapHorizontal="16"/>
+          <LayoutComponent name="Navigation" styleId="10:53" id="10:52" height="76" clip="false">
+            <LayoutComponentStyle name="Navigation style" id="10:53" layoutWidthScaleType="hug" layoutHeightScaleType="fixed" flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="5" paddingLeft="7" paddingRight="7" cornerRadiusTL="14"/>
+            <Fill><SolidColor colorValue="FFF2EDDA"/></Fill><Stroke thickness="2"><SolidColor colorValue="FF294E53"/></Stroke>
+            <LayoutComponent name="Chart button" styleId="10:55" id="10:54" width="64" height="64"><LayoutComponentStyle name="Chart button style" id="10:55" layoutAlignmentType="center" cornerRadiusTL="9"/><SemanticData role="button" label="Chart"/><Fill><SolidColor colorValue="FFD9E4CF"><DataBindContext sourcePathIds="10:100-10:157" propertyKey="37"/></SolidColor></Fill><Text name="Chart label"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:315"><Fill><SolidColor colorValue="FF274D4D"/></Fill></TextStylePaint><TextValueRun text="Chart" styleId="10:315"/></Text></LayoutComponent>
+            <LayoutComponent name="Crew button" styleId="10:57" id="10:56" width="64" height="64"><LayoutComponentStyle name="Crew button style" id="10:57" layoutAlignmentType="center" cornerRadiusTL="9"/><SemanticData role="button" label="Crew"/><Fill><SolidColor colorValue="00F2EDDA"><DataBindContext sourcePathIds="10:100-10:158" propertyKey="37"/></SolidColor></Fill><Text name="Crew label"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:316"><Fill><SolidColor colorValue="FF55706A"/></Fill></TextStylePaint><TextValueRun text="Crew" styleId="10:316"/></Text></LayoutComponent>
+            <LayoutComponent name="Journal button" styleId="10:59" id="10:58" width="64" height="64"><LayoutComponentStyle name="Journal button style" id="10:59" layoutAlignmentType="center" cornerRadiusTL="9"/><SemanticData role="button" label="Journal"/><Fill><SolidColor colorValue="00F2EDDA"><DataBindContext sourcePathIds="10:100-10:159" propertyKey="37"/></SolidColor></Fill><Text name="Journal label"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:317"><Fill><SolidColor colorValue="FF55706A"/></Fill></TextStylePaint><TextValueRun text="Journal" styleId="10:317"/></Text></LayoutComponent>
+          </LayoutComponent>
+          <LayoutComponent name="Time controls" styleId="10:61" id="10:60" height="76" clip="false">
+            <LayoutComponentStyle name="Time controls style" id="10:61" layoutWidthScaleType="hug" layoutHeightScaleType="fixed" flexDirectionValue="column" layoutAlignmentType="center" gapVertical="0"/>
+            <Text name="World clock"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="10" letterSpacing="1.3" familyName="Nunito" styleName="Regular" id="10:318"><Fill><SolidColor colorValue="FFD4EAE0"/></Fill></TextStylePaint><TextValueRun text="DAY 01 · MORNING" styleId="10:318"><DataBindContext sourcePathIds="10:100-10:121" propertyKey="268"/></TextValueRun></Text>
+            <LayoutComponent name="Playback row" styleId="10:63" id="10:62" clip="false"><LayoutComponentStyle name="Playback row style" id="10:63" layoutWidthScaleType="hug" layoutHeightScaleType="hug" flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="8"/>
+              <LayoutComponent name="Step button" styleId="10:65" id="10:64" width="44" height="44"><LayoutComponentStyle name="Step style" id="10:65" cornerRadiusTL="22" layoutAlignmentType="center"/><SemanticData role="button" label="Advance one watch"/><Fill><SolidColor colorValue="FFE5E8D5"/></Fill><Stroke thickness="1.5"><SolidColor colorValue="FF254E53"/></Stroke><Text name="Step symbol"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="19" familyName="Nunito" styleName="Regular" id="10:319"><Fill><SolidColor colorValue="FF294F53"/></Fill></TextStylePaint><TextValueRun text="›|" styleId="10:319"/></Text></LayoutComponent>
+              <LayoutComponent name="Play button" styleId="10:67" id="10:66" width="104" height="48"><LayoutComponentStyle name="Play style" id="10:67" cornerRadiusTL="24" layoutAlignmentType="center"/><SemanticData role="button" label="Play or pause"/><Fill><SolidColor colorValue="FF1C454E"/></Fill><Stroke thickness="2"><SolidColor colorValue="FFE4C582"/></Stroke><Text name="Play label"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="14" familyName="Nunito" styleName="Regular" id="10:320"><Fill><SolidColor colorValue="FFFFF0D1"/></Fill></TextStylePaint><TextValueRun text="▶  Resume" styleId="10:320"><DataBindContext sourcePathIds="10:100-10:122" propertyKey="268"/></TextValueRun></Text></LayoutComponent>
+              <LayoutComponent name="Speed button" styleId="10:69" id="10:68" width="44" height="44"><LayoutComponentStyle name="Speed style" id="10:69" cornerRadiusTL="22" layoutAlignmentType="center"/><SemanticData role="button" label="Change speed"/><Fill><SolidColor colorValue="FFE5E8D5"/></Fill><Stroke thickness="1.5"><SolidColor colorValue="FF254E53"/></Stroke><Text name="Speed label"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="13" familyName="Nunito" styleName="Regular" id="10:321"><Fill><SolidColor colorValue="FF294F53"/></Fill></TextStylePaint><TextValueRun text="1×" styleId="10:321"><DataBindContext sourcePathIds="10:100-10:123" propertyKey="268"/></TextValueRun></Text></LayoutComponent>
+            </LayoutComponent>
+          </LayoutComponent>
+          <LayoutComponent name="Captain dock" styleId="10:71" id="10:70" width="320" height="76" clip="false">
+            <LayoutComponentStyle name="Captain dock style" id="10:71" flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="12" paddingLeft="16" paddingRight="16" cornerRadiusTL="14"/>
+            <Fill><SolidColor colorValue="FFF2EDDA"/></Fill><Stroke thickness="2"><SolidColor colorValue="FF294E53"/></Stroke>
+            <LayoutComponent name="Captain medallion" styleId="10:73" id="10:72" width="48" height="48"><LayoutComponentStyle name="Medallion style" id="10:73" cornerRadiusTL="24"/><Fill><SolidColor colorValue="FFBDCFBD"/></Fill><Node x="0" y="-6" scaleX="0.2" scaleY="0.2" name="Captain art"><NestedArtboard artboardId="0:15" name="Faceless captain"><NestedStateMachine animationId="13:1" name="At ease"/></NestedArtboard></Node></LayoutComponent>
+            <LayoutComponent name="Ship readout" styleId="10:75" id="10:74"><LayoutComponentStyle name="Readout style" id="10:75" layoutWidthScaleType="hug" layoutHeightScaleType="hug" flexDirectionValue="column" gapVertical="3"/>
+              <Text name="Captain name"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:81" fontSize="19" familyName="Bree Serif" styleName="Regular" id="10:322"><Fill><SolidColor colorValue="FF2F4E4D"/></Fill></TextStylePaint><TextValueRun text="Captain Mara Vane" styleId="10:322"/></Text>
+              <Text name="Condition"><LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/><TextStylePaint fontAssetId="10:80" fontSize="12" familyName="Nunito" styleName="Regular" id="10:323"><Fill><SolidColor colorValue="FF6B7C6B"/></Fill></TextStylePaint><TextValueRun text="58 crew  ·  82% morale" styleId="10:323"><DataBindContext sourcePathIds="10:100-10:124" propertyKey="268"/></TextValueRun></Text>
+            </LayoutComponent>
+          </LayoutComponent>
+        </LayoutComponent>
+      </LayoutComponent>
+      <ScriptedLayout name="World" scriptAssetId="10:90" id="10:5">
+        <ScriptInputArtboard name="ship" artboardId="0:19"/>
+        <ScriptInputArtboard name="walker" artboardId="0:18"/>
+        <ScriptInputArtboard name="shipN" artboardId="0:20"/>
+        <ScriptInputArtboard name="shipNE" artboardId="0:21"/>
+        <ScriptInputArtboard name="shipE" artboardId="0:22"/>
+        <ScriptInputArtboard name="shipSE" artboardId="0:23"/>
+        <ScriptInputArtboard name="shipS" artboardId="0:24"/>
+        <ScriptInputArtboard name="walkerN" artboardId="0:25"/>
+        <ScriptInputArtboard name="walkerNE" artboardId="0:26"/>
+        <ScriptInputArtboard name="walkerE" artboardId="0:27"/>
+        <ScriptInputArtboard name="walkerSE" artboardId="0:28"/>
+        <ScriptInputArtboard name="walkerS" artboardId="0:29"/>
+        <!-- Chart art by atlas index; Glassport borrows Verdant Cay's until it has its own. -->
+        <ScriptInputArtboard name="chart1" artboardId="0:17"/>
+        <ScriptInputArtboard name="chart2" artboardId="0:16"/>
+        <ScriptInputArtboard name="chart3" artboardId="0:13"/>
+        <ScriptInputArtboard name="chart4" artboardId="0:16"/>
+        <ScriptInputArtboard name="map1" artboardId="0:30"/>
+        <ScriptInputArtboard name="map2" artboardId="0:31"/>
+        <ScriptInputArtboard name="map3" artboardId="0:32"/>
+        <ScriptInputArtboard name="map4" artboardId="0:33"/>
+        <ScriptInputArtboard name="map5" artboardId="0:34"/>
+        <ScriptInputArtboard name="map6" artboardId="0:35"/>
+      </ScriptedLayout>
+    </LayoutComponent>
+    <StateMachine name="Chart controller" id="10:10">
+      <StateMachineLayer name="Interface" id="10:11"><AnyState x="160" y="-120"/><ExitState x="380" y="-120"/><EntryState x="0" y="0"><StateTransition stateToId="10:12"/></EntryState><AnimationState x="200" y="0" animationId="10:13" id="10:12"/></StateMachineLayer>
+      <StateMachineListenerSingle targetId="10:46" listenerTypeValue="click" name="Sail"><ListenerViewModelChange><BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+      <StateMachineListenerSingle targetId="10:66" listenerTypeValue="click" name="Pause"><ListenerViewModelChange><BindablePropertyNumber propertyValue="2"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+      <StateMachineListenerSingle targetId="10:64" listenerTypeValue="click" name="Step"><ListenerViewModelChange><BindablePropertyNumber propertyValue="3"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+      <StateMachineListenerSingle targetId="10:68" listenerTypeValue="click" name="Speed"><ListenerViewModelChange><BindablePropertyNumber propertyValue="4"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+      <StateMachineListenerSingle targetId="10:54" listenerTypeValue="click" name="Show chart"><ListenerViewModelChange><BindablePropertyNumber propertyValue="10"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+      <StateMachineListenerSingle targetId="10:56" listenerTypeValue="click" name="Show crew"><ListenerViewModelChange><BindablePropertyNumber propertyValue="11"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+      <StateMachineListenerSingle targetId="10:58" listenerTypeValue="click" name="Show journal"><ListenerViewModelChange><BindablePropertyNumber propertyValue="12"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+      <StateMachineListenerSingle targetId="10:76" listenerTypeValue="click" name="Buy supplies"><ListenerViewModelChange><BindablePropertyNumber propertyValue="5"><DataBindContext sourcePathIds="10:100-10:130" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange></StateMachineListenerSingle>
+    </StateMachine>
+    <LinearAnimation name="At anchor" duration="120" loopValue="loop" id="10:13"/>
+  </Artboard>
+  <FontAsset name="Nunito" file="fonts/Nunito.ttf" id="10:80"/>
+  <FontAsset name="BreeSerif" file="fonts/BreeSerif.ttf" id="10:81"/>
+  <!-- A module must be declared above the scripts that require it. The chart
+       script's modules (app/chart) follow the order they require each other. -->
+  <ScriptAsset name="atlas" file="atlas.luau" isModule="true" id="10:89"/>
+  <ScriptAsset name="types" folderPath="chart" file="chart/types.luau" isModule="true" id="14:1"/>
+  <ScriptAsset name="geometry" folderPath="chart" file="chart/geometry.luau" isModule="true" id="14:2"/>
+  <ScriptAsset name="sea" folderPath="chart" file="chart/sea.luau" isModule="true" id="14:3"/>
+  <ScriptAsset name="camera" folderPath="chart" file="chart/camera.luau" isModule="true" id="14:4"/>
+  <ScriptAsset name="voyage" folderPath="chart" file="chart/voyage.luau" isModule="true" id="14:5"/>
+  <ScriptAsset name="art" folderPath="chart" file="chart/art.luau" isModule="true" id="14:6"/>
+  <ScriptAsset name="draw_sea" folderPath="chart" file="chart/draw_sea.luau" isModule="true" id="14:7"/>
+  <ScriptAsset name="draw_waters" folderPath="chart" file="chart/draw_waters.luau" isModule="true" id="14:8"/>
+  <ScriptAsset name="draw_shore" folderPath="chart" file="chart/draw_shore.luau" isModule="true" id="14:9"/>
+  <ScriptAsset name="world" file="world.luau" id="10:90"/>
+  <!-- One port on the chart, filled by the host from the server's settlements.
+       `island` is the 1-based atlas index; `known` is 1 when the holder is
+       observed this watch and 0 when it is only reported; `battle` is 1 while a
+       fight is underway there. A transparent `color` means the holder is unknown. -->
+  <ViewModel name="MapPort" defaultInstanceId="20:10" id="20:1">
+    <ViewModelPropertyNumber name="island" id="20:2"/>
+    <ViewModelPropertyColor name="color" id="20:3"/>
+    <ViewModelPropertyNumber name="known" id="20:4"/>
+    <ViewModelPropertyNumber name="battle" id="20:5"/>
+    <ViewModelInstance name="Default" exports="true" id="20:10">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="00000000"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Crown" exports="true" id="20:11">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="1"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Verdant" exports="true" id="20:12">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="2"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FFF6F0DD"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Cinder" exports="true" id="20:13">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="3"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FFD05A47"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview Glassport" exports="true" id="20:14">
+      <ViewModelInstanceNumber viewModelPropertyId="20:2" propertyValue="4"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:3" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:4" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:5" propertyValue="0"/>
+    </ViewModelInstance>
+  </ViewModel>
+  <!-- One other captain's ship, filled by the host from the server's characters.
+       `id` is stable per captain so the script can glide it between snapshots.
+       `to` is 0 in port at `from`; under way, `progress` runs 0 to 1. `kind` is
+       1 for the player's own faction (exact) and 2 for a sighted stranger. -->
+  <ViewModel name="MapShip" defaultInstanceId="20:30" id="20:20">
+    <ViewModelPropertyNumber name="id" id="20:21"/>
+    <ViewModelPropertyNumber name="from" id="20:22"/>
+    <ViewModelPropertyNumber name="to" id="20:23"/>
+    <ViewModelPropertyNumber name="progress" id="20:24"/>
+    <ViewModelPropertyColor name="color" id="20:25"/>
+    <ViewModelPropertyNumber name="kind" id="20:26"/>
+    <ViewModelInstance name="Default" exports="true" id="20:30">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FFF6F0DD"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview convoy" exports="true" id="20:31">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="7"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="2"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0.45"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview raider" exports="true" id="20:32">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="18"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="3"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="2"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0.6"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FFD05A47"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="2"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview in Crown" exports="true" id="20:33">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="5"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FF345995"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="1"/>
+    </ViewModelInstance>
+    <ViewModelInstance name="Preview in Glassport" exports="true" id="20:34">
+      <ViewModelInstanceNumber viewModelPropertyId="20:21" propertyValue="16"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:22" propertyValue="4"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:23" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:24" propertyValue="0"/>
+      <ViewModelInstanceColor viewModelPropertyId="20:25" propertyValue="FFD05A47"/>
+      <ViewModelInstanceNumber viewModelPropertyId="20:26" propertyValue="2"/>
+    </ViewModelInstance>
+  </ViewModel>
+  <ViewModel name="WorldUi" defaultInstanceId="10:101" id="10:100">
+    <ViewModelPropertyString name="goldText" id="10:110"/>
+    <ViewModelPropertyString name="suppliesText" id="10:111"/>
+    <ViewModelPropertyString name="category" id="10:112"/>
+    <ViewModelPropertyString name="selectedName" id="10:113"/>
+    <ViewModelPropertyString name="factionText" id="10:114"/>
+    <ViewModelPropertyString name="description" id="10:115"/>
+    <ViewModelPropertyString name="factOne" id="10:116"/>
+    <ViewModelPropertyString name="factTwo" id="10:117"/>
+    <ViewModelPropertyString name="actionText" id="10:118"/>
+    <ViewModelPropertyString name="sourceText" id="10:119"/>
+    <ViewModelPropertyString name="logText" id="10:120"/>
+    <ViewModelPropertyString name="clockText" id="10:121"/>
+    <ViewModelPropertyString name="playText" id="10:122"/>
+    <ViewModelPropertyString name="speedText" id="10:123"/>
+    <ViewModelPropertyString name="conditionText" id="10:124"/>
+    <ViewModelPropertyNumber name="action" id="10:130"/>
+    <ViewModelPropertyNumber name="selectedIsland" id="10:131"/>
+    <ViewModelPropertyNumber name="serverState" id="10:140"/>
+    <ViewModelPropertyNumber name="serverTick" id="10:141"/>
+    <ViewModelPropertyNumber name="shipFrom" id="10:142"/>
+    <ViewModelPropertyNumber name="shipTo" id="10:143"/>
+    <ViewModelPropertyNumber name="shipProgress" id="10:144"/>
+    <ViewModelPropertyNumber name="networkRequest" id="10:145"/>
+    <ViewModelPropertyNumber name="pauseRequest" id="10:146"/>
+    <ViewModelPropertyNumber name="viewMode" id="10:147"/>
+    <ViewModelPropertyNumber name="secondaryDisplay" id="10:155"/>
+    <ViewModelPropertyString name="secondaryText" id="10:156"/>
+    <ViewModelPropertyColor name="chartColor" id="10:157"/>
+    <ViewModelPropertyColor name="crewColor" id="10:158"/>
+    <ViewModelPropertyColor name="journalColor" id="10:159"/>
+    <ViewModelPropertyString name="regionText" id="10:160"/>
+    <ViewModelPropertyNumber name="viewLevel" id="10:161"/>
+    <ViewModelPropertyNumber name="cameraX" id="10:162"/>
+    <ViewModelPropertyNumber name="cameraY" id="10:163"/>
+    <ViewModelPropertyNumber name="cameraZoom" id="10:164"/>
+    <ViewModelPropertyNumber name="shipHeading" id="10:165"/>
+    <ViewModelPropertyNumber name="shipX" id="10:166"/>
+    <ViewModelPropertyNumber name="shipY" id="10:167"/>
+    <ViewModelPropertyNumber name="panelDisplay" id="10:168"/>
+    <ViewModelPropertyString name="factThree" id="10:169"/>
+    <ViewModelPropertyList name="ports" id="10:170"/>
+    <ViewModelPropertyList name="ships" id="10:171"/>
+    <ViewModelInstance name="Default" exports="true" id="10:101">
+      <ViewModelInstanceString viewModelPropertyId="10:110" propertyValue="308 gold"/>
+      <ViewModelInstanceString viewModelPropertyId="10:111" propertyValue="36 supplies"/>
+      <ViewModelInstanceString viewModelPropertyId="10:112" propertyValue="A QUIET ANCHORAGE"/>
+      <ViewModelInstanceString viewModelPropertyId="10:113" propertyValue="Verdant Cay"/>
+      <ViewModelInstanceString viewModelPropertyId="10:114" propertyValue="Independent port"/>
+      <ViewModelInstanceString viewModelPropertyId="10:115" propertyValue="A green shore, a sheltered harbor. A good place to begin again."/>
+      <ViewModelInstanceString viewModelPropertyId="10:116" propertyValue="Known for   Provisions"/>
+      <ViewModelInstanceString viewModelPropertyId="10:117" propertyValue="Passage     2 watches"/>
+      <ViewModelInstanceString viewModelPropertyId="10:118" propertyValue="Travel to  →"/>
+      <ViewModelInstanceString viewModelPropertyId="10:119" propertyValue="Visual preview · unconfirmed ashore"/>
+      <ViewModelInstanceString viewModelPropertyId="10:120" propertyValue="The sea is quiet. Choose an island to chart your course."/>
+      <ViewModelInstanceString viewModelPropertyId="10:121" propertyValue="DAY 01 · MORNING"/>
+      <ViewModelInstanceString viewModelPropertyId="10:122" propertyValue="▶  Resume"/>
+      <ViewModelInstanceString viewModelPropertyId="10:123" propertyValue="1×"/>
+      <ViewModelInstanceString viewModelPropertyId="10:124" propertyValue="58 crew  ·  82% morale"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:130" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:131" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:140" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:141" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:142" propertyValue="1"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:143" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:144" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:145" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:146" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:147" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:155" propertyValue="1"/>
+      <ViewModelInstanceString viewModelPropertyId="10:156" propertyValue="Buy 12 provisions"/>
+      <ViewModelInstanceColor viewModelPropertyId="10:157" propertyValue="FFD9E4CF"/>
+      <ViewModelInstanceColor viewModelPropertyId="10:158" propertyValue="00F2EDDA"/>
+      <ViewModelInstanceColor viewModelPropertyId="10:159" propertyValue="00F2EDDA"/>
+      <ViewModelInstanceString viewModelPropertyId="10:160" propertyValue="THE SUNWARD ISLES"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:161" propertyValue="0"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:162" propertyValue="16000"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:163" propertyValue="10000"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:164" propertyValue="0.0416"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:165" propertyValue="4"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:166" propertyValue="6512"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:167" propertyValue="7404"/>
+      <ViewModelInstanceNumber viewModelPropertyId="10:168" propertyValue="0"/>
+      <ViewModelInstanceString viewModelPropertyId="10:169" propertyValue="Landmarks   6 charted"/>
+      <!-- Preview only. The connected host clears both lists and refills them from the server. -->
+      <ViewModelInstanceList viewModelPropertyId="10:170">
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:11"/>
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:12"/>
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:13"/>
+        <ViewModelInstanceListItem viewModelId="20:1" viewModelInstanceId="20:14"/>
+      </ViewModelInstanceList>
+      <ViewModelInstanceList viewModelPropertyId="10:171">
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:31"/>
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:32"/>
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:33"/>
+        <ViewModelInstanceListItem viewModelId="20:20" viewModelInstanceId="20:34"/>
+      </ViewModelInstanceList>
+    </ViewModelInstance>
+  </ViewModel>
+</Rive>
