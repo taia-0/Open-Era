@@ -343,7 +343,7 @@ for (const seed of seeds) {
       }
     }
     // Rev 3. Escrow is locked at acceptance: an offer to the human holds nothing; the accept event carries the escrow.
-    const nlnDrops: Record<string, number> = {}; const nlnDropRows: Array<Record<string, unknown>> = [];
+    const nlnDrops: Record<string, number> = {}; const nlnDropRows: Array<Record<string, unknown>> = []; const wdDropRows: Array<Record<string, unknown>> = [];
     for (const e of on.log) {
       const k = e.data.contract as SupplyContract | undefined;
       if (!k || k.carrierId !== cmd) continue;
@@ -355,7 +355,7 @@ for (const seed of seeds) {
       if (l.outcome === "withdrawn") {
         const msg = w.conversationMessages.find((m) => (m as { origin?: { trigger: string; contractId?: string } }).origin?.trigger === "contract-cancelled" && (m as { origin?: { contractId?: string } }).origin?.contractId === id);
         r2("withdrawn-status-cancelled-nothing-held", k.status === "cancelled" && k.closeReason === "buyer-cannot-fund" && k.escrow === 0 && k.settled);
-        if (msg) { r2("withdrawn-thread-text", msg.body === TEXT_OFFER_WITHDRAWN && msg.senderId === k.buyerId); r2("withdrawn-leaves-request", !reqNow.has(msg.threadId)); } else r2("withdrawn-thread-dropped", true);
+        if (msg) { r2("withdrawn-thread-text", msg.body === TEXT_OFFER_WITHDRAWN && msg.senderId === k.buyerId); r2("withdrawn-leaves-request", !reqNow.has(msg.threadId)); } else { r2("withdrawn-thread-dropped", true); const ds = hook.drops.filter((d) => d.contractId === id && d.trigger === "contract-cancelled"); if (!ds.length) wdDropRows.push({ seed, id, why: "no drop record" }); for (const d of ds) wdDropRows.push({ seed, id, reason: d.reason, tick: d.tick, senderId: d.senderId, receiverId: d.receiverId, template: d.template, blocker: d.blocker ?? null }); }
         const tk = hook.log.find((x) => x.type === "contract-cancelled" && (x.data.contract as SupplyContract | undefined)?.id === id)?.tick ?? -1;
         r2("withdrawn-no-relationship-write", hook.log.filter((x) => x.type === "relationship-changed" && x.tick === tk && String(x.data.trigger ?? "").startsWith("contract") && [k.buyerId, k.carrierId].includes(x.actorId ?? "")).length === 0);
       }
@@ -384,7 +384,7 @@ for (const seed of seeds) {
       onEqualsHook: onVsHook,
       replay: { base: base.replay, on: on.replay, hook: hook.replay },
       threads: { openers: cOpen.length, tabs: hook.tabs, requestAtOffer: hook.requestAtOffer, drops: hook.drops.filter((d) => d.topic === "contract").length, dropReasons: hook.drops.filter((d) => d.topic === "contract").reduce((m: Record<string, number>, d) => { m[d.reason] = (m[d.reason] ?? 0) + 1; return m; }, {}), numbersChecked },
-      accept: { causes: on.withdrawCauses, accepted: mine.filter(([, l]) => l.acceptedTick !== undefined).length, withdrawn: on.withdrawFailEvents, failEventReasons: on.failEventReasons }, loss: { items: on.losses, provisionSales: on.provisionSales }, nlnDrops, nlnDropRows,
+      accept: { causes: on.withdrawCauses, accepted: mine.filter(([, l]) => l.acceptedTick !== undefined).length, withdrawn: on.withdrawFailEvents, failEventReasons: on.failEventReasons }, loss: { items: on.losses, provisionSales: on.provisionSales }, nlnDrops, nlnDropRows, wdDropRows,
       peer: on.peer, buyLimits: on.buyLimits, afirst: { buysHist, allowHist, byBuys }, rev2, checks, violations: viol,
     }));
   }

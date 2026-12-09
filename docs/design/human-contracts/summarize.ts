@@ -1,4 +1,4 @@
-// Rev 2 summary of results/<cfg>-<arm>.jsonl and results/noise-<cfg>.jsonl into markdown. Usage: node --experimental-strip-types summarize.ts results
+// Rev 3 summary of results/<cfg>-<arm>.jsonl and results/noise-<cfg>.jsonl into markdown. Usage: node --experimental-strip-types summarize.ts results
 import { readFileSync, existsSync } from "node:fs";
 const dir = process.argv[2] ?? "results";
 const PINS: Record<string, Record<number, [string, string]>> = {
@@ -10,8 +10,8 @@ const load = (n: string) => rd(`${n}.jsonl`);
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const q = (xs: number[], p: number) => { if (!xs.length) return "-"; const s = [...xs].sort((a, b) => a - b); return String(s[Math.min(s.length - 1, Math.floor(p * s.length))]); };
-const arms = ["last", "peer-walk", "peer-argmax", "last-noescrow", "last-noallow"];
-const scs = ["idle", "attentive", "afirst", "lazy"];
+const arms = ["last"];
+const scs = ["idle", "attentive", "late", "afirst", "lazy"];
 const CFG = ["default", "atls"];
 const out: string[] = [];
 const sgn = (n: number) => (n >= 0 ? "+" : "") + r2(n);
@@ -30,27 +30,6 @@ for (const cfg of CFG) for (const a of arms) for (const sc of scs) {
 // Noise floor: nine byte-different flag-off runs.
 const noise: Record<string, any[]> = { default: rd("noise-default.jsonl"), atls: rd("noise-atls.jsonl") };
 const range = (rows: any[], f: (r: any) => number) => { const v = rows.map(f); return [Math.min(...v), Math.max(...v)]; };
-
-out.push("\n### Peer displacement (idle and attentive; NPC contracts the human took, and what happened to NPC fulfilment)\n");
-out.push("| config | arm | scenario | human offers | of which displaced an NPC that would have been chosen | NPC offers re-ranked (argmax only) | NPC offers flag-off -> on | NPC fulfilled flag-off -> on | NPC breached flag-off -> on |");
-out.push("|---|---|---|---|---|---|---|---|---|");
-for (const cfg of CFG) for (const a of ["last", "peer-walk", "peer-argmax"]) for (const sc of ["idle", "attentive"]) {
-  const r = load(`${cfg}-${a}`).filter((x) => x.scenario === sc); if (!r.length) continue;
-  const d = (b: number, n: number) => `${b} -> ${n} (${sgn(n - b)})`;
-  const nOff = (e: any) => e.counts["contract-offered"] - 0;
-  const humanOffers = sum(r.map((x) => x.peer.humanOffers || x.human.offers));
-  out.push(`| ${cfg} | ${a} | ${sc} | ${humanOffers} | ${sum(r.map((x) => x.peer.displaced))} | ${sum(r.map((x) => x.peer.reranked))} | ${d(sum(r.map((x) => nOff(x.econ.base))), sum(r.map((x) => nOff(x.econ.on) - x.human.offers)))} | ${d(sum(r.map((x) => x.econ.base.split.npcFulfilled ?? 0)), sum(r.map((x) => x.econ.on.split.npcFulfilled ?? 0)))} | ${d(sum(r.map((x) => x.econ.base.split.npcBreached ?? 0)), sum(r.map((x) => x.econ.on.split.npcBreached ?? 0)))} |`);
-}
-
-out.push("\n### Peer scoring: where a human candidate existed, how the human's `assessSupplyContract` score compared with the NPC walk's pick\n");
-out.push("margin = human score - score of the NPC the walk would pick (lowest id that accepts). Positive = the human outranks it.\n");
-out.push("| config | arm | scenario | decisions with a human candidate and an accepting NPC (contested) | human outranked the walk pick | decisions with a human candidate and no accepting NPC | margin min | margin p50 | margin max |");
-out.push("|---|---|---|---|---|---|---|---|---|");
-for (const cfg of CFG) for (const a of ["peer-walk", "peer-argmax"]) for (const sc of ["idle", "attentive"]) {
-  const r = load(`${cfg}-${a}`).filter((x) => x.scenario === sc); if (!r.length) continue;
-  const m = r.flatMap((x) => x.peer.margins as number[]);
-  out.push(`| ${cfg} | ${a} | ${sc} | ${sum(r.map((x) => x.peer.contested))} | ${sum(r.map((x) => x.peer.humanWins))} | ${sum(r.map((x) => x.peer.humanCandidateNoNpc))} | ${q(m, 0)} | ${q(m, 0.5)} | ${q(m, 1)} |`);
-}
 
 out.push("\n### Economy against flag-off (sum over 13 seeds) with the noise floor (nine flag-off runs with the commander purse +0..+8, min..max)\n");
 out.push("| config | arm | scenario | all offers | all fulfilled | NPC fulfilled | treasury total | claims | port changes | captures | shortage ticks |");
@@ -90,7 +69,7 @@ for (const cfg of CFG) {
 out.push("\n### Accept-then-buy (afirst) against buy-then-accept (attentive), and the derived allowance\n");
 out.push("| config | arm | scenario | accepted | fulfilled | breached | cancelled | buys per accepted contract (histogram) | allowance at accept (histogram) | outcome by buys |");
 out.push("|---|---|---|---|---|---|---|---|---|---|");
-for (const cfg of CFG) for (const [a, sc] of [["last", "attentive"], ["last", "afirst"], ["last-noallow", "afirst"]] as const) {
+for (const cfg of CFG) for (const [a, sc] of [["last", "attentive"], ["last", "late"], ["last", "afirst"]] as const) {
   const r = load(`${cfg}-${a}`).filter((x) => x.scenario === sc); if (!r.length) continue;
   const o = (k: string) => sum(r.map((x) => x.human.byOutcome[k] ?? 0));
   const accepted = o("accepted") + o("fulfilled") + o("breached") + o("cancelled") + o("accepted-open");
@@ -98,6 +77,42 @@ for (const cfg of CFG) for (const [a, sc] of [["last", "attentive"], ["last", "a
   const nested: Record<string, Record<string, number>> = {};
   for (const x of r) for (const [b, oc] of Object.entries<Record<string, number>>(x.afirst.byBuys)) for (const [k, v] of Object.entries(oc)) { (nested[b] ??= {})[k] = (nested[b][k] ?? 0) + v; }
   out.push(`| ${cfg} | ${a} | ${sc} | ${accepted} | ${o("fulfilled")} | ${o("breached")} | ${o("cancelled")} | ${merge((x) => x.afirst.buysHist)} | ${merge((x) => x.afirst.allowHist)} | ${JSON.stringify(nested)} |`);
+}
+
+// Rev 3 sections
+out.push("\n### Accept failures (escrow locked at acceptance; offers withdrawn because the buyer could not fund)\n");
+out.push("| config | scenario | accepted by the human (accept ok) | withdrawn at accept (buyer-cannot-fund) | withdrawn / (accepted + withdrawn) | causes (end-of-tick state) | player-command-failed reasons |");
+out.push("|---|---|---|---|---|---|---|");
+for (const cfg of CFG) for (const sc of scs) {
+  const r = load(`${cfg}-last`).filter((x) => x.scenario === sc); if (!r.length) continue;
+  const acc = sum(r.map((x) => x.accept.accepted)), wd = sum(r.map((x) => x.accept.withdrawn));
+  const mg = (f: (x: any) => Record<string, number>) => { const m: Record<string, number> = {}; for (const x of r) for (const [k, v] of Object.entries<number>(f(x))) m[k] = (m[k] ?? 0) + v; return JSON.stringify(m); };
+  out.push(`| ${cfg} | ${sc} | ${acc} | ${wd} | ${acc + wd ? r2(wd / (acc + wd) * 100) + "%" : "n/a"} | ${mg((x) => x.accept.causes)} | ${mg((x) => x.accept.failEventReasons)} |`);
+}
+
+out.push("\n### Realized loss on refill cancels (human is the carrier; reason no-longer-needed)\n");
+out.push("Method: for each cancel, units = min(provisions in the hold at the cancel, units bought by the commander between the offer tick and the cancel tick); loss = units x (average price paid for those purchases - the port price at the port the commander is at, or heading to); negative = gain. Pre-cancel purchases are all that can be at risk because the human buys only after seeing the offer.\n");
+out.push("| config | scenario | refill cancels | with units > 0 | total units | total loss | loss per cancel with units (min / p50 / max) | provision sales by the commander in the run |");
+out.push("|---|---|---|---|---|---|---|---|");
+for (const cfg of CFG) for (const sc of scs) {
+  const r = load(`${cfg}-last`).filter((x) => x.scenario === sc); if (!r.length) continue;
+  const it = r.flatMap((x) => x.loss.items as any[]); const w = it.filter((i) => i.units > 0);
+  const ls = w.map((i) => i.loss);
+  out.push(`| ${cfg} | ${sc} | ${it.length} | ${w.length} | ${r2(sum(it.map((i) => i.units)))} | ${r2(sum(it.map((i) => i.loss)))} | ${ls.length ? r2(Math.min(...ls)) + " / " + r2([...ls].sort((a, b) => a - b)[Math.floor(ls.length / 2)]) + " / " + r2(Math.max(...ls)) : "-"} | ${sum(r.map((x) => x.loss.provisionSales))} |`);
+}
+
+out.push("\n### Refill-cancel threads that were dropped by the hook\n");
+{
+  const rows = CFG.flatMap((c) => load(`${c}-last`).map((x) => ({ c, ...x })));
+  const tot: Record<string, number> = {}; for (const x of rows) for (const [k, n] of Object.entries<number>(x.nlnDrops)) tot[k] = (tot[k] ?? 0) + n;
+  out.push(`- by reason (all runs): ${JSON.stringify(tot)}`);
+  out.push("\n| config | scenario | seed | contract | reason | tick | sender | receiver | template | blocker |");
+  out.push("|---|---|---|---|---|---|---|---|---|---|");
+  for (const x of rows) for (const d of x.nlnDropRows) out.push(`| ${x.c} | ${x.scenario} | ${d.seed} | ${d.id} | ${d.reason ?? d.why} | ${d.tick ?? ""} | ${d.senderId ?? ""} | ${d.receiverId ?? ""} | ${d.template ?? ""} | ${JSON.stringify(d.blocker)} |`);
+  out.push("\nWithdrawn-offer (buyer-cannot-fund) threads that were dropped by the hook:\n");
+  out.push("| config | scenario | seed | contract | reason | tick | sender | receiver | template | blocker |");
+  out.push("|---|---|---|---|---|---|---|---|---|---|");
+  for (const x of rows) for (const d of x.wdDropRows ?? []) out.push(`| ${x.c} | ${x.scenario} | ${d.seed} | ${d.id} | ${d.reason ?? d.why} | ${d.tick ?? ""} | ${d.senderId ?? ""} | ${d.receiverId ?? ""} | ${d.template ?? ""} | ${JSON.stringify(d.blocker)} |`);
 }
 
 out.push("\n### Pins, replay, privacy, rev-2 checks (all arms, scenarios, seeds)\n");
@@ -130,7 +145,7 @@ out.push(`- violations: ${JSON.stringify(viol)}`);
   out.push("\n### Human breach causes (lazy, arm last)\n");
   for (const cfg of CFG) { const c: Record<string, number> = {}; for (const x of load(`${cfg}-last`).filter((y) => y.scenario === "lazy")) for (const [k, n] of Object.entries<number>(x.human.breachCauses)) c[k] = (c[k] ?? 0) + n; out.push(`- ${cfg}: ${JSON.stringify(c)}`); }
   out.push("\n### Attentive decline reasons and answer latency\n");
-  for (const cfg of CFG) for (const a of ["last", "peer-walk", "peer-argmax"]) {
+  for (const cfg of CFG) for (const a of ["last"]) {
     const r = load(`${cfg}-${a}`).filter((x) => x.scenario === "attentive");
     const tfh = r.flatMap((x) => x.human.toFulfil as number[]); const al = r.flatMap((x) => x.human.answerLatency as number[]);
     const dw: Record<string, number> = {}; for (const x of r) for (const [k, n] of Object.entries<number>(x.human.declineWhy ?? {})) dw[k] = (dw[k] ?? 0) + n;

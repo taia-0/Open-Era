@@ -87,7 +87,7 @@ export function openNpcThreads(world: WorldState, tickEvents: SimEvent[], caps: 
       const recent = world.conversationMessages.filter((m) => isOpener(m) && m.createdTick > c.tick - 100);
       const inThread = (m: ConversationMessage) => world.conversationThreads[m.threadId]?.participantIds ?? [];
       if (recent.filter((m) => inThread(m).includes(c.receiverId) && m.senderId !== c.receiverId).length >= caps.perReceiver) { drop("cap-receiver"); continue; }
-      if (recent.filter((m) => m.senderId === c.senderId && inThread(m).includes(c.receiverId)).length >= caps.perPair) { drop("cap-pair"); continue; }
+      if (recent.filter((m) => m.senderId === c.senderId && inThread(m).includes(c.receiverId)).length >= caps.perPair) { const b = recent.filter((m) => m.senderId === c.senderId && inThread(m).includes(c.receiverId)).map((m) => ({ trigger: originOf(m)!.trigger, createdTick: m.createdTick, contractId: originOf(m)!.contractId }))[0]; drop("cap-pair", b); continue; }
       if (recent.filter((m) => m.senderId === c.senderId).length >= caps.perSender) { drop("cap-sender"); continue; }
       void humanIds;
 
