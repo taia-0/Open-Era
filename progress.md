@@ -28,6 +28,19 @@ Git remains the complete history. This file exists for three things git does not
 - Links    — PR, playtest, design doc
 ```
 
+### 2026-12-09 — Replay consumes the leading block before the silent start
+
+- Cursor / `feature/replay-fix` off `origin/main` `57ff3c2` / `src/sim/tick-start.ts`, `tests/replay-divergence.test.ts` / Defect
+- Changed — `replayWithSilentStarts` applies the whole leading block before the silent morning: events appended between ticks, then each `character-died`, then that death's `news-posted`. A log that ends inside the block still does not run the next morning. `runTick` is untouched. The change is [replay-leading-block.patch](docs/design/replay-divergence/replay-leading-block.patch).
+- Why — On ATLS seed 10000 the replay diverged at tick 1621 (`character-10.shortMorningStreak` 7 live, 8 on replay) because a `news-posted` after the first aging death ran the morning while a later death was still alive. The same early start is the seed 8000 player-script miss at tick 541, and a `WorldStore` restore in that window.
+- Verified — Keys unset (`DEEPSEEK_API_KEY`, `JEV_API_KEY`). No live model. Spend $0. Node 24.21.0.
+  - `npm run check`: `tsc --noEmit` clean, then 753/753. That is the previous 749 plus four tests in `tests/replay-divergence.test.ts`.
+  - `npx tsc --noEmit` clean.
+  - `tests/fixtures/golden-hashes.json` was not edited. Its sha256 stayed `015dad1ea11405657a5a5454d085aae1bbe53a3be7d004b72702a9bb7ebfbd9a`.
+  - New tests: "ATLS seed 10000 replayed through tick 1621 matches the live run"; "seed 8000 player script replay matches the live run"; "a server save restored at tick 1621 matches the live run"; "an event type emitted between ticks is on the leading-block list".
+- Left open — A save already restored by the old replay can still hold a wrong `shortMorningStreak`. The fix does not rewrite those snapshots. A lockstep compare inside the standard sweeps was not added.
+- Links — [replay-divergence.md](docs/design/replay-divergence.md) (#204). No pull request.
+
 ### 2026-12-07 — Six island maps drawn from the atlas
 - Claude Code / `feature/world-atlas-island-maps` / `tools/islandmap/*`, `app/art/<id>-map.{svg,rml}`, `app/world.luau`, `app/scene.rml`, `scripts/check-mobile-ui.mjs` / Art + client
 - Changed  —
@@ -88,7 +101,7 @@ Git remains the complete history. This file exists for three things git does not
 - **Pins (exile opt-out):** 72 ticks `66e8ccb7` / `b4ccedab` / `b04c5ac4`. 1,200 ticks `b51aa07a` / `091f7628` / `25bdbf15`. Flag off matches these.
 - **Last verified:** `feature/client-readiness`: `npm test` 690/690 with keys unset; `evaluate-milestone.sh client-readiness` passed (see entry).
 - **Runtime:** Node 24, pinned by `.node-version` (`24.21.0`). This run used Node 24.22.3.
-- Playtest saves already restored before the replay fix (#204, `docs/replay-divergence`) may carry a wrong `shortMorningStreak`. That is accepted as dev data; anyone can reset.
+- **Replay (#204):** fixed on `feature/replay-fix` off `57ff3c2`. Replay consumes the leading block before the silent start. Pins are unchanged (`npm run check` 753/753, Node 24.21.0, keys unset). A playtest save already restored before the fix may still carry a wrong `shortMorningStreak`. That is accepted as dev data; anyone can reset. See [replay-divergence.md](docs/design/replay-divergence.md).
 
 ## Open items
 
