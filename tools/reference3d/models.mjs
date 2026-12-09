@@ -312,102 +312,125 @@ function tricorn(base, fold, inner, outer) {
 }
 
 /**
- * The captain on foot, matched to `app/art/captain.rml`: gold-trimmed tricorn,
- * teal coat with a cream V collar and gold edge, gold belt buckle, navy gloves
- * and boots, and a rolled chart in one hand. Faceless, like the artboard.
+ * The captain's joints, in model space (feet on y = 0, facing north, -Z). `L`
+ * and `R` are the captain's own left and right: facing north, left is west.
+ * Each limb hangs from its joint, so a rig turns it there (toon.mjs --rig).
+ */
+export const CAPTAIN_JOINTS = {
+  legL: v(-0.14, 0.5, 0),
+  legR: v(0.14, 0.5, 0),
+  armL: v(-0.33, 0.95, 0),
+  armR: v(0.33, 0.95, 0),
+};
+
+/**
+ * The captain on foot: gold-trimmed tricorn, teal frock coat with a cream V
+ * collar and gold edge, gold belt buckle, cream breeches, tall navy boots,
+ * navy gloves, and a rolled chart in the left hand. Faceless, like every
+ * character.
  *
- * The chart is the deliberate asymmetry: at 86 px a silhouette needs one
- * off-centre mass to say which way it faces, and the hat alone is too
- * symmetric. Built facing north (-Z) like the ship.
+ * Built in five parts for the rig: `body` (coat, head and hat) and two legs
+ * and two arms, each a group tagged `userData.part` that hangs from its joint
+ * in CAPTAIN_JOINTS. The coat hem stops above the knee and the arms stand clear
+ * of the coat, so a walk reads at 80 px: the legs and arms are what move.
+ *
+ * The chart is the deliberate asymmetry: a silhouette needs one off-centre
+ * mass to say which way it faces, and the hat alone is too symmetric. Built
+ * facing north (-Z) like the ship.
  */
 export function buildCaptain() {
   const group = new THREE.Group();
-  // Big boots under a short coat: the chibi read comes from the boot/hat mass,
-  // and the coat hem has to sit above the boots or neither is legible.
+  const part = (name) => {
+    const piece = new THREE.Group();
+    piece.userData.part = name;
+    group.add(piece);
+    return piece;
+  };
   for (const side of [-1, 1]) {
-    group.add(taper(0.105, 0.10, 0.22, 0.30, PALETTE.navy, 8).translateX(side * 0.155));
-    // Toes turned out, as drawn: with a near-symmetric hat and coat, the boot
-    // stance is one of the few cues that survives aft.
-    group.add(box(v(0.25, 0.19, 0.34), v(side * 0.155, 0.095, -0.04), PALETTE.boot, { x: 0, y: -side * 0.24, z: 0 }));
-    group.add(box(v(0.26, 0.045, 0.22), v(side * 0.155, 0.205, 0.0), PALETTE.navy, { x: 0, y: -side * 0.24, z: 0 }));
+    const leg = part(side < 0 ? "legL" : "legR");
+    const x = side * 0.14;
+    // Breeches from under the coat to the boot tops.
+    leg.add(taper(0.1, 0.092, 0.26, 0.4, PALETTE.collar, 8).translateX(x));
+    // Tall boots: a shaft, a turned-down cuff, and a foot with the toe forward.
+    leg.add(taper(0.092, 0.1, 0.22, 0.2, PALETTE.navy, 8).translateX(x));
+    const cuff = taper(0.112, 0.112, 0.055, 0.3, PALETTE.navy, 8).translateX(x);
+    cuff.userData.outline = "own";
+    leg.add(cuff);
+    leg.add(box(v(0.18, 0.12, 0.3), v(x, 0.06, -0.06), PALETTE.boot, { x: 0, y: -side * 0.12, z: 0 }));
   }
-  // Coat, then the belt and gold buckle over it. Radii are load-bearing: the
-  // shirt front and belt have to sit just proud of the coat's front facet,
-  // which is 0.966 x the ring radius on a twelve-sided taper.
-  group.add(taper(0.30, 0.40, 0.58, 0.79, PALETTE.coat, 12));
-  group.add(taper(0.388, 0.398, 0.08, 0.62, PALETTE.navy, 12));
-  group.add(box(v(0.14, 0.12, 0.05), v(0, 0.62, -0.395), PALETTE.trim));
-  group.add(box(v(0.075, 0.06, 0.06), v(0, 0.62, -0.40), PALETTE.ink));
+  const body = part("body");
+  // Frock coat from the shoulders to mid-thigh, then the belt and
+  // gold buckle over it. Radii are load-bearing: the shirt front and belt sit
+  // just proud of the coat's front facet, 0.966 x the ring radius on twelve sides.
+  body.add(taper(0.28, 0.33, 0.48, 0.74, PALETTE.coat, 12));
+  body.add(taper(0.318, 0.326, 0.07, 0.66, PALETTE.navy, 12));
+  body.add(box(v(0.13, 0.11, 0.05), v(0, 0.66, -0.322), PALETTE.trim));
+  body.add(box(v(0.07, 0.055, 0.06), v(0, 0.66, -0.327), PALETTE.ink));
   // Cream shirt front in the V of the coat, with the gold edge down both sides.
-  group.add(meshFromQuads(
-    [[v(-0.115, 1.05, -0.305), v(0.115, 1.05, -0.305), v(0.055, 0.70, -0.372), v(-0.055, 0.70, -0.372)]],
+  body.add(meshFromQuads(
+    [[v(-0.11, 0.97, -0.285), v(0.11, 0.97, -0.285), v(0.05, 0.72, -0.315), v(-0.05, 0.72, -0.315)]],
     PALETTE.collar,
     { doubleSided: true },
   ));
   for (const side of [-1, 1]) {
-    group.add(meshFromQuads(
+    body.add(meshFromQuads(
       [[
-        v(side * 0.165, 1.05, -0.302),
-        v(side * 0.118, 1.05, -0.302),
-        v(side * 0.088, 0.70, -0.369),
-        v(side * 0.135, 0.70, -0.369),
+        v(side * 0.155, 0.97, -0.282),
+        v(side * 0.11, 0.97, -0.282),
+        v(side * 0.082, 0.72, -0.312),
+        v(side * 0.125, 0.72, -0.312),
       ]],
       PALETTE.trim,
       { doubleSided: true },
     ));
   }
-  // Shoulder yoke, then arms, gold cuffs, navy gloves. The starboard hand
-  // holds the chart.
-  group.add(taper(0.345, 0.30, 0.14, 1.015, PALETTE.coat, 12));
-  // A standing cream collar: it is what reads from astern, where the shirt
-  // front and the buckle cannot.
-  group.add(taper(0.255, 0.285, 0.11, 1.07, PALETTE.collar, 10));
-  for (const side of [-1, 1]) {
-    const arm = taper(0.088, 0.078, 0.44, 0.85, PALETTE.coat, 8);
-    arm.position.x = side * 0.325;
-    arm.rotation.z = side * 0.22;
-    // Inked apart from the coat: in profile the near sleeve is the only thing
-    // that tells a side view from a back view.
-    arm.userData.outline = "own";
-    group.add(arm);
-    group.add(taper(0.095, 0.095, 0.05, 0.648, PALETTE.trim, 8).translateX(side * 0.375));
-    const glove = new THREE.Mesh(
-      new THREE.SphereGeometry(0.092, 9, 7),
-      new THREE.MeshLambertMaterial({ color: PALETTE.navy }),
-    );
-    glove.position.set(side * 0.395, 0.588, 0);
-    group.add(glove);
-  }
-  // Rolled chart, gold-banded, angled out of the fist so its end breaks the
-  // silhouette on the bearing it is carried.
-  const chart = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.085, 0.085, 0.36, 10),
-    new THREE.MeshLambertMaterial({ color: PALETTE.scroll }),
-  );
-  chart.position.set(-0.47, 0.86, -0.04);
-  chart.rotation.set(0.1, 0, -0.4);
-  group.add(chart);
-  const chartBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.091, 0.091, 0.06, 10),
-    new THREE.MeshLambertMaterial({ color: PALETTE.trim }),
-  );
-  chartBand.position.set(-0.47, 0.86, -0.04);
-  chartBand.rotation.set(0.1, 0, -0.4);
-  group.add(chartBand);
-  // Faceless head under the hat, as drawn.
-  group.add(taper(0.10, 0.11, 0.10, 1.10, PALETTE.face, 8));
+  // Shoulder yoke, then a standing cream collar: the collar is what reads
+  // from astern, where the shirt front and the buckle cannot.
+  body.add(taper(0.32, 0.28, 0.12, 0.96, PALETTE.coat, 12));
+  body.add(taper(0.235, 0.265, 0.1, 1.02, PALETTE.collar, 10));
+  // Faceless head under the hat.
+  body.add(taper(0.09, 0.1, 0.09, 1.07, PALETTE.face, 8));
   const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.27, 14, 11),
+    new THREE.SphereGeometry(0.235, 14, 11),
     new THREE.MeshLambertMaterial({ color: PALETTE.face }),
   );
-  head.position.y = 1.30;
-  head.scale.set(1, 0.95, 0.92);
-  group.add(head);
-  // Hat: crown, gold band, and the three-folded brim.
-  // A low crown: on a tricorn the folded brim hides most of it.
-  group.add(taper(0.2, 0.29, 0.24, 1.78, PALETTE.navy, 12));
-  group.add(taper(0.295, 0.302, 0.05, 1.695, PALETTE.trim, 12));
-  group.add(tricorn(1.66, 0.34, 0.30, 0.62));
+  head.position.y = 1.24;
+  head.scale.set(1, 0.96, 0.92);
+  body.add(head);
+  // Hat: a low crown, the gold band, and the three-folded brim, smaller than
+  // before so the coat and the limbs carry the figure.
+  body.add(taper(0.18, 0.26, 0.22, 1.62, PALETTE.navy, 12));
+  body.add(taper(0.265, 0.272, 0.045, 1.535, PALETTE.trim, 12));
+  body.add(tricorn(1.5, 0.27, 0.27, 0.46));
+  for (const side of [-1, 1]) {
+    const arm = part(side < 0 ? "armL" : "armR");
+    // Sleeve, gold cuff and glove, hanging a little out from the shoulder.
+    const sleeve = taper(0.085, 0.072, 0.38, 0.77, PALETTE.coat, 8);
+    sleeve.position.x = side * 0.355;
+    sleeve.rotation.z = side * 0.1;
+    sleeve.userData.outline = "own";
+    arm.add(sleeve);
+    arm.add(taper(0.086, 0.086, 0.05, 0.57, PALETTE.trim, 8).translateX(side * 0.375));
+    const glove = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 9, 7),
+      new THREE.MeshLambertMaterial({ color: PALETTE.navy }),
+    );
+    glove.position.set(side * 0.385, 0.51, 0);
+    arm.add(glove);
+    if (side < 0) {
+      // Rolled chart, gold-banded, angled out of the fist so its end breaks
+      // the silhouette on the bearing it is carried.
+      for (const [radius, height, color] of [[0.075, 0.32, PALETTE.scroll], [0.081, 0.055, PALETTE.trim]]) {
+        const roll = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius, height, 10),
+          new THREE.MeshLambertMaterial({ color }),
+        );
+        roll.position.set(-0.43, 0.56, -0.08);
+        roll.rotation.set(0.9, 0, -0.25);
+        arm.add(roll);
+      }
+    }
+  }
   return group;
 }
 

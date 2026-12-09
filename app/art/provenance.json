@@ -100,17 +100,19 @@
       "CaptainS": "0:29"
     },
     "sources": [
-      "captain-n.svg",
-      "captain-ne.svg",
-      "captain-e.svg",
-      "captain-se.svg",
-      "captain-s.svg"
+      "captain-rig-N.svg",
+      "captain-rig-NE.svg",
+      "captain-rig-E.svg",
+      "captain-rig-SE.svg",
+      "captain-rig-S.svg"
     ],
+    "rig": "Rebuilt 2026-12-09 from `toon.mjs --subject=captain --rig`: buildCaptain is five parts (body, two legs, two arms, joints in CAPTAIN_JOINTS), each traced on its own and converted once with `rive svg`. Each limb is a RootBone (HipL, HipR, ShoulderL, ShoulderR) on its joint, pointing down the limb, with the part counter-rotated inside it; a Torso node carries everything and a Body node the coat, head and hat. Ids: N 15:*, NE 16:*, E 17:*, SE 18:*, S 19:* (1 Torso, 2 Body, 3 ShoulderR, 4 HipR, 5 HipL, 6 ShoulderL, 10 Walk, 11 Idle). The bones, ids and both timelines were written by hand.",
+    "timelines": "Walk (60 frames, loop, exported): one stride; frame 0 the left leg's full stride forward, 30 the right's, 15 and 45 the rest pose. Each limb turns and stretches by the numbers `--rig` prints for its facing (the projection of a 3D swing of 0.42 rad for legs and 0.34 for arms); the body dips 3.42 at full stride. Idle (120 frames, loop, exported): a breath, the Body node down 1.2 and the arms swaying 0.035 rad. Both key the same properties so either sets the whole pose. No default state machine: the map script drives them (app/chart/art.luau poseWalker).",
     "anchor": "The feet stand on artboard point (120, 250); the older single Captain artboard stands on (120, 268).",
     "mirrored": "W, SW and NW are not authored: the script draws E, SE and NE mirrored about the feet anchor.",
     "palette": "Fills sampled from captain.svg (teal coat, gold trim, cream collar and shirt front, navy hat, gloves and boots, #0A1B3A ink). The head is one flat navy fill: the captain stays faceless.",
     "credits": "None. No `rive illustrate` call was made for the captain.",
-    "regenerate": "`node tools/reference3d/toon.mjs --subject=captain` rewrites the SVGs in docs/assets/reference3d/toon. Re-running `rive svg` over app/art/captain-*.rml replaces the artboard and drops Editor edits; hand-edit the .rml after import, and keep the artboard ids, x/y stage position, styleId and ComponentAsset."
+    "regenerate": "`node tools/reference3d/toon.mjs --subject=captain --rig` rewrites captain-rig-*.svg and the captain-walk-*.png 3D walk references in docs/assets/reference3d/toon, and prints each facing's joints, bone lengths and Walk keys. Re-running `rive svg` over app/art/captain-*.rml replaces the artboard and drops the bones, timelines and Editor edits; prefer editing the .rml. If the art must be re-imported, keep the artboard ids, x/y stage position, styleId and ComponentAsset, turn the Hip/Shoulder nodes back into RootBones with the same ids, and keep the timelines."
   },
   "islandMaps": {
     "created": "2026-12-07",

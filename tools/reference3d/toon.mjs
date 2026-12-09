@@ -3,7 +3,7 @@
  * framed exactly as the `Wayfarer*` / `Captain*` artboards the script draws.
  *
  *   node tools/reference3d/toon.mjs [--subject=ship|captain] [--out=dir]
- *                                   [--elevation=deg] [--ink=px]
+ *                                   [--elevation=deg] [--ink=px] [--rig]
  *
  * Writes, per facing N, NE, E, SE, S (`<p>` is `ship` or `captain`):
  *   <p>-toon-<dir>.png        artboard size (240 x 280), transparent
@@ -12,6 +12,13 @@
  *                             the input to `rive svg` (see app/art/provenance.json)
  * and `<p>-toon-strip.png`, all eight bearings at their in-game size (W, SW
  * and NW are E, SE and NE mirrored, which is how the script draws them).
+ *
+ * `--rig` (the captain) traces each part of the model on its own instead:
+ * `captain-rig-<dir>.svg` is one group per part, each limb's group placed on
+ * its joint (CAPTAIN_JOINTS) and pointing down the limb, to become that
+ * limb's bone in Rive, drawn back to front for that facing. It also writes `captain-walk-<dir>.png`, the 3D walk
+ * the rig imitates, and prints the turn and stretch of each joint at the two
+ * ends of the stride, the numbers the `Walk` timelines key (app/HANDOFF.md).
  *
  * The reference sheets (`render.mjs`) answer "what does it look like"; these
  * answer "what does the sprite look like": flat palette fills sampled from the
@@ -27,7 +34,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import { encodePng } from "./raster.mjs";
-import { COMPASS, PALETTE, buildCaptain, buildShip, poseForHeading } from "./models.mjs";
+import { CAPTAIN_JOINTS, COMPASS, PALETTE, buildCaptain, buildShip, poseForHeading } from "./models.mjs";
 
 THREE.ColorManagement.enabled = false;
 
@@ -119,18 +126,60 @@ const INK = hex(SUBJECT.ink);
 const SEA = hex(SUBJECT.background);
 const LIGHT = new THREE.Vector3(-0.55, 1, 0.5).normalize();
 
+/**
+ * The walk the rig imitates: how far each leg and arm swings either side of
+ * hanging straight (radians), and how much the figure rises mid-stride
+ * (model units).
+ */
+const WALK = { leg: 0.42, arm: 0.34, bob: 0.025 };
+
 const forward = new THREE.Vector3(0, Math.sin(ELEVATION), Math.cos(ELEVATION)); // toward the camera
 const up = new THREE.Vector3(0, Math.cos(ELEVATION), -Math.sin(ELEVATION));
 
-/** World triangles with their toon fill, outline group and camera-facing normal. */
-function triangles(heading) {
-  const model = poseForHeading(SUBJECT.build(), heading);
+/**
+ * A stride of the walk: each limb turned about its joint on the model's x axis
+ * (positive swings the foot or hand forward), and the whole figure raised.
+ */
+function strideAt(phase) {
+  const swing = Math.sin(phase * Math.PI * 2);
+  return {
+    legL: WALK.leg * swing,
+    legR: -WALK.leg * swing,
+    armL: -WALK.arm * swing,
+    armR: WALK.arm * swing,
+    // Highest when the legs pass under the body, lowest at full stride.
+    lift: WALK.bob * (1 - Math.abs(swing)),
+  };
+}
+
+/** Turns each tagged part of a built model about its joint, as `strideAt` asks. */
+function applyStride(model, stride) {
+  model.traverse((object) => {
+    const name = object.userData.part;
+    if (!name) return;
+    const joint = CAPTAIN_JOINTS[name];
+    const angle = joint ? stride[name] ?? 0 : 0;
+    // Rotate about the joint: position = J - R(J).
+    const turned = joint ? joint.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), angle) : new THREE.Vector3();
+    object.rotation.x = angle;
+    object.position.set(joint ? joint.x - turned.x : 0, (joint ? joint.y - turned.y : 0) + (stride.lift ?? 0), joint ? joint.z - turned.z : 0);
+  });
+}
+
+/** World triangles with their toon fill, outline group, part and camera-facing normal. */
+function triangles(heading, stride = null) {
+  const model = SUBJECT.build();
+  if (stride) applyStride(model, stride);
+  poseForHeading(model, heading);
   model.updateMatrixWorld(true);
   const out = [];
   let meshIndex = 0;
   model.traverse((object) => {
     if (!object.isMesh) return;
     meshIndex += 1;
+    let owner = object;
+    while (owner && !owner.userData.part) owner = owner.parent;
+    const part = owner?.userData.part ?? "body";
     const style = TOON.get(object.material.color.getHex());
     if (!style) throw new Error(`no toon fill for #${object.material.color.getHexString()}`);
     // Hull and strake share one outline; every box and spar gets its own, and
@@ -172,7 +221,7 @@ function triangles(heading) {
       const normal = raw.clone();
       if (normal.dot(forward) < 0) normal.negate();
       const lit = normal.dot(LIGHT) > 0.32;
-      const tri = { points, fill: hex(lit ? style.lit : style.shade), group };
+      const tri = { points, fill: hex(lit ? style.lit : style.shade), group, part };
       if (own) {
         tri.normals = own;
         tri.tones = [hex(style.lit), hex(style.shade)];
@@ -213,12 +262,13 @@ function fitScale() {
   return k;
 }
 
-function render(heading, k) {
+function render(heading, k, only = null, stride = null) {
   const depth = new Float32Array(W * H).fill(Infinity);
   const group = new Int32Array(W * H).fill(-1);
   const color = new Uint8Array(W * H * 3);
   const groups = new Map();
-  for (const tri of triangles(heading)) {
+  for (const tri of triangles(heading, stride)) {
+    if (only && tri.part !== only) continue;
     if (!groups.has(tri.group)) groups.set(tri.group, groups.size);
     const id = groups.get(tri.group);
     const [a, b, c] = tri.points.map((p) => {
@@ -407,7 +457,8 @@ function pathData(mask) {
 
 const toHex = (rgb) => `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 
-function trace({ ink, group, color }) {
+/** The traced paths of one render: a navy silhouette, then one path per fill. */
+function tracePaths({ ink, group, color }) {
   const solid = (i) => ink[i] === 1 || group[i] !== -1;
   const silhouette = new Uint8Array(W * H);
   const fills = new Map();
@@ -434,6 +485,11 @@ function trace({ ink, group, color }) {
     const d = pathData(mask);
     if (d) paths.push(`<path d="${d}" fill="${fill}"/>`);
   }
+  return paths;
+}
+
+function trace(result) {
+  const paths = tracePaths(result);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${ART_W}" height="${ART_H}" viewBox="0 0 ${ART_W} ${ART_H}">`,
     ...paths.map((p) => `  ${p}`),
@@ -509,6 +565,10 @@ function sprite(pixels, width, height, targetWidth, mirror) {
 
 mkdirSync(output, { recursive: true });
 const k = fitScale();
+if (args.rig) {
+  rig(k);
+  process.exit(0);
+}
 process.stdout.write(`scale ${k.toFixed(2)} px/unit, elevation ${(ELEVATION * 180) / Math.PI} deg\n`);
 const frames = new Map();
 for (const heading of AUTHORED) {
@@ -541,3 +601,111 @@ cells.forEach((cell, n) => {
 });
 writeFileSync(resolve(output, `${PREFIX}-toon-strip.png`), encodePng(stripW, stripH, strip));
 process.stdout.write(`wrote ${output}\n`);
+
+// ---------------------------------------------------------------------------
+// The captain's rig (`--rig`).
+
+/** Where each limb's swing ends, in model space: the foot or the hand. */
+function limbEnd(name) {
+  const joint = CAPTAIN_JOINTS[name];
+  return name.startsWith("leg") ? new THREE.Vector3(joint.x, 0.06, 0) : new THREE.Vector3(joint.x * 1.17, 0.51, 0);
+}
+
+/** A model-space point at a heading, turned as the model is, then projected. */
+function projectAt(point, heading, k) {
+  return project(point.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (-heading * Math.PI) / 4), k);
+}
+
+/** A limb's 2D turn (radians, clockwise on screen) and stretch along it at a swing. */
+function jointPose(name, heading, k, swing) {
+  const joint = CAPTAIN_JOINTS[name];
+  const end = limbEnd(name);
+  const turned = end.clone().sub(joint).applyAxisAngle(new THREE.Vector3(1, 0, 0), swing).add(joint);
+  const a = projectAt(joint, heading, k);
+  const rest = projectAt(end, heading, k);
+  const posed = projectAt(turned, heading, k);
+  const r0 = { x: rest.x - a.x, y: rest.y - a.y };
+  const r1 = { x: posed.x - a.x, y: posed.y - a.y };
+  const angle = Math.atan2(r1.y, r1.x) - Math.atan2(r0.y, r0.x);
+  return { turn: Math.atan2(Math.sin(angle), Math.cos(angle)), stretch: Math.hypot(r1.x, r1.y) / Math.hypot(r0.x, r0.y) };
+}
+
+function rig(k) {
+  const parts = ["legL", "legR", "armL", "armR"];
+  for (const heading of AUTHORED) {
+    const name = COMPASS[heading];
+    const depthOf = (point) => projectAt(point, heading, k).depth;
+    const torso = depthOf(new THREE.Vector3(0, 0.7, 0));
+    // Back to front: an arm on the far side of the coat goes behind
+    // everything, then the legs (far first) under the coat hem, the coat, and
+    // the arms at its sides.
+    const far = (p) => depthOf(CAPTAIN_JOINTS[p]) - torso > 0.12;
+    const legs = ["legL", "legR"].sort((a, b) => depthOf(CAPTAIN_JOINTS[b]) - depthOf(CAPTAIN_JOINTS[a]));
+    const arms = ["armL", "armR"].sort((a, b) => depthOf(CAPTAIN_JOINTS[b]) - depthOf(CAPTAIN_JOINTS[a]));
+    const order = [...arms.filter(far), ...legs, "body", ...arms.filter((p) => !far(p))];
+    const groupName = { legL: "LegL", legR: "LegR", armL: "ArmL", armR: "ArmR", body: "Body" };
+    const boneName = { legL: "HipL", legR: "HipR", armL: "ShoulderL", armR: "ShoulderR" };
+    const svg = [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${ART_W}" height="${ART_H}" viewBox="0 0 ${ART_W} ${ART_H}">`,
+      `  <g id="Torso">`,
+    ];
+    for (const piece of order) {
+      const paths = tracePaths(render(heading, k, piece));
+      const label = groupName[piece];
+      if (piece === "body") {
+        svg.push(`    <g id="${label}">`, ...paths.map((p) => `      ${p}`), "    </g>");
+        continue;
+      }
+      const at = projectAt(CAPTAIN_JOINTS[piece], heading, k);
+      const x = +at.x.toFixed(2);
+      const y = +at.y.toFixed(2);
+      // The outer group becomes the limb's bone, pointing down the limb from
+      // the joint; the part inside turns back so its art stays upright.
+      svg.push(
+        `    <g id="${boneName[piece]}" transform="translate(${x} ${y}) rotate(90)">`,
+        `      <g id="${label}" transform="rotate(-90)">`,
+        `        <g id="${label}Art" transform="translate(${-x} ${-y})">`,
+        ...paths.map((p) => `          ${p}`),
+        "        </g>",
+        "      </g>",
+        "    </g>",
+      );
+    }
+    svg.push("  </g>", "</svg>", "");
+    writeFileSync(resolve(output, `${PREFIX}-rig-${name}.svg`), svg.join("\n"));
+    // The 3D walk at eight phases, for judging the rig against.
+    const cells = [];
+    for (let n = 0; n < 8; n += 1) {
+      const frame = shrink(render(heading, k, null, strideAt(n / 8)).big, W, H, SS);
+      cells.push(frame);
+    }
+    const sheet = Buffer.alloc(ART_W * 8 * ART_H * 4);
+    for (let i = 0; i < ART_W * 8 * ART_H; i += 1) sheet.set([...SEA, 255], i * 4);
+    cells.forEach((cell, n) => {
+      for (let y = 0; y < ART_H; y += 1) {
+        for (let x = 0; x < ART_W; x += 1) {
+          const from = (y * ART_W + x) * 4;
+          const alpha = cell.pixels[from + 3] / 255;
+          const to = (y * ART_W * 8 + n * ART_W + x) * 4;
+          for (let c = 0; c < 3; c += 1) sheet[to + c] = Math.round(cell.pixels[from + c] * alpha + sheet[to + c] * (1 - alpha));
+        }
+      }
+    });
+    writeFileSync(resolve(output, `${PREFIX}-walk-${name}.png`), encodePng(ART_W * 8, ART_H, sheet));
+    process.stdout.write(`${name}  order ${order.map((p) => groupName[p]).join(" < ")}  bob ${(WALK.bob * k).toFixed(2)}\n`);
+    for (const p of parts) {
+      // Frame 0 of the walk is the left leg's full stride forward; frame 30
+      // is the other end of the stride.
+      const swing = strideAt(0.25)[p];
+      const ahead = jointPose(p, heading, k, swing);
+      const behind = jointPose(p, heading, k, -swing);
+      const at = projectAt(CAPTAIN_JOINTS[p], heading, k);
+      const end = projectAt(limbEnd(p), heading, k);
+      const fix = (n) => n.toFixed(3);
+      process.stdout.write(
+        `  ${groupName[p].padEnd(4)} at ${at.x.toFixed(2)} ${at.y.toFixed(2)}  length ${Math.hypot(end.x - at.x, end.y - at.y).toFixed(1)}` +
+          `  turn ${fix(ahead.turn)} / ${fix(behind.turn)}  stretch ${fix(ahead.stretch)} / ${fix(behind.stretch)}\n`,
+      );
+    }
+  }
+}
