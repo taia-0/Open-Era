@@ -1,4 +1,4 @@
-// debt-demand.md rev 2 §6.3: the npc-threads hook rule for debt demands. Harness only, never imported by src/.
+// debt-demand.md rev 3 §6.3: the npc-threads hook rule for debt demands. Harness only, never imported by src/.
 // Runs after runTick and after the npc-threads hook (human-contracts/thread-hook.ts `openNpcThreads`).
 // Rev 2, Lead ruling 6: demand threads skip the pair rule and the rate caps, like accepted-contract notices (human-contracts.md §4 rule 8): the demand opener
 // AND every notice on the human's own debt. Feed-visibility and sender-known still apply. One thread per debt: a thread is found by the debt id on its
@@ -17,8 +17,9 @@ type DebtThread = ConversationThread & { debtId?: string };
 const originOf = (m: ConversationMessage) => (m as Marked).origin;
 
 /** No number in any text: the amount lives on the debt card, which already shows it to the debtor. */
-export const TEXT_DEMAND = (faction: string) => `${faction} has had nothing from you on your debt for a long while. Pay what you can, pay it all, or refuse.`;
+export const TEXT_DEMAND = (faction: string) => `${faction} has had nothing from you on your debt for a long while. Pay the debt, or all you can toward it, or refuse. Paying less than that counts as a refusal.`;
 export const TEXT_REFUSED = (faction: string) => `Then ${faction} will offer you no contracts until the debt is paid.`;
+export const TEXT_SHORT = (faction: string) => `You paid, but less than you could. ${faction} counts that as a refusal and will offer you no contracts until the debt is paid.`;
 export const TEXT_LAPSED = (faction: string) => `You did not answer. ${faction} will offer you no contracts until the debt is paid.`;
 export const TEXT_PAID_ON_DEMAND = "Paid in full. We are square.";
 export const TEXT_BLOCK_LIFTED = (faction: string) => `Your debt is paid. ${faction} will deal with you again.`;
@@ -34,10 +35,10 @@ function candidates(world: WorldState, ev: SimEvent): DebtCandidate[] {
   }
   if (ev.type === "debt-demand-refused" && ev.actorId && hs.includes(ev.actorId)) {
     const d = ev.data.demand as DebtDemand;
-    return [{ ...base, template: d.refusal === "lapsed" ? "debt.lapsed" : "debt.refused", senderId: d.demanderId, receiverId: ev.actorId, notice: true, awaitsReply: false, text: (d.refusal === "lapsed" ? TEXT_LAPSED : TEXT_REFUSED)(faction(ev.data.creditorFactionId)), summary: summaryFor(ev.actorId) }];
+    return [{ ...base, template: d.refusal === "lapsed" ? "debt.lapsed" : d.refusal === "short" ? "debt.short" : "debt.refused", senderId: d.demanderId, receiverId: ev.actorId, notice: true, awaitsReply: false, text: (d.refusal === "lapsed" ? TEXT_LAPSED : d.refusal === "short" ? TEXT_SHORT : TEXT_REFUSED)(faction(ev.data.creditorFactionId)), summary: summaryFor(ev.actorId) }];
   }
   // A payment that closes a row that carried a demand: the verb on an open demand (debt.paid), the daily collection finishing an open one (debt.paid), or any
-  // full payment of a refused row, by the verb or the collection (debt.block-lifted, ruling 4). A part payment writes nothing.
+  // full payment of a refused row, by the verb or the collection (debt.block-lifted, ruling 4). A good-faith part payment writes nothing; a short payment is followed by a refusal and posts debt.short.
   if (ev.type === "debt-repaid" && ev.data.closed === true && ev.actorId && hs.includes(ev.actorId) && typeof ev.data.demandStatus === "string") {
     const sender = typeof ev.data.demanderId === "string" ? ev.data.demanderId : "";
     const lifted = ev.data.demandStatus === "refused";
@@ -78,8 +79,8 @@ export function openDebtThreads(world: WorldState, tickEvents: SimEvent[], drops
 }
 
 /**
- * A demand opener is answered once its demand is no longer open: paid (the row is gone), part-paid (the demand is cleared), refused, or lapsed. Any close answers it
- * (contract ruling 4, cards ruling 5). A row can be demanded again after a part payment, so only the LATEST opener of a debt can still be open.
+ * A demand opener is answered once its demand is no longer open: paid (the row is gone), answered in good faith with a part payment (the demand is cleared), refused (including a short payment), or lapsed. The daily collection does not answer it. Any close answers it
+ * (contract ruling 4, cards ruling 5). A row can be demanded again after a good-faith part payment (no cap), so only the LATEST opener of a debt can still be open.
  */
 export function demandClosed(world: WorldState, m: ConversationMessage): boolean {
   const o = originOf(m); if (o?.trigger !== "debt-demanded" || !o.debtId) return false;

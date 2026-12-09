@@ -1,14 +1,15 @@
-// debt-demand.md rev 2 harness. Runs on a tree with docs/design/human-contracts/fix.patch AND docs/design/debt-demand/fix.patch applied
+// debt-demand.md rev 3 harness. Runs on a tree with docs/design/human-contracts/fix.patch AND docs/design/debt-demand/fix.patch applied
 // (src/ on main has neither). Offline, no AI calls, $0.
 // Arms per seed: base (flag-off), then per script: hc (humanContracts on, debtDemand off) and dd (humanContracts + debtDemand on).
 // Scripts (the commander's debt behaviour; the commander never answers contract offers in any arm):
 //   idle     - never answers a demand (it lapses) and never works.
 //   refuse   - answers every demand "refuse"; never works.
-//   payer    - works every tick it is docked and free; answers a demand with pay min(debt, purse) when the purse allows (rev 2).
+//   payer    - works every tick it is docked and free; answers a demand with pay min(debt, purse) when the purse is at least min(1, debt) (good faith, rev 3 ruling 5).
 //   repent   - refuses every demand, then works every tick while any of its debts is refused, and pays a refused debt in full through the verb as soon as the purse covers it (rulings 3, 4).
-//   latepay  - (rev 2 extra) idle until a demand is open, then works; answers pay min(debt, purse) once the purse is at least 1 and stops working after it. Exercises part payments and repeat demands.
-// Usage: SEEDS=… SCRIPTS=idle,refuse,payer,repent,latepay node --experimental-strip-types docs/design/debt-demand/measure.ts <label> '<TickOptions JSON>'
-import { runTick, DEBT_SILENCE_TICKS, debtDemandProbe, factionRepresentative, minDebtPayment } from "../../../src/sim/engine.ts";
+//   latepay  - (rev 2 extra, kept by ruling 6) idle until a demand is open, then works; answers pay min(debt, purse) once the purse is at least 1 and stops working after it. Exercises part payments and repeat demands.
+//   centpay  - (rev 3 extra) as latepay, but answers every demand with pay 0.01: the "pay a cent, reset the clock" exploit that ruling 5 closes. Exercises the short-payment path (applied, counted as a refusal) and its replay.
+// Usage: SEEDS=… SCRIPTS=idle,refuse,payer,repent,latepay,centpay node --experimental-strip-types docs/design/debt-demand/measure.ts <label> '<TickOptions JSON>'
+import { runTick, DEBT_SILENCE_TICKS, debtDemandProbe, factionRepresentative } from "../../../src/sim/engine.ts";
 import { createPrototypeWorld } from "../../../src/sim/scenario.ts";
 import { stateHash } from "../../../src/sim/state.ts";
 import { submitCommand } from "../../../src/sim/commands.ts";
@@ -23,7 +24,7 @@ const label = process.argv[2] ?? "default";
 const baseOpts = JSON.parse(process.argv[3] ?? "{}");
 const ticks = Number(process.env.TICKS ?? 1200);
 const seeds = (process.env.SEEDS ?? "1847,2718,4096,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000").split(",").map(Number);
-const scripts = (process.env.SCRIPTS ?? "idle,refuse,payer,repent,latepay").split(",");
+const scripts = (process.env.SCRIPTS ?? "idle,refuse,payer,repent,latepay,centpay").split(",");
 const ECON = ["contract-offered", "contract-accepted", "contract-fulfilled", "contract-breached", "contract-cancelled", "settlement-claimed", "character-captured", "battle-resolved", "relationship-changed"];
 type Kind = "base" | "hc" | "dd";
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -58,13 +59,14 @@ function run(seed: number, kind: Kind, script: string) {
   let prevOwner = Object.fromEntries(Object.values(w.settlements).map((s) => [s.id, s.factionId]));
   const lastPay = new Map<string, number>();
   const debtorPays = new Map<string, number[]>();
+  const shortPays: Array<{ debtor: string; human: boolean; paid: number; remainingAfter: number; money: number }> = [];
   const partPays: Array<{ debtor: string; human: boolean; paid: number; remainingAfter: number; money: number }> = [];
   const fullPays: Array<{ human: boolean; viaVerb: boolean; onDemand: string }> = [];
   debtDemandProbe.walkSkips = 0; debtDemandProbe.humanSkips = 0; debtDemandProbe.funnel = {}; debtDemandProbe.mode = "blocked";
   const npcDrops: Drop[] = [], npcOpened: Opened[] = [], debtDrops: DebtDrop[] = [], debtOpened: DebtCandidate[] = [];
   let maxOpenDemandThreads = 0;
   const lapse = { threads: 0, leftRequest: 0, unread: 0, bad: 0 };
-  const lapsedDebts: string[] = [];
+  const lapsedDebts: string[] = []; const pendingShort = new Set<string>();
 
   let started = false; // latepay: set once the first demand is open
   for (let i = 0; i < ticks; i++) {
@@ -82,16 +84,17 @@ function run(seed: number, kind: Kind, script: string) {
           if (answerQueued(d.id)) continue;
           const open = d.demand?.status === "open" && w.tick < d.demand.answerByTick;
           const isRefused = d.demand?.status === "refused";
-          const canPay = (ch.money >= minDebtPayment(d));
+          const canPay = (ch.money >= Math.min(1, d.remainingValue));
           if (script === "refuse" && open) ask(d.id, "refuse");
           else if (script === "payer" && open && canPay) ask(d.id, "pay", r2(Math.min(d.remainingValue, ch.money)));
           else if (script === "repent") {
             if (open) ask(d.id, "refuse");
             else if (isRefused && ch.money >= d.remainingValue) ask(d.id, "pay", d.remainingValue);
           } else if (script === "latepay" && open && canPay) { ask(d.id, "pay", r2(Math.min(d.remainingValue, ch.money))); }
+          else if (script === "centpay" && open && canPay) { ask(d.id, "pay", 0.01); }
         }
         if (script === "latepay" && rows.some((d) => d.demand?.status === "open" && w.tick < d.demand.answerByTick) && !started) started = true;
-        if (script === "latepay") { started = rows.some((d) => d.demand?.status === "open" && w.tick < d.demand.answerByTick); work = started; }
+        if (script === "latepay" || script === "centpay") { started = rows.some((d) => d.demand?.status === "open" && w.tick < d.demand.answerByTick); work = started; }
         if (script === "repent") work = rows.some((d) => d.demand?.status === "refused");
       }
       if (script === "payer") work = true;
@@ -123,14 +126,14 @@ function run(seed: number, kind: Kind, script: string) {
         const hist = demands.get(id) ?? []; demands.set(id, hist);
         const prev = hist[hist.length - 1];
         if (prev && prev.outcome === undefined) bad("demand-while-open");
-        if (prev && (prev.outcome === "refused" || prev.outcome === "lapsed")) bad("demand-after-refusal");
+        if (prev && (prev.outcome === "refused" || prev.outcome === "lapsed" || prev.outcome === "short")) bad("demand-after-refusal");
         const debtor = w.characters[String(e.data.debtorId)]; const row = debtor.debts.find((d) => d.id === id)!;
         hist.push({ tick: e.tick, debtor: debtor.id, human: debtor.id === cmd, faction: String(e.data.creditorFactionId), demander: e.actorId!, remainingAtDemand: row.remainingValue, moneyAtDemand: r2(debtor.money) });
         const since = e.tick - (lastPay.get(id) ?? row.incurredTick);
         if (since < DEBT_SILENCE_TICKS) bad("demand-before-threshold");
       }
       if (e.type === "debt-demand-refused") {
-        const id = String(e.data.debtId); const dm = e.data.demand as DebtDemand;
+        const id = String(e.data.debtId); const dm = e.data.demand as DebtDemand; pendingShort.delete(id);
         const hist = demands.get(id); const D = hist?.[hist.length - 1];
         if (!D || D.outcome !== undefined) bad("refusal-without-open-demand"); else { D.outcome = dm.refusal; D.outcomeTick = e.tick; }
         const k = `${D?.human ? "human" : "npc"}-${dm.refusal}`; answers[k] = (answers[k] ?? 0) + 1;
@@ -150,19 +153,32 @@ function run(seed: number, kind: Kind, script: string) {
         const hist = demands.get(id); const D = hist?.[hist.length - 1]; const human = e.actorId === cmd;
         const closed = e.data.closed === true; const via = e.data.commandId ? "verb" : "collection";
         const open = D && D.outcome === undefined;
-        if (open) {
-          D.outcome = closed ? "paid" : "part"; D.outcomeTick = e.tick;
-          const k = `${human ? "human" : "npc"}-${D.outcome}${e.data.demandAnswer === undefined && !e.data.commandId ? "-by-collection" : ""}`; answers[k] = (answers[k] ?? 0) + 1;
+        const answer = e.data.demandAnswer as string | undefined; const who = human ? "human" : "npc";
+        const pursePrev = r2(Number(e.data.characterMoney) + Number(e.data.paid));
+        if (open && answer === "part") {
+          D.outcome = "part"; D.outcomeTick = e.tick; answers[`${who}-part`] = (answers[`${who}-part`] ?? 0) + 1;
+        } else if (open && closed) {
+          // A full payment: the answer "paid" by the verb or an NPC, or a full payoff by the daily collection (no answer, ruling 2: any route that clears the debt closes it).
+          D.outcome = "paid"; D.outcomeTick = e.tick; const k = `${who}-paid${answer === undefined ? "-by-collection" : ""}`; answers[k] = (answers[k] ?? 0) + 1;
         }
-        if (!closed && e.data.demandAnswer === "part") {
+        if (answer === "part") {
           partPays.push({ debtor: String(e.actorId), human, paid: Number(e.data.paid), remainingAfter: Number(e.data.remainingValue), money: Number(e.data.characterMoney) });
-          if (!human && Number(e.data.characterMoney) !== 0) bad("npc-part-pay-left-purse");
+          // Good faith: at least min(debt, purse) at answer time, so a part payment (debt left over) takes the whole purse.
+          if (Math.abs(Number(e.data.characterMoney)) > 0.005) bad(`${who}-part-pay-left-purse`);
         }
-        if (e.data.demandAnswer === "paid" && !human && false) bad("unreachable");
+        if (answer === "short") {
+          shortPays.push({ debtor: String(e.actorId), human, paid: Number(e.data.paid), remainingAfter: Number(e.data.remainingValue), money: Number(e.data.characterMoney) });
+          if (!(Number(e.data.remainingValue) > 0) || !(Number(e.data.characterMoney) > 0.005)) bad("short-pay-was-good-faith");
+          if (!human) bad("npc-short-pay");
+          pendingShort.add(id);
+        }
+        // Ruling 2: a payment that is not an answer (the daily collection, or a payment on a refused row) never closes an open demand unless it closes the row.
+        if (answer === undefined && !closed && open) { const row = w.characters[String(e.actorId)]?.debts.find((d) => d.id === id); if (row && row.demand?.status !== "open") bad("collection-answered-a-demand"); }
         const R = refused.get(id); if (R) { R.paysAfter++; if (closed) { R.lifted = e.tick; R.liftedBy = via; } }
         if (closed && hist?.length) fullPays.push({ human, viaVerb: via === "verb", onDemand: R ? "refused" : open ? "open" : "none" });
       }
     }
+    if (pendingShort.size) { bad("short-payment-without-refusal"); pendingShort.clear(); }
     // Liveness: no demand stays open past its answer tick (+1 tick for an NPC, who answers on the tick after the demand).
     if (kind === "dd") for (const c of Object.values(w.characters)) for (const d of c.debts) if (d.demand?.status === "open" && w.tick > d.demand.answerByTick + 1 && !c.dead && !c.captivity) bad("stuck-demand");
     // A closed row must no longer block: no refused row survives with remaining 0, and the blocked set never holds a row that is gone.
@@ -230,6 +246,7 @@ function run(seed: number, kind: Kind, script: string) {
       moneyAtDemandNpc: allDemands.filter((d) => !d.human).map((d) => d.moneyAtDemand),
       outcomes: allDemands.reduce((m: Record<string, number>, d) => { const k = `${d.human ? "human" : "npc"}-${d.outcome ?? "unresolved"}`; m[k] = (m[k] ?? 0) + 1; return m; }, {}),
       answers, refusals: refused.size, grievanceWrites, grievanceAfter,
+      shortPays: { n: shortPays.length, human: shortPays.filter((p) => p.human).length, paid: shortPays.map((p) => p.paid), moneyAfter: shortPays.map((p) => p.money) },
       partPays: { n: partPays.length, human: partPays.filter((p) => p.human).length, npc: partPays.filter((p) => !p.human).length, paidNpc: partPays.filter((p) => !p.human).map((p) => p.paid), remainingAfterNpc: partPays.filter((p) => !p.human).map((p) => p.remainingAfter) },
       lifted: [...refused.values()].filter((r) => r.lifted !== null).length,
       liftedBy: [...refused.values()].filter((r) => r.lifted !== null).reduce((m: Record<string, number>, r) => { const k = `${r.human ? "human" : "npc"}-${r.liftedBy}`; m[k] = (m[k] ?? 0) + 1; return m; }, {}),
