@@ -110,10 +110,10 @@ index 8942db3..cf8608c 100644
        feedReasons: feedReasonsOn
          ? ({ callCap: feedReasonCallCap(exileRecovery), exileRecovery } as FeedReasonOptions)
 diff --git a/src/dashboard/server.ts b/src/dashboard/server.ts
-index e98fb61..28ea3fd 100644
+index 28e4ad1..8ce32a2 100644
 --- a/src/dashboard/server.ts
 +++ b/src/dashboard/server.ts
-@@ -140,7 +140,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
+@@ -142,7 +142,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
            total: store.eventCount(FEED_OMITTED_TYPES),
            limitMax: EVENT_FEED_PAGE_LIMIT,
            limitDefault: EVENT_FEED_PAGE_DEFAULT,
@@ -122,7 +122,7 @@ index e98fb61..28ea3fd 100644
          return;
        }
        if (request.method === "GET" && url.pathname === "/api/health") {
-@@ -205,7 +205,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
+@@ -213,7 +213,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
        }
        if (request.method === "POST" && url.pathname === "/api/commands") {
          const body = await requestBody(request) as CommandRequest;
@@ -132,7 +132,7 @@ index e98fb61..28ea3fd 100644
            const player = world.players[body.playerId];
            const character = player ? world.characters[player.characterId] : undefined;
 diff --git a/src/dashboard/view-model.ts b/src/dashboard/view-model.ts
-index 87296f1..d7bcd2d 100644
+index 87296f1..9cae4b1 100644
 --- a/src/dashboard/view-model.ts
 +++ b/src/dashboard/view-model.ts
 @@ -284,7 +284,11 @@ function baseEventSummary(world: WorldState, event: SimEvent, events?: SimEvent[
@@ -141,7 +141,7 @@ index 87296f1..d7bcd2d 100644
          ? `${whose} was cancelled: ${destinationName(world, event)} already holds the quantity. The escrow returned.`
 -        : `${actor} cancelled the provisions contract.`;
 +        : event.data.reason === "offer-expired"
-+          ? `${actor}'s offer lapsed unanswered. Nothing was lost. The escrow returned.`
++          ? `${actor}'s offer lapsed unanswered. Nothing was lost.`
 +          : event.data.reason === "buyer-cannot-fund"
 +            ? `${actor} withdrew the offer: the funds were no longer there. Nothing was lost.`
 +            : `${actor} cancelled the provisions contract.`;
@@ -690,3 +690,34 @@ index 750b8a3..74fd4a2 100644
    | {
        id: string;
        playerId: string;
+diff --git a/tests/human-contracts.test.ts b/tests/human-contracts.test.ts
+new file mode 100644
+index 0000000..9ed76ea
+--- /dev/null
++++ b/tests/human-contracts.test.ts
+@@ -0,0 +1,25 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { projectEventFeed } from "../src/dashboard/view-model.ts";
++import { runTick } from "../src/sim/engine.ts";
++import { createPrototypeWorld } from "../src/sim/scenario.ts";
++import type { SimEvent, SupplyContract } from "../src/sim/types.ts";
++
++// Lead ruling 5 (OER-10): an offer to a human holds no escrow, so the lapse line does not say the escrow returned.
++test("a lapsed human offer reads without 'The escrow returned' and holds no escrow", () => {
++  const world = createPrototypeWorld(2718);
++  const commanderId = Object.values(world.players)[0].characterId;
++  let lapse: SimEvent | undefined;
++  for (let tick = 0; tick < 400 && !lapse; tick++) {
++    const result = runTick(world, { humanContracts: true });
++    lapse = result.events.find((event) => event.type === "contract-cancelled" && event.data.reason === "offer-expired");
++  }
++  assert.ok(lapse, "seed 2718 makes an idle commander an offer that lapses");
++  const contract = lapse.data.contract as SupplyContract;
++  assert.equal(contract.carrierId, commanderId);
++  assert.equal(contract.escrow, 0);
++  const [row] = projectEventFeed(world, commanderId, [lapse]);
++  const summary = String((row as { summary?: unknown }).summary ?? "");
++  assert.match(summary, /offer lapsed unanswered\. Nothing was lost\.$/);
++  assert.doesNotMatch(summary, /escrow/i);
++});
