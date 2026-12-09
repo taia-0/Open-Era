@@ -36,20 +36,25 @@ function contested(wgSurplus: number, ftSurplus: number) {
   return world;
 }
 
-test("PORT_TRANSFER is off by default; off and explicit false match the 72-tick pins with no purchase", () => {
-  assert.equal(PORT_TRANSFER_DEFAULT, false);
-  for (const [seed, pin] of [[1847, "7f76e474"], [2718, "976c40bd"], [4096, "08943ea5"]] as const) {
-    const a = run(seed, 72); const b = run(seed, 72, { portTransfer: false });
-    assert.equal(stateHash(a.world).slice(0, 8), pin);
-    assert.equal(stateHash(b.world), stateHash(a.world));
-    assert.ok(!a.events.some((e) => e.type === "settlement-purchased"));
+test("PORT_TRANSFER is on by default; the opt-out buys nothing", () => {
+  assert.equal(PORT_TRANSFER_DEFAULT, true);
+  for (const seed of [1847, 2718, 4096]) {
+    const on = run(seed, 72);
+    const explicit = run(seed, 72, { portTransfer: true });
+    const off = run(seed, 72, { portTransfer: false });
+    assert.equal(stateHash(explicit.world), stateHash(on.world));
+    assert.ok(on.events.some((e) => e.type === "settlement-purchased"));
+    assert.ok(!off.events.some((e) => e.type === "settlement-purchased"));
   }
 });
 
-test("CLI flag: --port-transfer or PORT_TRANSFER=1 turns it on; otherwise off", () => {
-  assert.equal(resolvePortTransfer({}, {}), false);
+test("CLI flag: PORT_TRANSFER is on unless --no-port-transfer or PORT_TRANSFER=0; --port-transfer is a no-op", () => {
+  assert.equal(resolvePortTransfer({}, {}), true);
   assert.equal(resolvePortTransfer({ "port-transfer": true }, {}), true);
   assert.equal(resolvePortTransfer({}, { PORT_TRANSFER: "1" }), true);
+  assert.equal(resolvePortTransfer({ "no-port-transfer": true }, {}), false);
+  assert.equal(resolvePortTransfer({}, { PORT_TRANSFER: "0" }), false);
+  assert.equal(resolvePortTransfer({ "port-transfer": true }, { PORT_TRANSFER: "0" }), false);
 });
 
 test("Lead ruling 1: several qualify — the largest treasury surplus over reserve buys, regardless of id order", () => {

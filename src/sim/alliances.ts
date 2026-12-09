@@ -3,7 +3,7 @@ import type { SimEvent, WorldState } from "./types.ts";
  * ALLIANCES (docs/design/alliances.md rev 2), behind the `alliances` run option / `--alliances`, default off. Deterministic, no RNG draw.
  * Flag off: nothing here runs; world.alliances / world.allianceMemory never exist.
  */
-export const ALLIANCES_DEFAULT = false;
+export const ALLIANCES_DEFAULT = true;
 export const ALLIANCE_CLOCK = 24;
 /** Adjacent ports: inter-port distance ≤ 30 (the gap between 25.807 and 43.829 in the measured distances). */
 export const ALLIANCE_NEAR = 30;

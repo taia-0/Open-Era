@@ -26,7 +26,7 @@ test("FEED_REASONS_DEFAULT is on; resolveFeedReasons honours --no-feed-reasons a
 });
 
 test("opt-out (feedReasons: false) and default-on stub keep the default 72-tick pins (hash-neutral)", () => {
-  const pins: Record<number, string> = { 1847: "7f76e474", 2718: "976c40bd", 4096: "08943ea5" };
+  const pins: Record<number, string> = { 1847: "e8963d15", 2718: "a08fbf46", 4096: "21de6a8b" };
   for (const seed of [1847, 2718, 4096]) {
     const offWorld = createPrototypeWorld(seed);
     for (let i = 0; i < 72; i++) runTick(offWorld, { ai: { feedReasons: false } });
@@ -53,7 +53,7 @@ test("CLI help lists --no-feed-reasons; opt-out on run-feed-reasons keeps the de
     const out = cli("src/cli/run-feed-reasons.ts", ["--seed", "1847", "--ticks", "72", "--output", dir, "--no-feed-reasons"]);
     const summary = JSON.parse(out);
     assert.equal(summary.feedReasons, false);
-    assert.equal(String(summary.stateHash).slice(0, 8), "7f76e474");
+    assert.equal(String(summary.stateHash).slice(0, 8), "e8963d15");
     assert.equal(summary.writerCalls, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -65,7 +65,7 @@ test("run-feed-reasons default (stub, reasons on) matches the default 72-tick pi
   try {
     const summary = JSON.parse(cli("src/cli/run-feed-reasons.ts", ["--seed", "1847", "--ticks", "72", "--output", dir]));
     assert.equal(summary.feedReasons, true);
-    assert.equal(String(summary.stateHash).slice(0, 8), "7f76e474");
+    assert.equal(String(summary.stateHash).slice(0, 8), "e8963d15");
     assert.ok(summary.events > 0);
     assert.ok(summary.writerCalls > 0 || summary.model + summary.fallback + summary.cached > 0);
   } finally {

@@ -61,7 +61,7 @@ grep -q "SECESSION AFTERMATH ACCEPTANCE PASSED" "${evaluation_output}/secession-
 # on, 1,200 ticks, stateHash equal to the default pins (EXILE_RECOVERY on, hash-neutral with reasons);
 # then an offline replay with zero writer calls and byte-identical feed text. Opt-out is
 # --no-feed-reasons / FEED_REASONS=0.
-declare -A feed_reason_pins=([1847]=94de9c02 [2718]=7a3741c9 [4096]=af6eeaea)
+declare -A feed_reason_pins=([1847]=77d4697d [2718]=2c7809db [4096]=c61988f4)
 for evaluation_seed in 1847 2718 4096; do
   feed_dir="${evaluation_output}/feed-reasons-${evaluation_seed}"
   echo "Running feed reasons (stub) for seed ${evaluation_seed}"

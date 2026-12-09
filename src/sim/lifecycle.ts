@@ -7,7 +7,7 @@ import { governorId } from "./governor.ts";
  * Lead rulings: (1) promoted names are the scenario roster offset by seed; (2) a returning governor
  * competes for the seat like anyone else (isRetired clears; syncSeats / appointGovernor do the rest).
  */
-export const LIFECYCLE_DEFAULT = false;
+export const LIFECYCLE_DEFAULT = true;
 /** Raid troop gate (engine.ts buildCandidates: troops ≥ 25). */
 export const POWER_FLOOR = 25;
 /** p90 of spells below 25 troops, flag off, 13 seeds (433 spells, incl. spells ended by death). */

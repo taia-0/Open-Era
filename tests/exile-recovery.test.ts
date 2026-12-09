@@ -5,13 +5,14 @@ import { join } from "node:path";
 import test from "node:test";
 import { HOME_CLAIM_HALF_LIFE_TICKS, homeClaim } from "../src/sim/exile.ts";
 import { runTick, type TickOptions } from "../src/sim/engine.ts";
+import { allLayersOff } from "../src/sim/layers.ts";
 import { OWN_LOSS_COURIER_TICKS, ownLossCouriers } from "../src/sim/news.ts";
 import { WorldStore } from "../src/sim/persistence.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import type { SimEvent, WorldState } from "../src/sim/types.ts";
 
-const ON: TickOptions = { exileRecovery: true };
+const ON: TickOptions = allLayersOff({ exileRecovery: true });
 function run(seed: number, ticks: number, options: TickOptions = {}) {
   const world = createPrototypeWorld(seed);
   const events: SimEvent[] = [];
@@ -20,11 +21,11 @@ function run(seed: number, ticks: number, options: TickOptions = {}) {
 }
 const courierEvents = (events: SimEvent[]) => events.filter((e) => e.type === "knowledge-updated" && e.data.reason === "faction courier: own port lost");
 
-test("opt-out (exileRecovery: false): the pre-default 72-tick and 1,200-tick pins, no courier, no homeService", () => {
+test("opt-out (exileRecovery: false): ATL with exile off matches the exile-off pins, no courier, no homeService", () => {
   const short = run(1847, 72, { exileRecovery: false });
-  assert.equal(stateHash(short.world).slice(0, 8), "66e8ccb7");
+  assert.equal(stateHash(short.world).slice(0, 8), "4283d504");
   const long = run(1847, 1200, { exileRecovery: false });
-  assert.equal(stateHash(long.world).slice(0, 8), "b51aa07a");
+  assert.equal(stateHash(long.world).slice(0, 8), "16174e8f");
   assert.equal(courierEvents(long.events).length, 0);
   assert.ok(long.events.every((e) => e.data.homeService === undefined));
   assert.ok(Object.values(long.world.characters).every((c) => c.homeService === undefined));
@@ -32,7 +33,7 @@ test("opt-out (exileRecovery: false): the pre-default 72-tick and 1,200-tick pin
 
 test("step 1: a loss reaches the losing faction's members by courier exactly one day after the claim, once", () => {
   assert.equal(OWN_LOSS_COURIER_TICKS, 6);
-  const { events } = run(2718, 400, { exileRecovery: "news-only" });
+  const { events } = run(2718, 400, allLayersOff({ exileRecovery: "news-only" }));
   const couriers = courierEvents(events);
   assert.ok(couriers.length > 0);
   const claims = events.filter((e) => e.type === "settlement-claimed");
@@ -77,7 +78,7 @@ test("step 1: no courier before the delay, none to a captive, none when the beli
 test("ruling 4: a port lost to secession is couriered to the old faction one day later, with the new faction as holder", () => {
   let found = 0;
   for (const seed of [1847, 4096]) {
-    const { events } = run(seed, 1200, { exileRecovery: "news-only" });
+    const { events } = run(seed, 1200, allLayersOff({ exileRecovery: "news-only" }));
     for (const s of events.filter((e) => e.type === "secession-declared")) {
       const newFaction = (s.data.faction as { id: string }).id;
       const recorded = events.find((e) => e.type === "secession-loss-recorded" && e.tick === s.tick && e.settlementId === s.settlementId);

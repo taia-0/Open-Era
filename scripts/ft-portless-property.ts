@@ -5,6 +5,7 @@
 // it is later than main's per-seed value on at least 9 of 13 seeds.
 // Main's values were measured on origin/main 7515445 with the same definition.
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 
 const TICKS = 1200;
@@ -22,7 +23,7 @@ for (const seed of Object.keys(MAIN).map(Number)) {
   const ftPorts = () => Object.values(world.settlements).filter((s) => s.factionId === "free-tide").length;
   let first = TICKS + 1;
   for (let i = 0; i < TICKS; i += 1) {
-    runTick(world);
+    runTick(world, allLayersOff());
     if (ftPorts() === 0) { first = world.tick; break; }
   }
   rows.push({ seed, main: MAIN[seed], now: first, later: first > MAIN[seed] });

@@ -10,6 +10,7 @@ import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { ALLIANCE_COOLDOWN, ALLIANCE_NEAR, ALLIANCE_RAID_WINDOW, alliancesOf, type Alliance, type AllyJoiner } from "../src/sim/alliances.ts";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff, atlLayers } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import { dynamismReadout } from "../src/tools/dynamism.ts";
@@ -35,7 +36,7 @@ function run(seed: number, on: boolean) {
   const pairKey = (a: string, b: string) => [a, b].sort().join("+");
   const alliedNow = (a?: string | null, b?: string | null) => !!a && !!b && a !== b && [...live.values()].some((x) => x.factionIds.includes(a) && x.factionIds.includes(b));
   for (let i = 0; i < ticks; i++) {
-    const evs = runTick(w, on ? { alliances: true } : {}).events;
+    const evs = runTick(w, on ? atlLayers() : allLayersOff()).events;
     for (const e of evs) {
       events.push(e);
       const atk = e.actorId ? w.characters[e.actorId]?.factionId : null;
@@ -105,7 +106,7 @@ function run(seed: number, on: boolean) {
 const pins: Record<string, { short: string; long: string; ok: boolean }> = {};
 for (const [s, [p72, p1200]] of Object.entries(DEFAULT_PINS)) {
   const w = createPrototypeWorld(Number(s)); let short = "";
-  for (let i = 0; i < 1200; i++) { runTick(w, {}); if (i === 71) short = stateHash(w).slice(0, 8); }
+  for (let i = 0; i < 1200; i++) { runTick(w, allLayersOff()); if (i === 71) short = stateHash(w).slice(0, 8); }
   const long = stateHash(w).slice(0, 8); pins[s] = { short, long, ok: short === p72 && long === p1200 };
 }
 const off = seeds.map((s) => run(s, false)); const on = seeds.map((s) => run(s, true));

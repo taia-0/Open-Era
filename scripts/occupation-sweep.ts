@@ -5,6 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff, atlLayers } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import { dynamismReadout } from "../src/tools/dynamism.ts";
@@ -25,7 +26,8 @@ interface Occ { port: string; tick: number; from: string | null; hs: number[]; s
 function run(seed: number, occupation: boolean) {
   const world = createPrototypeWorld(seed);
   const events: SimEvent[] = [];
-  for (let i = 0; i < ticks; i++) for (const e of runTick(world, { exileRecovery: true, occupation }).events) events.push(e);
+  const base = process.env.CHECK_ATL === "1" ? atlLayers : allLayersOff;
+  for (let i = 0; i < ticks; i++) for (const e of runTick(world, base({ occupation })).events) events.push(e);
   const t = dynamismReadout(events).totals;
   // Holds: from a claim to the next claim or secession at the port; censored at the run's end.
   const occs: Occ[] = [];

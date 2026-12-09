@@ -8,6 +8,7 @@ import { projectFactions } from "../src/dashboard/visibility.ts";
 import { createDashboardApp } from "../src/dashboard/server.ts";
 import { commandCapabilities, submitCommand } from "../src/sim/commands.ts";
 import { runTick, runTicks, workGross } from "../src/sim/engine.ts";
+import { allLayersOff } from "../src/sim/layers.ts";
 import { WorldStore } from "../src/sim/persistence.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { applyEvent, round, stateHash } from "../src/sim/state.ts";
@@ -302,9 +303,9 @@ test("replay and recovery reproduce the set", () => {
 });
 
 test("the news cap moves the first autonomous tax set to tick 72", () => {
-  const inside = runTicks(createPrototypeWorld(1847), 72);
+  const inside = runTicks(createPrototypeWorld(1847), 72, allLayersOff());
   assert.equal(inside.events.filter((event: SimEvent) => event.type === "tax-rate-set").length, 0);
-  const run = runTicks(createPrototypeWorld(1847), 73);
+  const run = runTicks(createPrototypeWorld(1847), 73, allLayersOff());
   const sets = run.events.filter((event: SimEvent) => event.type === "tax-rate-set");
   // Port balance: Free Tide keeps Cinder Key, so Pax also steps at t72 (it had no port to step on
   // before). Was one set (Mara's) and Free Tide left at 0.08 with no set tick.

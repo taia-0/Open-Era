@@ -3,6 +3,7 @@
 //   node --experimental-strip-types scripts/exile-sweep.ts [--seeds 1847,2718,...] [--ticks 1200]
 import { parseArgs } from "node:util";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import { dynamismReadout } from "../src/tools/dynamism.ts";
@@ -19,7 +20,7 @@ function run(seed: number, on: boolean) {
   for (let i = 0; i < ticks; i++) {
     const portless = (f: string) => !Object.values(world.settlements).some((s) => s.factionId === f);
     const wasPortless = new Set(Object.keys(world.factions).filter(portless));
-    for (const e of runTick(world, { exileRecovery: on }).events) {
+    for (const e of runTick(world, allLayersOff({ exileRecovery: on })).events) {
       events.push(e);
       if (e.type === "decision-made" && e.data.goal === "raid" && wasPortless.has(world.characters[e.actorId!]?.factionId ?? "")) portlessRaids++;
     }

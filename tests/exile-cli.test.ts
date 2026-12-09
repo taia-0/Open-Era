@@ -17,9 +17,11 @@ const hashOf = (script: string, extra: string[]) => {
 
 test("exile CLI polish: --no-exile-recovery on run-action-picker and run-ai-pilot reproduces the opt-out pin; --exile-recovery is a no-op", () => {
   for (const [script, extra] of [["src/cli/run-action-picker.ts", ["--picker", "argmax"]], ["src/cli/run-ai-pilot.ts", ["--choice-mode", "argmax"]]] as const) {
-    assert.equal(hashOf(script, [...extra]), "7f76e474", script);
-    assert.equal(hashOf(script, [...extra, "--exile-recovery"]), "7f76e474", script);
-    assert.equal(hashOf(script, [...extra, "--no-exile-recovery"]), "66e8ccb7", script);
+    assert.equal(hashOf(script, [...extra]), "e8963d15", script);
+    assert.equal(hashOf(script, [...extra, "--exile-recovery"]), "e8963d15", script);
+    assert.equal(hashOf(script, [...extra, "--no-exile-recovery"]), "4283d504", script);
+    assert.equal(hashOf(script, [...extra, "--no-alliances", "--no-port-transfer", "--no-lifecycle"]), "7f76e474", script);
+    assert.equal(hashOf(script, [...extra, "--no-layers"]), "66e8ccb7", script);
   }
 });
 

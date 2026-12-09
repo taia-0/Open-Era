@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { dynamismReadout, firstDivergentTick } from "./dynamism.ts";
 import { TRIAGE_BUDGET, TRIAGE_KIND_BUDGETS, TRIAGE_COOLDOWN_TICKS, TRIAGE_KINDS, TRIAGE_TESTS, TRIAGE_THRESHOLD, type TriageEntry } from "../sim/ai-triage.ts";
 import { runTick } from "../sim/engine.ts";
+import { allLayersOff, noLayers } from "../sim/layers.ts";
 import { createPrototypeWorld } from "../sim/scenario.ts";
 import { stateHash } from "../sim/state.ts";
 import type { SimEvent } from "../sim/types.ts";
@@ -71,7 +72,7 @@ export function flagOffCheck(seeds = [1847, 2718, 4096]) {
   const rows = seeds.flatMap((seed) => ([["default", FLAG_OFF_PINS], ["opt-out", OPT_OUT_PINS]] as const).map(([mode, pins]) => {
     const world = createPrototypeWorld(seed);
     let t72 = "";
-    for (let i = 0; i < 1200; i++) { runTick(world, mode === "opt-out" ? { exileRecovery: false } : {}); if (world.tick === 72) t72 = stateHash(world).slice(0, 8); }
+    for (let i = 0; i < 1200; i++) { runTick(world, mode === "opt-out" ? noLayers() : allLayersOff()); if (world.tick === 72) t72 = stateHash(world).slice(0, 8); }
     const t1200 = stateHash(world).slice(0, 8);
     return { seed, mode, t72, t1200, ok: t72 === pins[seed]?.t72 && t1200 === pins[seed]?.t1200 };
   }));

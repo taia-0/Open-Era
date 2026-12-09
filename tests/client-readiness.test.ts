@@ -8,6 +8,7 @@ import { OCCUPATION_DEFAULT } from "../src/sim/occupation.ts";
 import { submitCommand } from "../src/sim/commands.ts";
 import { stubFeedReasonWriter } from "../src/sim/feed-reasons.ts";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff, noLayers } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import type { Character, SimEvent } from "../src/sim/types.ts";
@@ -60,23 +61,43 @@ test("shared tick options match for the dashboard and run-simulation, and occupa
   }
   const defaults = tickOptionsFromFlags({}, {});
   assert.equal(defaults.exileRecovery, true);
-  assert.equal(defaults.occupation, undefined);
-  assert.equal(defaults.alliances, undefined);
-  assert.equal(defaults.portTransfer, undefined);
-  assert.equal(defaults.lifecycle, undefined);
-  assert.equal(defaults.secessionAftermath, undefined);
+  assert.equal(defaults.occupation, false);
+  assert.equal(defaults.alliances, true);
+  assert.equal(defaults.portTransfer, true);
+  assert.equal(defaults.lifecycle, true);
+  assert.equal(defaults.secessionAftermath, false);
   assert.equal(typeof defaults.ai?.feedReasons, "object");
+  const silenced = tickOptionsFromFlags({ "no-layers": true }, { OCCUPATION: "1", SECESSION_AFTERMATH: "1" });
+  assert.equal(silenced.exileRecovery, false);
+  assert.equal(silenced.alliances, false);
+  assert.equal(silenced.portTransfer, false);
+  assert.equal(silenced.lifecycle, false);
+  assert.equal(silenced.occupation, false);
+  assert.equal(silenced.secessionAftermath, false);
 });
 
-test("flag-off pins stay put", () => {
-  for (const [seed, pin] of [[1847, "7f76e474"], [2718, "976c40bd"], [4096, "08943ea5"]] as const) {
+test("ATL default pins, and the regression pins", () => {
+  const atl = [[1847, "e8963d15"], [2718, "a08fbf46"], [4096, "21de6a8b"]] as const;
+  for (const [seed, pin] of atl) {
     const world = createPrototypeWorld(seed);
     for (let i = 0; i < 72; i += 1) runTick(world, {});
-    assert.equal(stateHash(world).slice(0, 8), pin, `seed ${seed}`);
+    assert.equal(stateHash(world).slice(0, 8), pin, `ATL ${seed}`);
   }
-  const opted = createPrototypeWorld(1847);
-  for (let i = 0; i < 72; i += 1) runTick(opted, { exileRecovery: false });
-  assert.equal(stateHash(opted).slice(0, 8), "66e8ccb7");
+  const layersOff = [[1847, "7f76e474"], [2718, "976c40bd"], [4096, "08943ea5"]] as const;
+  for (const [seed, pin] of layersOff) {
+    const world = createPrototypeWorld(seed);
+    for (let i = 0; i < 72; i += 1) runTick(world, allLayersOff());
+    assert.equal(stateHash(world).slice(0, 8), pin, `layers off ${seed}`);
+  }
+  const everyOff = [[1847, "66e8ccb7"], [2718, "b4ccedab"], [4096, "b04c5ac4"]] as const;
+  for (const [seed, pin] of everyOff) {
+    const world = createPrototypeWorld(seed);
+    for (let i = 0; i < 72; i += 1) runTick(world, noLayers());
+    assert.equal(stateHash(world).slice(0, 8), pin, `no-layers ${seed}`);
+  }
+  const exileOff = createPrototypeWorld(1847);
+  for (let i = 0; i < 72; i += 1) runTick(exileOff, { exileRecovery: false });
+  assert.equal(stateHash(exileOff).slice(0, 8), "4283d504");
 });
 
 test("a player raid during peace is accepted and the confirm step names the peace", () => {

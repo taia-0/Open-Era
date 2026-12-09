@@ -13,10 +13,22 @@ import type { ActionPickerRecord } from "./ai-action-picker.ts";
 export const WG_FACTION_ID = "world-government";
 export const PICKER_FACTIONS_DEFAULT: readonly string[] = ["free-tide"];
 export const PICKER_FACTIONS = ["free-tide", WG_FACTION_ID] as const;
-/** Ruling 1: recount max 1,482 × 1.25, per run. */
-export const WG_PICKER_DEFAULT_CAP = 1853;
-/** Ruling 1: 1,853 × $0.0000544, rounded up to the cent, per run. */
-export const WG_PICKER_DEFAULT_SPEND_CAP_USD = 0.11;
+/** The three seeds the live WG acceptance run uses. */
+export const WG_PICKER_STANDARD_SEEDS = [1847, 2718, 4096] as const;
+/** ATL recount: max over the 3 standard seeds (1,686) × 1.25. Any other seed uses the 13-seed max (2,008) × 1.25. */
+export const WG_PICKER_DEFAULT_CAP = 2108;
+export const WG_PICKER_OTHER_SEED_CAP = 2510;
+/** 2,108 × $0.0000544, rounded up to the cent. The other-seed cap is $0.14. */
+export const WG_PICKER_DEFAULT_SPEND_CAP_USD = 0.12;
+export const WG_PICKER_OTHER_SEED_SPEND_CAP_USD = 0.14;
+
+export function wgPickerDefaultCap(seed: number): number {
+  return (WG_PICKER_STANDARD_SEEDS as readonly number[]).includes(seed) ? WG_PICKER_DEFAULT_CAP : WG_PICKER_OTHER_SEED_CAP;
+}
+
+export function wgPickerDefaultSpendCap(seed: number): number {
+  return (WG_PICKER_STANDARD_SEEDS as readonly number[]).includes(seed) ? WG_PICKER_DEFAULT_SPEND_CAP_USD : WG_PICKER_OTHER_SEED_SPEND_CAP_USD;
+}
 export const WG_NUDGE_PRIOR = 0.95;
 export const WG_NUDGE_WEIGHT = 0.3;
 export const WG_NUDGE_STREAM = "ai-pick-wg";

@@ -6,6 +6,7 @@ import test from "node:test";
 import { resolveSecessionAftermath } from "../src/cli/secession-aftermath-flag.ts";
 import { submitCommand } from "../src/sim/commands.ts";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff, noLayers } from "../src/sim/layers.ts";
 import { WorldStore } from "../src/sim/persistence.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { applyEvent, commandHolderId, distanceBetween, stateHash } from "../src/sim/state.ts";
@@ -84,19 +85,26 @@ test("SECESSION_AFTERMATH is off by default; off, explicit false, and the exile 
   assert.equal(PATRON_NEAR, 43.829);
   assert.equal(PEACE_GRIEVANCE, 0.12);
   assert.equal(PEACE_GRIEVANCE, HATED_GRIEVANCE);
-  const pins = [[1847, "7f76e474"], [2718, "976c40bd"], [4096, "08943ea5"]] as const;
-  const optOut = [[1847, "66e8ccb7"], [2718, "b4ccedab"], [4096, "b04c5ac4"]] as const;
-  for (const [seed, pin] of pins) {
+  const atl = [[1847, "e8963d15"], [2718, "a08fbf46"], [4096, "21de6a8b"]] as const;
+  const layersOff = [[1847, "7f76e474"], [2718, "976c40bd"], [4096, "08943ea5"]] as const;
+  const everyOff = [[1847, "66e8ccb7"], [2718, "b4ccedab"], [4096, "b04c5ac4"]] as const;
+  for (const [seed, pin] of atl) {
     const omitted = run(seed, 72);
     const explicit = run(seed, 72, { secessionAftermath: false });
     assert.equal(stateHash(omitted.world).slice(0, 8), pin);
     assert.equal(stateHash(explicit.world), stateHash(omitted.world));
     assert.equal(omitted.world.secessionAftermath, undefined);
-    assert.equal(omitted.world.allianceRaids, undefined);
     assert.ok(!omitted.events.some((event) => event.type.startsWith("aftermath-") || event.type.startsWith("faction-peace") || event.type === "secession-joined"));
   }
-  for (const [seed, pin] of optOut) {
-    const world = run(seed, 72, { exileRecovery: false }).world;
+  for (const [seed, pin] of layersOff) {
+    const world = createPrototypeWorld(seed);
+    for (let i = 0; i < 72; i++) runTick(world, allLayersOff());
+    assert.equal(stateHash(world).slice(0, 8), pin);
+    assert.equal(world.secessionAftermath, undefined);
+  }
+  for (const [seed, pin] of everyOff) {
+    const world = createPrototypeWorld(seed);
+    for (let i = 0; i < 72; i++) runTick(world, noLayers());
     assert.equal(stateHash(world).slice(0, 8), pin);
     assert.equal(world.secessionAftermath, undefined);
   }

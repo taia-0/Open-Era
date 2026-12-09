@@ -4,47 +4,47 @@ import { resolveAlliances } from "./alliances-flag.ts";
 import { resolveExileRecovery } from "./exile-flag.ts";
 import { resolveFeedReasons } from "./feed-reasons-flag.ts";
 import { resolveLifecycle } from "./lifecycle-flag.ts";
+import { resolveNoLayers } from "./no-layers-flag.ts";
 import { resolveOccupation } from "./occupation-flag.ts";
 import { resolvePortTransfer } from "./port-transfer-flag.ts";
 import { resolveSecessionAftermath } from "./secession-aftermath-flag.ts";
 
-/**
- * The flag bag `run-simulation` and the dashboard both parse.
- * Absent booleans stay off. Defaults are the module constants; this file does not change them.
- */
+/** Flag bag shared by the run CLIs and the dashboard. */
 export interface SimFlagValues {
   alliances?: boolean;
+  "no-alliances"?: boolean;
   occupation?: boolean;
   "port-transfer"?: boolean;
+  "no-port-transfer"?: boolean;
   lifecycle?: boolean;
+  "no-lifecycle"?: boolean;
   "secession-aftermath"?: boolean;
   "no-exile-recovery"?: boolean;
   "no-feed-reasons"?: boolean;
+  "no-layers"?: boolean;
 }
 
 /**
- * Flag parsing shared by the dashboard and `run-simulation`.
- *
- * No writer and no `liveSession`. Two calls with the same values and env return
- * the same options. A false flag is omitted, which is the same tick as leaving
- * it to the module default. `exileRecovery` is always set, so a headless default
- * and an explicit `true` stay the same path.
+ * Every layer boolean is set, including false, so a true engine default cannot
+ * ignore an opt-out. `--no-layers` / `LAYERS=0` forces every layer off and wins
+ * over a per-layer opt-in.
  */
 export function tickOptionsFromFlags(values: SimFlagValues, env: NodeJS.ProcessEnv = process.env): TickOptions {
-  const exileRecovery = resolveExileRecovery(values, env);
-  const occupation = resolveOccupation(values, env);
-  const alliances = resolveAlliances(values, env);
-  const portTransfer = resolvePortTransfer(values, env);
-  const lifecycle = resolveLifecycle(values, env);
-  const secessionAftermath = resolveSecessionAftermath(values, env);
+  const layersOff = resolveNoLayers(values, env);
+  const exileRecovery = layersOff ? false : resolveExileRecovery(values, env);
+  const occupation = layersOff ? false : resolveOccupation(values, env);
+  const alliances = layersOff ? false : resolveAlliances(values, env);
+  const portTransfer = layersOff ? false : resolvePortTransfer(values, env);
+  const lifecycle = layersOff ? false : resolveLifecycle(values, env);
+  const secessionAftermath = layersOff ? false : resolveSecessionAftermath(values, env);
   const feedReasonsOn = resolveFeedReasons(values, env);
   return {
     exileRecovery,
-    ...(occupation ? { occupation } : {}),
-    ...(alliances ? { alliances } : {}),
-    ...(portTransfer ? { portTransfer } : {}),
-    ...(lifecycle ? { lifecycle } : {}),
-    ...(secessionAftermath ? { secessionAftermath } : {}),
+    occupation,
+    alliances,
+    portTransfer,
+    lifecycle,
+    secessionAftermath,
     ai: {
       feedReasons: feedReasonsOn
         ? ({ callCap: feedReasonCallCap(exileRecovery), exileRecovery } as FeedReasonOptions)
@@ -53,10 +53,6 @@ export function tickOptionsFromFlags(values: SimFlagValues, env: NodeJS.ProcessE
   };
 }
 
-/**
- * `run-simulation` passes the feed-reason object it already built (writer, cap, call count).
- * The flag booleans still come from `tickOptionsFromFlags`.
- */
 export function simulationTickOptions(
   values: SimFlagValues,
   env: NodeJS.ProcessEnv,
@@ -67,10 +63,7 @@ export function simulationTickOptions(
   return options;
 }
 
-/**
- * The dashboard advance. Same flags as `run-simulation`. Feed reasons, when on,
- * use the offline stub writer so a session does not call a vendor.
- */
+/** Dashboard advance. With no flags, this is the engine default (ATL). */
 export function dashboardTickOptions(values: SimFlagValues = {}, env: NodeJS.ProcessEnv = process.env): TickOptions {
   const options = tickOptionsFromFlags(values, env);
   options.liveSession = true;

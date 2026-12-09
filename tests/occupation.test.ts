@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { runTick, type TickOptions } from "../src/sim/engine.ts";
+import { allLayersOff, noLayers } from "../src/sim/layers.ts";
 import { OCCUPATION_DEFAULT, foodBaseline, occupationDefectors, occupationTerms } from "../src/sim/occupation.ts";
 import { WorldStore } from "../src/sim/persistence.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
@@ -17,16 +18,26 @@ function run(seed: number, ticks: number, options: TickOptions = {}) {
   return { world, events };
 }
 
-test("OCCUPATION is off by default; off is byte-identical to the default and opt-out pins, with no occupation field anywhere", () => {
+test("OCCUPATION stays off by default; explicit false matches ATL, and the regression pins stay", () => {
   assert.equal(OCCUPATION_DEFAULT, false);
-  const pins = { 1847: ["7f76e474", "94de9c02", "66e8ccb7", "b51aa07a"], 2718: ["976c40bd", "7a3741c9", "b4ccedab", "091f7628"], 4096: ["08943ea5", "af6eeaea", "b04c5ac4", "25bdbf15"] } as const;
-  for (const [seed, [d72, d1200, o72, o1200]] of Object.entries(pins)) {
-    for (const [exileRecovery, t72, t1200] of [[true, d72, d1200], [false, o72, o1200]] as const) {
-      const world = createPrototypeWorld(Number(seed)); const off: SimEvent[] = []; let h72 = "";
-      for (let i = 0; i < 1200; i++) { off.push(...runTick(world, { exileRecovery, occupation: false }).events); if (world.tick === 72) h72 = stateHash(world).slice(0, 8); }
-      assert.equal(h72, t72); assert.equal(stateHash(world).slice(0, 8), t1200);
-      assert.ok(Object.values(world.settlements).every((s) => s.occupation === undefined));
-      assert.ok(off.every((e) => e.type !== "occupation-integrated" && e.data.occupation === undefined && e.data.occupationDefectors === undefined && e.data.attackerFactionId === undefined));
+  const atl = { 1847: "e8963d15", 2718: "a08fbf46", 4096: "21de6a8b" } as const;
+  const layersOff = { 1847: ["7f76e474", "94de9c02"], 2718: ["976c40bd", "7a3741c9"], 4096: ["08943ea5", "af6eeaea"] } as const;
+  const everyOff = { 1847: ["66e8ccb7", "b51aa07a"], 2718: ["b4ccedab", "091f7628"], 4096: ["b04c5ac4", "25bdbf15"] } as const;
+  for (const seed of [1847, 2718, 4096] as const) {
+    const bare = run(seed, 72);
+    const explicit = run(seed, 72, { occupation: false });
+    assert.equal(stateHash(explicit.world), stateHash(bare.world));
+    assert.equal(stateHash(bare.world).slice(0, 8), atl[seed]);
+    assert.ok(Object.values(bare.world.settlements).every((s) => s.occupation === undefined));
+    for (const [options, pins] of [[allLayersOff(), layersOff], [noLayers(), everyOff]] as const) {
+      const world = createPrototypeWorld(seed);
+      let h72 = "";
+      for (let i = 0; i < 1200; i++) {
+        runTick(world, options);
+        if (world.tick === 72) h72 = stateHash(world).slice(0, 8);
+      }
+      assert.equal(h72, pins[seed][0], `${seed} 72`);
+      assert.equal(stateHash(world).slice(0, 8), pins[seed][1], `${seed} 1200`);
     }
   }
 });

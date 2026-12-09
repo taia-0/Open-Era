@@ -1,7 +1,14 @@
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { ALLIANCES_FLAG_HELP, ALLIANCES_FLAG_OPTIONS } from "./alliances-flag.ts";
 import { EXILE_FLAG_OPTIONS, maybeHelp, resolveExileRecovery } from "./exile-flag.ts";
 import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS, resolveFeedReasons } from "./feed-reasons-flag.ts";
+import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
+import { NO_LAYERS_FLAG_HELP, NO_LAYERS_FLAG_OPTIONS, resolveNoLayers } from "./no-layers-flag.ts";
+import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
+import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-transfer-flag.ts";
+import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
+import { tickOptionsFromFlags } from "./tick-options.ts";
 import { parseArgs } from "node:util";
 import { publicFeedSentence } from "../dashboard/wording.ts";
 import { CostLedger } from "../sim/ai-vendor/cost.ts";
@@ -31,20 +38,35 @@ const { values } = parseArgs({
     "cap-usd": { type: "string", default: String(FEED_REASON_CAP_USD) },
     "max-calls": { type: "string" },
     ...EXILE_FLAG_OPTIONS,
+    ...ALLIANCES_FLAG_OPTIONS,
+    ...PORT_TRANSFER_FLAG_OPTIONS,
+    ...LIFECYCLE_FLAG_OPTIONS,
+    ...SECESSION_AFTERMATH_FLAG_OPTIONS,
+    ...OCCUPATION_FLAG_OPTIONS,
+    ...NO_LAYERS_FLAG_OPTIONS,
     ...FEED_REASONS_FLAG_OPTIONS,
     output: { type: "string" },
     replay: { type: "string" },
   },
 });
-maybeHelp(values, "npm run feed-reasons -- [--seed N] [--ticks N] [--ai-vendor] [--check] [--max-calls N] [--output dir] [--replay <dir>]", [FEED_REASONS_FLAG_HELP]);
+maybeHelp(values, "npm run feed-reasons -- [--seed N] [--ticks N] [--ai-vendor] [--check] [--max-calls N] [--output dir] [--replay <dir>] [--no-layers]", [NO_LAYERS_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, OCCUPATION_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP]);
 const replayDir = values.replay === undefined ? null : resolve(values.replay);
-let recorded: { seed: number; ticks: number; stateHash: string; exileRecovery: boolean } | null = null;
+let recorded: {
+  seed: number; ticks: number; stateHash: string; exileRecovery: boolean;
+  alliances?: boolean; portTransfer?: boolean; lifecycle?: boolean; occupation?: boolean; secessionAftermath?: boolean;
+} | null = null;
 let replayMap: Map<number, FeedReasonRecord> | undefined;
 if (replayDir) {
   if (values["ai-vendor"]) throw new Error("--replay runs offline");
   globalThis.fetch = (() => { throw new Error("network is disabled during --replay"); }) as typeof fetch;
   recorded = JSON.parse(readFileSync(join(replayDir, "summary.json"), "utf8"));
-  values.seed = String(recorded!.seed); values.ticks = String(recorded!.ticks); values["no-exile-recovery"] = recorded!.exileRecovery === false;
+  values.seed = String(recorded!.seed); values.ticks = String(recorded!.ticks);
+  if (recorded!.exileRecovery === false) values["no-exile-recovery"] = true;
+  if (recorded!.alliances === false) values["no-alliances"] = true;
+  if (recorded!.portTransfer === false) values["no-port-transfer"] = true;
+  if (recorded!.lifecycle === false) values["no-lifecycle"] = true;
+  if (recorded!.occupation === true) values.occupation = true;
+  if (recorded!.secessionAftermath === true) values["secession-aftermath"] = true;
   replayMap = new Map(readFileSync(join(replayDir, "reasons.jsonl"), "utf8").trim().split("\n").filter(Boolean)
     .map((line) => JSON.parse(line) as { sequence: number; reason: FeedReasonRecord }).map((row) => [row.sequence, row.reason]));
 }
@@ -52,7 +74,7 @@ const seed = Number.parseInt(values.seed!, 10);
 const ticks = Number.parseInt(values.ticks!, 10);
 const vendor = values["ai-vendor"] === true;
 // after-triage.md (b): on by default; --no-exile-recovery or EXILE_RECOVERY=0 opts out.
-const exileRecovery = resolveExileRecovery(values);
+const exileRecovery = resolveNoLayers(values) ? false : resolveExileRecovery(values);
 // feedReasons on by default; --no-feed-reasons or FEED_REASONS=0 opts out (hash-neutral either way).
 const feedReasonsOn = resolveFeedReasons(values);
 const output = resolve(values.output ?? (replayDir ? join(replayDir, "replay") : join("simulation-output", "feed-reasons", `${vendor ? "vendor" : "stub"}-${seed}-${ticks}`)));
@@ -75,8 +97,9 @@ if (replayDir && !feedReasonsOn) throw new Error("--replay needs feed reasons on
 
 const world = createPrototypeWorld(seed);
 const headline: SimEvent[] = [];
+const layerOptions = tickOptionsFromFlags(values, process.env);
 for (let index = 0; index < ticks; index += 1) {
-  const result = runTick(world, { exileRecovery, ai: { feedReasons } });
+  const result = runTick(world, { ...layerOptions, ai: { feedReasons } });
   for (const event of result.events) if (feedReasonKind(event)) headline.push(event);
 }
 const finalHash = stateHash(world);
@@ -92,7 +115,14 @@ const byKind: Record<string, number> = {};
 for (const event of headline) { const k = feedReasonKind(event)!; byKind[k] = (byKind[k] ?? 0) + 1; }
 const checked = reasons.filter((row) => row.reason?.check?.outcome === "model");
 const summary = {
-  mode: replayDir ? "replay" : vendor ? "vendor" : "stub", seed, ticks, exileRecovery, stateHash: finalHash,
+  mode: replayDir ? "replay" : vendor ? "vendor" : "stub", seed, ticks,
+  exileRecovery: layerOptions.exileRecovery,
+  alliances: layerOptions.alliances,
+  portTransfer: layerOptions.portTransfer,
+  lifecycle: layerOptions.lifecycle,
+  occupation: layerOptions.occupation,
+  secessionAftermath: layerOptions.secessionAftermath,
+  stateHash: finalHash,
   events: headline.length, byKind, model: count((r) => r.outcome === "model"), cached: count((r) => r.outcome === "cached"),
   fallback: count((r) => r.outcome === "fallback"), byFallback,
   feedReasons: feedReasonsOn, writerCalls: replayDir ? vendorCalls : (feedReasons ? feedReasons.calls ?? 0 : 0), checks: feedReasons ? feedReasons.checks ?? 0 : 0,

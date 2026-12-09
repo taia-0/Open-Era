@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dashboardState, fullEventFeed } from "../src/dashboard/view-model.ts";
 import { provisionDemand, runTicks } from "../src/sim/engine.ts";
+import { allLayersOff } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import {
   ownerGatePasses,
@@ -301,7 +302,7 @@ test("the panel shows the readout on an exact port and withholds it offshore", (
 // Glassport is still the original (unclaimed) World Government port and Mara knows it. Was t72, owner Rook Tern.
 test("Glassport at tick 54 is a World Government port the commander is standing away from", () => {
   const world = createPrototypeWorld(1847);
-  runTicks(world, 54);
+  runTicks(world, 54, allLayersOff());
   const live = world.settlements["glassport"];
   const mara = world.characters["character-01"];
   assert.equal(mara.locationId, "crown-harbor");

@@ -7,6 +7,7 @@ import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS } from "./feed-reason
 import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
 import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
 import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-transfer-flag.ts";
+import { NO_LAYERS_FLAG_HELP, NO_LAYERS_FLAG_OPTIONS } from "./no-layers-flag.ts";
 import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
 
 const { values } = parseArgs({
@@ -23,13 +24,14 @@ const { values } = parseArgs({
     ...LIFECYCLE_FLAG_OPTIONS,
     ...SECESSION_AFTERMATH_FLAG_OPTIONS,
     ...OCCUPATION_FLAG_OPTIONS,
+    ...NO_LAYERS_FLAG_OPTIONS,
     ...FEED_REASONS_FLAG_OPTIONS,
   },
 });
 maybeHelp(
   values,
-  "npm run dashboard -- [--port N] [--seed N] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath]",
-  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP],
+  "npm run dashboard -- [--port N] [--seed N] [--reset] [--no-layers] [--occupation] [--no-alliances] [--no-port-transfer] [--no-lifecycle] [--secession-aftermath]",
+  [NO_LAYERS_FLAG_HELP, OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP],
 );
 
 const port = Number.parseInt(values.port!, 10);
