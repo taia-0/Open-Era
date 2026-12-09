@@ -93,7 +93,7 @@ function removeDatabase(path: string): void {
 export function createDashboardApp(options: DashboardOptions): DashboardApp {
   const databasePath = resolve(options.databasePath);
   if (options.reset) removeDatabase(databasePath);
-  const store = new WorldStore(databasePath);
+  const store = new WorldStore(databasePath, { archive: process.env.OPEN_ERA_ARCHIVE === "1" });
   const dialogueProvider = options.dialogueProvider ?? new DeterministicDialogueProvider();
   let world: WorldState;
   if (store.hasWorld()) world = store.recover().state;
@@ -146,7 +146,14 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/health") {
-        json(response, 200, { ok: true, tick: world.tick, events: store.eventCount() });
+        const lifetimeEvents = Math.max(0, world.nextEventSequence - 1);
+        json(response, 200, {
+          ok: true,
+          tick: world.tick,
+          events: lifetimeEvents,
+          lifetimeEvents,
+          windowEvents: store.eventCount(),
+        });
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/atlas") {
@@ -176,7 +183,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
           const result = runTick(world, tickOptions);
           const conversationEvents = await resolveDueReplies(world, dialogueProvider);
           const tickEvents = [...result.events, ...conversationEvents];
-          store.appendTick(tickEvents, world);
+          store.appendTick(tickEvents, world, { leadingCount: result.leadingCount });
           produced.push(...tickEvents);
           ticksAdvanced += 1;
           const combatEvent = result.events.find((event) =>
@@ -228,7 +235,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
           json(response, 400, result);
           return;
         }
-        store.appendTick([result.event], world);
+        store.appendTick([result.event], world, { betweenTicks: true });
         json(response, 202, {
           ok: true,
           command: result.command,
@@ -243,7 +250,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
           json(response, 400, result);
           return;
         }
-        store.appendTick([result.event], world);
+        store.appendTick([result.event], world, { betweenTicks: true });
         json(response, 200, { ok: true, itemId: body.itemId });
         return;
       }
@@ -254,7 +261,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
           json(response, 400, result);
           return;
         }
-        store.appendTick([result.event], world);
+        store.appendTick([result.event], world, { betweenTicks: true });
         json(response, 200, { ok: true, characterId: body.characterId });
         return;
       }
@@ -265,7 +272,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
           json(response, 400, result);
           return;
         }
-        store.appendTick(result.events, world);
+        store.appendTick(result.events, world, { betweenTicks: true });
         json(response, 201, { ok: true, thread: result.value });
         return;
       }
@@ -276,7 +283,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
           json(response, result.code === "rate-limited" ? 429 : 400, result);
           return;
         }
-        store.appendTick(result.events, world);
+        store.appendTick(result.events, world, { betweenTicks: true });
         json(response, 202, { ok: true, message: result.value.message, replies: result.value.replies });
         return;
       }

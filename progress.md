@@ -28,6 +28,19 @@ Git remains the complete history. This file exists for three things git does not
 - Links    — PR, playtest, design doc
 ```
 
+### 2026-12-09 — The store keeps two snapshots and a pre_start column
+
+- Cursor / `feature/store-window` off `origin/main` `0c0f829` / `src/sim/persistence.ts`, `src/sim/tick-start.ts`, `src/sim/governor.ts`, `src/dashboard/server.ts`, `src/cli/run-simulation.ts`, `tests/store-window.test.ts` / Store
+- Changed — `WorldStore` keeps the latest snapshot and the one before it, plus every event after the older snapshot and every event in the last 180 ticks. `archive: true` keeps the whole log. Each snapshot stores its governor seats. `events.pre_start` marks the leading block (`1` before the silent start, `0` in the body, `NULL` on a legacy row, which still uses the type list). Feeding counts are a running total. `runTick` reports `leadingCount`. The simulation CLI archives. The dashboard windows unless `OPEN_ERA_ARCHIVE=1`, and `/api/health` reports `lifetimeEvents` and `windowEvents`. Opening a legacy file adds the column, backfills the feeding total from the events it still has, and writes seat rows for the two snapshots it keeps before it drops the opening snapshot. The four recovery fixtures that delete newer snapshots to force an older one open with `archive: true`.
+- Why — Item 1 of [engine-hygiene.md](docs/design/engine-hygiene.md). The full log was about a gigabyte at tick 5000. The window is store-only, so the world hash does not move.
+- Verified — Keys unset (`DEEPSEEK_API_KEY`, `JEV_API_KEY`). No live model. Spend $0. Node 24.21.0 (ICU 78.3).
+  - `npm run check`: `tsc --noEmit` clean, then 765/765. That is the previous 753 plus twelve tests in `tests/store-window.test.ts`.
+  - `npx tsc --noEmit` clean.
+  - `tests/fixtures/golden-hashes.json` was not edited. Its sha256 stayed `015dad1ea11405657a5a5454d085aae1bbe53a3be7d004b72702a9bb7ebfbd9a`.
+  - New tests: "the store keeps two snapshots and the events of the last 180 ticks"; "a morning snapshot recovers with nothing left to replay"; "a non-morning crash recovers to the live hash"; "a confirm-order between ticks recovers to the live hash"; "a hash mismatch on the latest snapshot recovers from the previous one"; "a recovered governor seat matches the twin, and the next tick's levy and stipend match"; "a legacy store gains pre_start, keeps the type-list fallback, and prunes to two snapshots with seat rows"; "feeding counts stay at the lifetime total after the window drops events"; "archive mode keeps every snapshot and every event"; "eventsPage stops at the window floor and pages do not overlap"; "an unlisted between-tick event throws and listed types are accepted"; "health reports lifetime events and window events".
+- Left open — Items 3a, 3b, 4a, 4c, and 5 are later slices. The every-100-tick sweep check (T9) is the existing suite, not a new harness. A legacy store's previous snapshot gets its seat row from the old shadow replay at the moment it is kept; snapshots older than those two are not given seat rows.
+- Links — [engine-hygiene.md](docs/design/engine-hygiene.md) (#205). No pull request.
+
 ### 2026-12-09 — Replay consumes the leading block before the silent start
 
 - Cursor / `feature/replay-fix` off `origin/main` `57ff3c2` / `src/sim/tick-start.ts`, `tests/replay-divergence.test.ts` / Defect
@@ -102,6 +115,7 @@ Git remains the complete history. This file exists for three things git does not
 - **Last verified:** `feature/client-readiness`: `npm test` 690/690 with keys unset; `evaluate-milestone.sh client-readiness` passed (see entry).
 - **Runtime:** Node 24, pinned by `.node-version` (`24.21.0`). This run used Node 24.22.3.
 - **Replay (#204):** fixed on `feature/replay-fix` off `57ff3c2`. Replay consumes the leading block before the silent start. Pins are unchanged (`npm run check` 753/753, Node 24.21.0, keys unset). A playtest save already restored before the fix may still carry a wrong `shortMorningStreak`. That is accepted as dev data; anyone can reset. See [replay-divergence.md](docs/design/replay-divergence.md).
+- **Store window (#205):** on `feature/store-window` off `0c0f829`. Two snapshots, a `pre_start` column, and `archive: true` for the reporting CLI and for the four old-snapshot fixtures. Pins are unchanged (`npm run check` 765/765, Node 24.21.0, keys unset). Items 3a, 3b, 4a, 4c, and 5 are not in this slice. See [engine-hygiene.md](docs/design/engine-hygiene.md).
 
 ## Open items
 

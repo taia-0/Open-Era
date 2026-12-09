@@ -4562,11 +4562,13 @@ export function runTick(world: WorldState, options: TickOptions = {}): TickResul
   if (options.ai?.feedReasons && options.ai.feedReasons.exileRecovery === undefined) options.ai.feedReasons.exileRecovery = options.exileRecovery === true;
   const leading: SimEvent[] = [];
   resolveAgingDeaths(world, leading);
+  const leadingCount = leading.length;
   const notices = applySilentTickStart(world);
   beginGovernorLevy(world);
   try {
     const result = runTickBody(world, options, notices);
     result.events.unshift(...leading);
+    result.leadingCount = leadingCount;
     return result;
   } finally {
     endGovernorLevy(world);

@@ -155,7 +155,10 @@ test("a server save restored at tick 1621 matches the live run", () => {
     const world = createPrototypeWorld(10000);
     store.initialize(world);
     for (let step = 0; step < 1621; step += 1) {
-      store.appendTick(runTick(world, ATLS).events, world);
+      const result = runTick(world, ATLS);
+      // The restored tick's deaths are in the replayed suffix. The column, not
+      // the type list, has to mark them or the silent start runs too early.
+      store.appendTick(result.events, world, { leadingCount: result.leadingCount });
     }
     assert.equal(world.tick, 1621);
 

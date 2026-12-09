@@ -24,25 +24,29 @@ export function applySilentTickStart(world: WorldState): DesertionNotice[] {
  * Does not run the start after the final `tick-advanced`. The next `runTick`
  * applies that morning.
  */
+const preStartMarks = new WeakMap<SimEvent, boolean>();
+
+/** Store-only: this event precedes the silent start of its tick. Not on the world and not hashed. */
+export function markEventPreStart(event: SimEvent, value: boolean): void {
+  preStartMarks.set(event, value);
+}
+
+export function eventPreStart(event: SimEvent): boolean | undefined {
+  return preStartMarks.get(event);
+}
+
 export function replayWithSilentStarts(state: WorldState, events: readonly SimEvent[]): void {
   let index = 0;
   let atStart = events.length > 0;
   while (index < events.length) {
     if (atStart) {
-      // A death is the first event of its tick. Desertion, the seat, and the
-      // stipend read the world after it, and the log already contains it, so
-      // replay must not emit a second one.
-      // The run applies, in log order: events appended between ticks (player
-      // commands, conversation sends and replies, briefing acks), then
-      // `runTick`'s leading aging deaths, each followed by its own public
-      // news item when the body was ashore, then the silent start. Consume
-      // that whole block first. Stopping at the first event that was not a
-      // death ran the silent start with later deaths unapplied.
+      // Prefer the store's pre_start column when it is present. A legacy row
+      // (no mark) falls back to the between-tick type list plus aging deaths
+      // and their news. Consume that whole leading block before the silent start.
       const deaths = new Set<string>();
       while (index < events.length) {
         const leading = events[index];
-        if (leading.type === "character-died") deaths.add(`news-${leading.sequence}`);
-        else if (!OUT_OF_TICK_TYPES.has(leading.type) && !(leading.type === "news-posted" && deaths.has(leadingNewsId(leading)))) break;
+        if (!isLeadingEvent(leading, deaths)) break;
         applyEvent(state, leading);
         index += 1;
       }
@@ -64,7 +68,7 @@ export function replayWithSilentStarts(state: WorldState, events: readonly SimEv
  * briefing.ts via the dashboard store). `runTick` never emits them, so they
  * can only sit between a `tick-advanced` and the next tick's own events.
  */
-const OUT_OF_TICK_TYPES = new Set<string>([
+export const OUT_OF_TICK_TYPES = new Set<string>([
   "player-command-accepted",
   "conversation-thread-created",
   "conversation-message-sent",
@@ -78,4 +82,33 @@ const OUT_OF_TICK_TYPES = new Set<string>([
 function leadingNewsId(event: SimEvent): string {
   const record = event.data?.record as { item?: { id?: unknown } } | undefined;
   return typeof record?.item?.id === "string" ? record.item.id : "";
+}
+
+/**
+ * A between-tick event (command, conversation, briefing) whose type is not in
+ * `OUT_OF_TICK_TYPES`. The store throws when one is appended; a test should fail
+ * the same way when a new type appears between ticks.
+ */
+export function unexpectedBetweenTickType(type: string): boolean {
+  return !OUT_OF_TICK_TYPES.has(type);
+}
+
+export function isLeadingEvent(event: SimEvent, deaths: Set<string>): boolean {
+  const marked = preStartMarks.get(event);
+  if (marked === true) {
+    if (event.type === "character-died") deaths.add(`news-${event.sequence}`);
+    return true;
+  }
+  if (marked === false) return false;
+  // Proof hook: recover with USE_COLUMN_ONLY=1 ignores the type list, so a
+  // pass means the store column is what replay used. Legacy rows (no mark) then
+  // look like body events.
+  if (process.env.USE_COLUMN_ONLY === "1") return false;
+  // Legacy: no column. Same type list as the replay-leading-block patch.
+  if (event.type === "character-died") {
+    deaths.add(`news-${event.sequence}`);
+    return true;
+  }
+  if (OUT_OF_TICK_TYPES.has(event.type)) return true;
+  return event.type === "news-posted" && deaths.has(leadingNewsId(event));
 }
