@@ -28,6 +28,18 @@ Git remains the complete history. This file exists for three things git does not
 - Links    — PR, playtest, design doc
 ```
 
+### 2026-12-09 — News guard: arrival does not post what the port would drop
+- Cursor / `feature/news-guard` / `src/sim/news.ts`, `src/sim/engine.ts`, `tests/news-guard.test.ts` / Behavior
+- Changed  — At arrival, a bag item the destination does not already hold is skipped when the port would drop it at once. `newsRetained` is that check. An item stays if it is at most 180 ticks old (`NEWS_RETENTION_TICKS`), or if it is the latest claim, purchase, or join for its port, or the latest item that carries an occupation. `pruneNews` is that rule. The morning reducer does not call it.
+- Why      — Item 3a of [engine-hygiene.md](docs/design/engine-hygiene.md). A later prune makes a port lack items it once held, and arrival would re-post them and move `nextEventSequence`. The guard is what makes that prune safe. Alone, it does not change a run in which no arrival post is older than 180 ticks, which is the measured case through tick 1,200.
+- Verified — Keys unset (`DEEPSEEK_API_KEY`, `JEV_API_KEY`). No live model. Spend $0. Node 24.21.0.
+  - `npx tsc --noEmit` clean.
+  - `npm run check` 755/755 (the suite was 749 before these 6 tests). `tsc --noEmit` is the first step of `check`.
+  - `tests/fixtures/golden-hashes.json` unchanged. sha256 `015dad1ea11405657a5a5454d085aae1bbe53a3be7d004b72702a9bb7ebfbd9a`.
+  - New tests: `pruneNews` at ages 0, 180, and 181; a latest claim kept at age 400 (purchase and join too); two claims about one port keep the newer, including a same-tick higher sequence; an occupation item kept while it is the newest; a sailor with a 200-old non-latest claim posts no news; a sailor with a 200-old latest claim the port lacks posts it.
+- Left open — Item 3b, the morning prune on `tick-advanced`, and its T3 reducer test. Items 1, 4a, 4c, and 5. T4, the 13-seed × 1,200 control twin, stays the design harness and was not re-run; the suite's pinned hashes cover this slice.
+- Links    — [engine-hygiene.md](docs/design/engine-hygiene.md) §3. The guard is [item3-news-guard-prune.patch](docs/design/engine-hygiene/item3-news-guard-prune.patch) with the `tick-advanced` hunk left out. No pull request.
+
 ### 2026-12-09 — Replay consumes the leading block before the silent start
 
 - Cursor / `feature/replay-fix` off `origin/main` `57ff3c2` / `src/sim/tick-start.ts`, `tests/replay-divergence.test.ts` / Defect
@@ -95,6 +107,7 @@ Git remains the complete history. This file exists for three things git does not
 
 ## Current state
 
+- **News guard (3a, 2026-12-09, Cursor):** on `feature/news-guard`, not main. Arrival skips a bag item the port would drop. The morning prune (3b) is not in this slice. Pins unchanged. `npm run check` 755/755 on Node 24.21.0.
 - **Mobile visual slice (2026-11-30, Cursor):** native Rive/Kotlin Android client. The chart is a **32000 × 20000** sea with six islands spread in open water, pannable and zoomable, and a tap anywhere lays an octilinear compass course the ship traverses at 900 units/s; **Change speed** cycles 1× → 2× → 5×. Tapping a wild shore or harbour **previews** it — a card with `Travel to`, never an automatic passage — and arriving opens a richer landfall card (anchorage, landmarks mapped, nearest landmark, `Return to sea`). Every menu hides while the ship is under way or the captain is walking, and ashore the player is `Captain` on foot rather than a ship. The chart is 32000 × 20000 world units and each island map is its own 16000 × 11000 world, several screens across. **Return to chart** restores the exact saved chart camera, ashore or afloat. Four islands are harbours with settlements; `Gull's Rest` and `Brinewatch` are unsettled wild shores with maps but no shelter. The TypeScript reference lives in `src/world/` (`atlas.ts`, `course.ts`, `camera.ts`, `navigation.ts`, `atlas-facts.ts`) and is served as `GET /api/atlas`; `app/world.luau` mirrors it because Rive scripts cannot import TypeScript, and `shipHeading` (0–7) publishes the eight-way facing for authored ship art. Live player API integration supports travel, stepping/play/speed, surveys, provisioning, crew and journal readouts, and card presence (`AT ANCHOR` only where the party actually is). `npm run mobile:world` + `npm run mobile:build`; [handoff](app/README.md). Rive interaction checks, `npm test` (719/719), and a USB Pixel 8 Pro playtest of the 10x build pass. The [visual and managing agent handoff](app/HANDOFF.md) carries the art contract and the next queue; the ship and captain are also modelled in 3D at all eight bearings under `docs/assets/reference3d` for the facing artwork. The six island maps are authored (generated from the atlas by `tools/islandmap/map.mjs`, 2026-12-07); island site actions remain future work.
 - **Baseline:** `origin/main` `dd8a55b` (#189, the client-readiness audit). `feature/client-readiness` projects the player API for occupation, peace, pacts, purchase, join, lifecycle, and the governor seat. Flag defaults are unchanged.
 - **Pins (default, EXILE_RECOVERY on):** 72 ticks `7f76e474` / `976c40bd` / `08943ea5`. 1,200 ticks `94de9c02` / `7a3741c9` / `af6eeaea`. Flag off matches these.
