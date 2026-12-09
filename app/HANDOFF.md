@@ -127,6 +127,22 @@ Two traps worth knowing before you debug a blank sprite:
 
 No credits were spent.
 
+**Redrawn with the hand-drawn kit, 2026-12-09.** The recipe glyphs were too small and too plain once zoomed in. The six maps now draw these with pieces cut from the three Quiver chart islands (`art/crown-harbor.svg`, `verdant-cay.svg`, `cinder-key.svg`), sized to the captain:
+- towns, keeps and a landmark chapel;
+- forests, lone tree clumps and boulders;
+- Crown's snow peaks;
+- lookout towers and docks.
+
+A house is 34–40 map px wide; the captain is about 29 px tall.
+- **Cutting.** `tools/islandmap/kit.mjs` cuts each piece from a box in its source, or names a single tree's shapes, and draws `docs/assets/islandmap/kit-sheet.svg`.
+- **Choosing.** `KIT_STYLE` in `map.mjs` picks each island's pieces.
+- **Still recipe.** Coasts, ground, roads, Cinder's peaks and volcano, the glassworks and the camps.
+- **Cliffs.** South-facing shores carry taller slate cliffs. They hang over the sand, which the captain never reaches: `landPoint` stops him at 0.9 of the coast.
+- **Docks.** Each dock runs from the landing along its drawn deck, mirrored toward the basin.
+- **Cost.** A forest is drawn in a handful of paths rather than one shape per tree. On the Pixel 8 Pro, Crown Harbor ashore renders at a 16–20 ms median frame, against 19–22 ms for the recipe map.
+
+Evidence: `docs/assets/islandmap/crown-harbor-kit-before-after.png`, `kit-island-maps.png`, `docs/assets/mobile/phone-crown-kit-map.png`. The pieces are the chart art already paid for, so no credits were spent.
+
 **Harbour contract.** Each map cuts a harbour into its coast:
 - a round basin of radius `r` on the anchorage;
 - a funnel channel to the sea, `w` wide at the basin and `2.4 w` wide at its mouth `(mx, my)`;
@@ -325,6 +341,7 @@ Nothing merges without: tests green, `mobile:check` green, and a device capture 
    - **The chart script split into modules: done 2026-12-09.** `world.luau` was 2,583 lines and at the Luau type checker's limit: two more artboard inputs failed with "Code is too complex to typecheck". It is now 1,214 lines of state, hooks, voyages and taps. Geometry, sea routes, the camera, voyages, art and the drawing for each map state moved into nine modules in `app/chart/`, each with its own type-check budget. Island art comes in through numbered slots in atlas order (`chart1`–`chart14`, `map1`–`map14`), so a new island's art is one line in `scene.rml`. No behaviour changed. `rive app --verify` is clean, 749 tests pass, `npm run mobile:check` passes, and the Pixel 8 Pro showed the chart, the check-in and Crown Harbor ashore, connected.
      - **Per-island files.** rive-android 11.17 can load a second `.riv` and hand one of its artboards to the chart through a view-model artboard property (`File.createBindableArtboardByName`, `ViewModelInstance.getArtboardProperty`), and a `NestedArtboard`'s artboard is bindable in RML. Luau cannot draw such an artboard itself, so an island map loaded that way would sit in the scene under the script, placed by numbers the script publishes. Not built: it is the spike to run before the island maps outgrow one file (plan §3.3).
    - **The captain rig: done 2026-12-09** (Part A §1, "Rigged"). Five rigged facings with `Walk` and `Idle` timelines, driven from the map script, and a clearer silhouette (shorter coat, breeches, smaller brim). Checked on the Pixel 8 Pro. The header medallion (`Captain` `0:15`) is still the hand-drawn art with the long coat.
+   - **The island maps redrawn with the hand-drawn kit: done 2026-12-09** (Part A §2, "Redrawn"). Towns, keeps, forests, peaks, trees, rocks, towers and docks on all six maps are pieces cut from the Quiver chart art, at the captain's scale. Crown Harbor was checked on the Pixel 8 Pro: it is no slower than the recipe map. The other five were checked headless only. Still recipe: Cinder Key's peaks and volcano (its art draws them in shapes shared with the land), the glassworks and the camps.
    - **Next app slice:** the port sheet, real data and intelligence ages in a native sheet, replacing the Rive card's facts.
 6. **Glassport chart art** — Phase 3, through the generator, along with the chart art for every Tier 1 island.
 7. **Portrait layout** — waits for the client split (plan §4.3). Native screens make this a layout question, not a Rive artboard question.

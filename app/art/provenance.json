@@ -116,7 +116,7 @@
   },
   "islandMaps": {
     "created": "2026-12-07",
-    "generator": "tools/islandmap/map.mjs (geometry.mjs, glyphs.mjs, palettes.mjs): reads the atlas in src/world/atlas.ts and writes a plan-view map with three-quarter glyphs lit from the upper left, navy ink, deterministic per island (mulberry32 seeded by the island id); each SVG converted once with `rive svg` (Rive CLI 1.13.0)",
+    "generator": "tools/islandmap/map.mjs (geometry.mjs, glyphs.mjs, palettes.mjs, kit.mjs): reads the atlas in src/world/atlas.ts and writes a plan-view map with three-quarter pieces lit from the upper left, navy ink, deterministic per island (mulberry32 seeded by the island id); each SVG converted once with `rive svg` (Rive CLI 1.13.0)",
     "artboards": {
       "CrownHarborMap": "0:30",
       "VerdantCayMap": "0:31",
@@ -136,7 +136,14 @@
     "contract": "1600 x 1100 base units, drawn by world.luau at x10 from shore point (0, 0). The atlas coastline is the 1.0 shell; shoal at 1.14 and 1.07, wet sand 1.0, dry sand 0.975, land 0.93. Every site, the anchorage and the landing are drawn on their atlas points.",
     "harbour": "Each map cuts a round basin on the anchorage and a funnel channel (w at the basin, 2.4w at the mouth) out to sea along the bearing from the island centre. The generator prints the table that world.luau keeps as `harbours`; regenerate both together.",
     "palette": "One palette per biome in palettes.mjs, sampled from the chart art (crown-harbor.svg, verdant-cay.svg, cinder-key.svg) and the shore paints in world.luau; the water colours are shared.",
-    "credits": "None. No `rive illustrate` call was made for the island maps.",
-    "regenerate": "`node --experimental-strip-types tools/islandmap/map.mjs` rewrites docs/assets/islandmap/<id>-map.svg (`--island=<id>` for one). Copy the SVG to app/art and re-run `rive svg` over app/art/<id>-map.rml; that replaces the artboard and drops Editor edits. Keep the artboard id, x/y stage position, styleId and ComponentAsset, and paste the printed harbour table into world.luau."
+    "credits": "None. No `rive illustrate` call was made for the island maps; the kit reuses the three chart islands' existing Quiver art.",
+    "regenerate": "`node --experimental-strip-types tools/islandmap/map.mjs --island=<id>` rewrites docs/assets/islandmap/<id>-map.svg (without --island it writes every atlas island, most of which have no map artboard yet). `node tools/islandmap/kit.mjs` redraws kit-sheet.svg. Copy the SVG to app/art and re-run `rive svg` over app/art/<id>-map.rml; that replaces the artboard and drops Editor edits. Keep the artboard id, x/y stage position, styleId and ComponentAsset, and paste the printed harbour table into app/chart/sea.luau (`harbours`).",
+    "kit": {
+      "redrawn": "2026-12-09",
+      "what": "The six maps draw their towns, keeps, forests, peaks, lone trees, boulders, lookout towers and docks with the hand-drawn kit: pieces cut from the Quiver chart art (crown-harbor.svg, verdant-cay.svg, cinder-key.svg) by tools/islandmap/kit.mjs, sized to the captain (a house 34-40 map px wide, the captain about 29 tall). Per-island choices are KIT_STYLE in map.mjs; the coast, ground, roads, sites without a kit piece and the volcanic peaks are still the recipe glyphs. South-facing shores carry taller slate cliffs; the captain walks no further than 0.9 of the coast (sea.luau landPoint), so they never meet his feet.",
+      "pieces": "kit.mjs cuts a piece by a box in the source's 512-unit space (every shape wholly inside, small shapes only where they touch the large ones, with per-piece drop/keep lists) or by naming shapes outright (a single tree). Circles and ellipses are read as paths. Placement bakes the size into the path data: Quiver writes every command relative after the opening moveto, so only that point moves. docs/assets/islandmap/kit-sheet.svg shows every piece.",
+      "cost": "A forest is a handful of paths (all trunks in one, two crown paths and one cap path per row) rather than a shape per tree: on the Pixel 8 Pro, walking Crown Harbor renders 320-350 frames in five seconds at a 16-20 ms median (the recipe map: 315-340 at 19-22 ms). docs/assets/mobile/phone-crown-kit-map.png.",
+      "evidence": "docs/assets/islandmap/crown-harbor-kit-before-after.png, kit-island-maps.png"
+    }
   }
 }

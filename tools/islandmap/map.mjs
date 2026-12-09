@@ -15,7 +15,9 @@
  * rx 672, ry 462; land fills the 0.93 shell and never passes the 1.0 shell.
  * The look is a plan-view map with three-quarter glyphs (peaks, trees and
  * houses stand up the screen), lit from the upper left, inked in navy, in a
- * palette sampled from the chart art.
+ * palette sampled from the chart art. Islands in KIT_STYLE draw their town,
+ * forests, peaks and lone trees with the hand-drawn kit cut from the chart
+ * art (kit.mjs), at the captain's scale; the rest use the recipe glyphs.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -24,6 +26,7 @@ import { WORLD_ATLAS } from "../../src/world/atlas.ts";
 import * as G from "./geometry.mjs";
 import * as Y from "./glyphs.mjs";
 import { PALETTES } from "./palettes.mjs";
+import { kitPiece, placeKit, stampKit } from "./kit.mjs";
 
 const args = Object.fromEntries(
   process.argv.slice(2).map((arg) => {
@@ -41,6 +44,66 @@ export const ARTBOARDS = {
   glassport: "GlassportMap",
   "gulls-rest": "GullsRestMap",
   brinewatch: "BrinewatchMap",
+};
+
+/**
+ * The kit pieces an island is drawn with (kit.mjs). The captain stands about
+ * 29 map px tall, so a kit house is 34-40 px wide and a tree 20-28.
+ */
+/**
+ * `forest` stamps one tree by its shapes: `under` (trunks) once beneath the
+ * whole forest, `crown` row by row in two alternating paths, `top` (a snow
+ * cap, a highlight) on a `share` of the trees, unstroked; `split` draws each
+ * half-row's tops with its crowns, for tops wide enough to cross a neighbour.
+ */
+const SNOW_FOREST = { tree: "snowPine", under: [2], crown: 0, top: [1], share: 0.35 };
+const PINE_FOREST = { tree: "greenPine", under: [1], crown: 0, top: [], share: 0 };
+const ROUND_FOREST = { tree: "roundTree", under: [1], crown: 2, top: [], share: 0 };
+const ROCKS = ["boulder", "boulders"];
+const KIT_STYLE = {
+  "crown-harbor": {
+    houses: ["houseBlueA", "houseBlueB", "houseBlueC", "houseBlueD"],
+    keep: "castle",
+    keepScale: 1.15,
+    trees: ["pine", "pine", "snowPine"],
+    forest: SNOW_FOREST,
+    peak: "snowPeak",
+    tower: "stoneTower",
+    dock: ["crownDock", "verdantDock"],
+    rocks: ROCKS,
+  },
+  "verdant-cay": {
+    houses: ["houseOrangeA", "houseOrangeB", "houseOrangeC", "houseLong"],
+    landmark: "chapel",
+    keep: "stoneTower",
+    keepScale: 0.46,
+    trees: ["roundTree", "roundTree", "greenPine"],
+    forest: ROUND_FOREST,
+    tower: "stoneTower",
+    dock: ["verdantDock"],
+    rocks: ROCKS,
+  },
+  "cinder-key": {
+    houses: ["houseRedA", "houseRedB"],
+    keep: "watchtower",
+    keepScale: 0.36,
+    trees: ["greenPine"],
+    forest: PINE_FOREST,
+    tower: "watchtower",
+    dock: ["cinderDock", "verdantDock"],
+    rocks: ROCKS,
+  },
+  glassport: {
+    houses: ["houseBlueA", "houseBlueB", "houseBlueC", "houseBlueD"],
+    landmark: "chapel",
+    trees: ["roundTree", "greenPine"],
+    forest: ROUND_FOREST,
+    tower: "stoneTower",
+    dock: ["crownDock", "verdantDock"],
+    rocks: ROCKS,
+  },
+  "gulls-rest": { trees: ["greenPine"], forest: PINE_FOREST, tower: "stoneTower", dock: ["cinderDock", "verdantDock"], rocks: ROCKS },
+  brinewatch: { trees: ["greenPine", "roundTree"], forest: PINE_FOREST, dock: ["verdantDock"], rocks: ROCKS },
 };
 
 const { CX, CY } = G;
@@ -117,6 +180,7 @@ function harbourShape(map, h, grow, shellK, random) {
 
 function compose(island) {
   const P = PALETTES[island.biome];
+  const kit = KIT_STYLE[island.id];
   const map = island.map;
   const random = G.rng(G.hashSeed(island.id));
   const anchor = base(map.anchorage);
@@ -196,7 +260,24 @@ function compose(island) {
           return [p.point[0], p.point[1] + p.height * fade];
         });
         const band = G.clampToShell(map, [...top, ...bottom.reverse()], 0.995);
-        add("land", { d: G.polyD(band), fill: P.rockShade, stroke: P.ink, width: 1 });
+        add("land", { d: G.polyD(band), fill: P.rockShade, stroke: P.ink, width: kit ? 1.6 : 1 });
+        if (kit) {
+          // Slate faces, as in the chart art: lit planes leaning into the
+          // light, dark clefts between them.
+          let lit = "";
+          let clefts = "";
+          for (let i = 1; i < run.length - 3; i += 2 + Math.floor(random() * 3)) {
+            const j = Math.min(run.length - 2, i + 1 + Math.floor(random() * 2));
+            const down = (k, t) => [run[k].point[0], run[k].point[1] + run[k].height * Math.min(1, k / 4, (run.length - 1 - k) / 4) * t];
+            const face = G.clampToShell(map, [down(i, 0.1), down(j, 0.1), down(j, random.range(0.55, 0.85)), down(i, random.range(0.75, 0.95))], 0.99);
+            lit += G.polyD(face);
+            const [x, y] = down(j, 0.15);
+            const [, yb] = down(j, 0.9);
+            clefts += `M${x.toFixed(1)} ${y.toFixed(1)}L${(x + random.range(-1.2, 1.2)).toFixed(1)} ${yb.toFixed(1)}`;
+          }
+          add("land", { d: lit || "M0 0", fill: P.rock });
+          add("land", { d: clefts || "M0 0", stroke: P.ink, width: 1.1 });
+        }
         let cracks = "";
         for (let i = 2; i < run.length - 2; i += 3) {
           const [x, y] = run[i].point;
@@ -211,7 +292,9 @@ function compose(island) {
       const a = (i / landShell.length) * Math.PI * 2;
       const facing = Math.sin(a);
       const ok = facing > 0.25 && !gaps.some((g) => near(a, g));
-      if (ok) run.push({ point: landShell[i], height: 6 + 9 * facing * (0.8 + 0.4 * Math.sin(a * 7)) });
+      // The captain walks no further than 0.9 of the coast (sea.luau
+      // landPoint), so a tall kit cliff over the sand never meets his feet.
+      if (ok) run.push({ point: landShell[i], height: (kit ? 10 + 20 * facing : 6 + 9 * facing) * (0.8 + 0.4 * Math.sin(a * 7)) });
       else flush();
     }
     flush();
@@ -446,7 +529,24 @@ function compose(island) {
   add("harbour", { d: G.smoothD(harbourShape(map, harbour, 0, 1.05, G.rng(G.hashSeed(`${island.id}:harbour`)))), fill: P.shoal });
   add("harbour", { d: G.smoothD(G.blob(harbour.at[0], harbour.at[1] + 4, harbour.r * 0.62, harbour.r * 0.48, hr, 0.15)), fill: P.deep });
 
-  {
+  // A kit dock runs from the landing along its drawn deck (mirrored to face
+  // the basin): the island's first dock, at the shortest deck, that ends in
+  // the harbour. Failing all, the pier is built plank by plank.
+  const dockFits = (() => {
+    for (const name of kit?.dock ?? []) {
+      const piece = kitPiece(name);
+      const [ddx, ddy] = piece.deck;
+      const mirror = Math.sign(harbour.at[0] - landing[0]) !== Math.sign(ddx);
+      for (let deck = 40; deck <= 95; deck += 5) {
+        const k = deck / Math.hypot(ddx, ddy);
+        const end = [landing[0] + (mirror ? -ddx : ddx) * k, landing[1] + ddy * k];
+        if (inHarbour(harbour, end, -14)) return { name, width: (piece.box.x1 - piece.box.x0) * k, mirror };
+      }
+    }
+    return null;
+  })();
+  if (dockFits) add("harbour", ...placeKit(dockFits.name, landing[0], landing[1], dockFits.width, { mirror: dockFits.mirror }));
+  else {
     const dx = harbour.at[0] - landing[0];
     const dy = harbour.at[1] - landing[1];
     const len = Math.hypot(dx, dy) || 1;
@@ -495,6 +595,38 @@ function compose(island) {
     if (G.polygonArea(mass) < 600) continue;
     covered.push(mass);
     add("masses", { d: G.cloudD(mass, 14, 0.5), fill: P.canopy, stroke: P.ink, width: 1.1 });
+    if (kit) {
+      // Kit trees in staggered rows, back to front, with clearings. A forest
+      // is drawn in few paths, since each stroked path costs a phone a draw:
+      // every trunk in one path under the rest; per row, the crowns in two
+      // paths (alternate trees, so no two crowns in a path overlap) and the
+      // snow caps, unstroked, in a third.
+      const box = G.bounds(mass);
+      const w = 28;
+      const dx = w * 0.72;
+      const dy = w * 0.5;
+      const F = kit.forest;
+      const crown = (set) => stampKit(F.tree, set, { only: [F.crown] });
+      const tops = (set) => (F.top.length ? stampKit(F.tree, set, { only: F.top, bare: true }) : []);
+      const all = [];
+      const rows = [];
+      for (let row = 0, y = box.minY + dy; y < box.maxY + w * 0.2; row += 1, y += dy) {
+        const crowns = [[], []];
+        const topped = [[], []];
+        for (let col = 0, x = box.minX + (row % 2) * dx * 0.5; x < box.maxX; col += 1, x += dx) {
+          const at = [x + random.range(-dx, dx) * 0.22, y + random.range(-dy, dy) * 0.3];
+          if (!G.insidePolygon(mass, [at[0], at[1] - 3]) || random.chance(0.08)) continue;
+          const tree = { x: at[0], y: at[1], width: w * random.range(0.84, 1.16), mirror: random.chance(0.5) };
+          all.push(tree);
+          crowns[col % 2].push(tree);
+          if (random.chance(F.share)) topped[F.split ? col % 2 : 0].push(tree);
+        }
+        if (F.split) rows.push(...crown(crowns[0]), ...tops(topped[0]), ...crown(crowns[1]), ...tops(topped[1]));
+        else rows.push(...crown(crowns[0]), ...crown(crowns[1]), ...tops(topped[0]));
+      }
+      add("masses", ...stampKit(F.tree, all, { only: F.under }), ...rows);
+      continue;
+    }
     const ring = G.resample(mass, 12);
     for (let i = 0; i < ring.length; i += 1) {
       const p = ring[i];
@@ -554,7 +686,10 @@ function compose(island) {
       while (h > 18 && G.shoreFraction(map, [x, y - h]) > 1.04) h *= 0.9;
       placed.push({ x, y, w, h });
     }
-    for (const p of placed) object(p.y, Y.peak(p.x, p.y, p.w, p.h, P, random, { snow: P.peakSnow }));
+    for (const p of placed) {
+      if (kit?.peak) object(p.y, placeKit(kit.peak, p.x, p.y + 4, Math.min(p.w, p.h / 0.87) * 1.1, { mirror: random.chance(0.5) }));
+      else object(p.y, Y.peak(p.x, p.y, p.w, p.h, P, random, { snow: P.peakSnow }));
+    }
   }
   for (const t of terrain.filter((t) => t.kind === "hill")) {
     const count = Math.max(2, Math.min(5, Math.round(t.r / 40)));
@@ -609,11 +744,14 @@ function compose(island) {
     }[island.id];
     const R = town.r;
     const c = town.at;
+    // Kit houses stand about three times the recipe houses' size, so they
+    // sit further apart and further from the lanes.
+    const H = kit ? { size: [34, 40], step: 30, side: 21, apart: 31, ring: [0.72, 0.52] } : { size: [12, 15.5], step: 15, side: 11, apart: 14.5, ring: [0.58, 0.42] };
     // Lanes: a ring and spokes, drawn as roads under the houses.
     const ring = [];
     for (let i = 0; i < 24; i += 1) {
       const a = (i / 24) * Math.PI * 2;
-      ring.push([c[0] + Math.cos(a) * R * 0.58, c[1] + Math.sin(a) * R * 0.42]);
+      ring.push([c[0] + Math.cos(a) * R * H.ring[0], c[1] + Math.sin(a) * R * H.ring[1]]);
     }
     add("paths", { d: G.smoothD(ring), stroke: P.roadEdge, width: 5.4 });
     add("paths", { d: G.smoothD(ring), stroke: P.road, width: 3.6 });
@@ -633,38 +771,54 @@ function compose(island) {
     add("paths", { d: G.ellipseD(c[0], c[1] + 2, R * 0.22, R * 0.15), fill: P.road, stroke: P.roadEdge, width: 1.2 });
     // The centrepiece stands just north of the square.
     const keepAt = [c[0], c[1] - R * 0.12];
-    const keepR = style === "castle" ? R * 0.42 : R * 0.18;
-    if (style === "castle") for (const item of Y.castle(keepAt[0], keepAt[1], R * 0.7, P)) object(item.y, item.parts);
-    if (style === "tower") object(keepAt[1], Y.roundTower(keepAt[0], keepAt[1], 16, 30, P, { stoneColor: "#B8B2A2" }));
-    if (style === "watchtower") object(keepAt[1], Y.watchtower(keepAt[0], keepAt[1], 18, P));
-    if (style === "glassworks") object(keepAt[1], Y.glassworks(keepAt[0], keepAt[1], 30, P));
+    // A kit town's glassworks is drawn at its houses' scale, 58 wide.
+    const keepR = style === "castle" ? R * 0.42 : kit && style === "glassworks" ? 40 : R * 0.18;
+    // A kit keep is a box the houses stay out of: in front of it they would
+    // hide its gate; behind it they peek over its walls.
+    const keepW = R * (kit?.keepScale ?? 1);
+    const keepBox = kit?.keep ? kitPiece(kit.keep).box : null;
+    const keepH = keepBox ? (keepW * (keepBox.y1 - keepBox.y0)) / (keepBox.x1 - keepBox.x0) : 0;
+    const blocksKeep = (p) => kit?.keep && Math.abs(p[0] - keepAt[0]) < keepW / 2 + 16 && p[1] > keepAt[1] - keepH * 0.5 && p[1] < keepAt[1] + 30;
+    if (kit?.keep) object(keepAt[1], placeKit(kit.keep, keepAt[0], keepAt[1], keepW));
+    else if (kit && style === "glassworks") object(keepAt[1], Y.glassworks(keepAt[0], keepAt[1], 58, P));
+    else if (style === "castle") for (const item of Y.castle(keepAt[0], keepAt[1], R * 0.7, P)) object(item.y, item.parts);
+    else if (style === "tower") object(keepAt[1], Y.roundTower(keepAt[0], keepAt[1], 16, 30, P, { stoneColor: "#B8B2A2" }));
+    else if (style === "watchtower") object(keepAt[1], Y.watchtower(keepAt[0], keepAt[1], 18, P));
+    else if (style === "glassworks") object(keepAt[1], Y.glassworks(keepAt[0], keepAt[1], 30, P));
     // Houses along the lanes, both sides, never on the square or each other.
     const homes = [];
     const along = [];
     for (const [a, b] of lanes) {
       const len = dist(a, b);
-      for (let s = R * 0.26; s < len; s += 15) along.push({ a, b, s, len });
+      for (let s = R * 0.26; s < len; s += H.step) along.push({ a, b, s, len });
     }
     for (let i = 0; i < ring.length; i += 1) along.push({ a: ring[i], b: ring[(i + 1) % ring.length], s: 0, len: dist(ring[i], ring[(i + 1) % ring.length]) });
     for (const spot of along) {
       const ux = (spot.b[0] - spot.a[0]) / spot.len;
       const uy = (spot.b[1] - spot.a[1]) / spot.len;
       for (const side of [-1, 1]) {
-        const p = [spot.a[0] + ux * spot.s - uy * side * 11, spot.a[1] + uy * spot.s + ux * side * 11];
-        if (dist(p, c) > R * 0.95 || dist(p, keepAt) < keepR + 6 || Math.abs(p[0] - c[0]) < R * 0.24 && Math.abs(p[1] - c[1]) < R * 0.18) continue;
-        if (inHarbour(harbour, p, 10) || !onLand(p, 0.86) || homes.some((h) => dist(h, p) < 14.5)) continue;
+        const p = [spot.a[0] + ux * spot.s - uy * side * H.side, spot.a[1] + uy * spot.s + ux * side * H.side];
+        if (dist(p, c) > R * (kit ? 1.15 : 0.95) || (kit?.keep ? blocksKeep(p) : dist(p, keepAt) < keepR + 6) || Math.abs(p[0] - c[0]) < R * 0.24 && Math.abs(p[1] - c[1]) < R * 0.18) continue;
+        if (inHarbour(harbour, p, kit ? 18 : 10) || !onLand(p, 0.86) || homes.some((h) => dist(h, p) < H.apart)) continue;
         if (!random.chance(0.85)) continue;
         homes.push(p);
       }
     }
-    for (const p of homes) object(p[1], Y.house(p[0], p[1], random.range(12, 15.5), P, random));
+    // The town's landmark (a chapel) takes the house nearest the square.
+    const landmarkAt = kit?.landmark && homes.length ? homes.reduce((best, p) => (dist(p, c) < dist(best, c) ? p : best)) : null;
+    const home = (p) => {
+      if (!kit) return Y.house(p[0], p[1], random.range(...H.size), P, random);
+      const name = p === landmarkAt ? kit.landmark : kit.houses[Math.floor(random() * kit.houses.length)];
+      return placeKit(name, p[0], p[1], random.range(...H.size) * (p === landmarkAt ? 1.15 : 1), { mirror: random.chance(0.4) });
+    };
+    for (const p of homes) object(p[1], home(p));
     // A harbour quarter: a few houses on the landing road.
     for (let i = 0; i < 4; i += 1) {
       const t = random.range(0.25, 0.85);
       const p = [c[0] + (landing[0] - c[0]) * t + random.range(-16, 16), c[1] + (landing[1] - c[1]) * t + random.range(-12, 12)];
-      if (dist(p, c) < R || inHarbour(harbour, p, 12) || homes.some((h) => dist(h, p) < 13) || !onLand(p, 0.86)) continue;
+      if (dist(p, c) < R || inHarbour(harbour, p, kit ? 18 : 12) || homes.some((h) => dist(h, p) < H.apart - 1.5) || !onLand(p, 0.86)) continue;
       homes.push(p);
-      object(p[1], Y.house(p[0], p[1], random.range(12, 15), P, random));
+      object(p[1], home(p));
     }
   }
 
@@ -684,6 +838,7 @@ function compose(island) {
       else if (n.includes("signal")) parts = Y.beacon(gx, gy, w * 0.8, P);
       else if (n.includes("broken")) parts = Y.roundTower(gx, gy, w * 0.5, w * 0.8, P, { broken: true, stoneColor: P.wallShade });
       else if (island.biome === "volcanic") parts = Y.watchtower(gx, gy, w * 0.7, P);
+      else if (kit?.tower) parts = placeKit(kit.tower, gx, gy, w * 0.85);
       else parts = Y.roundTower(gx, gy, w * 0.5, w * 0.95, P);
     } else if (s.kind === "spring") {
       if (n.includes("falls")) parts = Y.falls(gx, gy, w, P);
@@ -711,9 +866,22 @@ function compose(island) {
   // ---- Lone trees, boulders and tufts on open ground.
   const box = { minX: 120, minY: 80, maxX: 1480, maxY: 1020 };
   const open = (p) => freeAt(p, 6) && !isCovered(p) && !inHarbour(harbour, p, 16);
-  const loneCount = { alpine: 30, verdant: 40, volcanic: 22, temperate: 36, granite: 14, marsh: 24 }[island.biome];
-  for (const p of G.scatter(random, box, loneCount, 26, open)) object(p[1], Y.tree(p[0], p[1], random.range(6, 8), P, random));
-  for (const p of G.scatter(random, box, island.biome === "granite" ? 40 : 18, 30, open)) object(p[1], Y.stone(p[0], p[1], random.range(3, 5.5), P));
+  const loneCount = Math.round({ alpine: 30, verdant: 40, volcanic: 22, temperate: 36, granite: 14, marsh: 24 }[island.biome] * (kit ? 1.2 : 1));
+  for (const p of G.scatter(random, box, loneCount, kit ? 44 : 26, open)) {
+    if (!kit) {
+      object(p[1], Y.tree(p[0], p[1], random.range(6, 8), P, random));
+      continue;
+    }
+    // A clump of one to three kit trees, back to front.
+    const clump = [p];
+    for (let i = random.range(0, 2.6); i >= 1; i -= 1) clump.push([p[0] + random.range(-14, 14), p[1] + random.range(-9, 5)]);
+    clump.sort((a, b) => a[1] - b[1]);
+    object(p[1], clump.flatMap((q) => placeKit(kit.trees[Math.floor(random() * kit.trees.length)], q[0], q[1], random.range(17, 24), { mirror: random.chance(0.5) })));
+  }
+  for (const p of G.scatter(random, box, island.biome === "granite" ? 40 : 18, 30, open)) {
+    if (kit?.rocks) object(p[1], placeKit(kit.rocks[Math.floor(random() * kit.rocks.length)], p[0], p[1], random.range(10, 18), { mirror: random.chance(0.5) }));
+    else object(p[1], Y.stone(p[0], p[1], random.range(3, 5.5), P));
+  }
   let tufts = "";
   for (const p of G.scatter(random, box, 220, 16, open)) tufts += Y.tuft(p[0], p[1], random.range(1.6, 2.4), P.tuft)[0].d;
   add("ground", { d: tufts, stroke: P.tuft, width: 0.9 });
@@ -726,6 +894,7 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/'/g, "&apos;");
 
 function toSvg(island, { layers, objects }) {
   const el = (e) => {
+    if (e.raw) return e.raw;
     const attrs = [`d="${e.d}"`, `fill="${e.fill ?? "none"}"`];
     if (e.stroke) attrs.push(`stroke="${e.stroke}"`, `stroke-width="${e.width ?? 1}"`, `stroke-linejoin="round"`, `stroke-linecap="round"`);
     return `<path ${attrs.join(" ")}/>`;
