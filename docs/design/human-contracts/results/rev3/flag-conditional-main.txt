@@ -1,0 +1,6 @@
+COMMAND_TYPES ["character-action","issue-order","confirm-order","amend-order","cancel-order","retreat-battle","escape-ca
+capabilities flag-off ["character-action","issue-order","confirm-order","amend-order","cancel-order","retreat-battle","e
+capabilities flag-on  ["character-action","issue-order","confirm-order","amend-order","cancel-order","retreat-battle","e
+accept flag-off unknown-type: That command type is not supported. Supported types are character-action, issue-order, con
+decline flag-off unknown-type: That command type is not supported. Supported types are character-action, issue-order, co
+accept flag-on, unknown contract unknown-type: That command type is not supported. Supported types are character-action,

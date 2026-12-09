@@ -45,8 +45,8 @@ async function run(seed: number, kind: Kind, scenario: string) {
   const life = new Map<string, Life>();
   const per100 = new Array(Math.ceil(ticks / 100)).fill(0);
   const buyLimits: Record<string, number> = {};
-  let withdrawFailEvents = 0, provisionSales = 0; const failEventReasons: Record<string, number> = {}; const trades: Array<{ tick: number; qty: number; gross: number }> = [];
-  const losses: Array<{ id: string; units: number; bought: number; avgBuy: number | null; portId: string; docked: boolean; price: number; loss: number }> = [];
+  const withdrawCauses: Record<string, number> = {}; let withdrawFailEvents = 0, provisionSales = 0; const failEventReasons: Record<string, number> = {}; const trades: Array<{ tick: number; qty: number; gross: number }> = [];
+  const losses: Array<{ cancelTick: number; nextSaleTick?: number; nextSalePrice?: number; lossAtNextSale?: number; id: string; units: number; bought: number; avgBuy: number | null; portId: string; docked: boolean; price: number; loss: number }> = [];
   const peer = { humanOffers: 0, displaced: 0, reranked: 0, scored: 0, contested: 0, humanWins: 0, margins: [] as number[], humanCandidateNoNpc: 0 }; const split: Record<string, number> = {};
   const script = { acceptOk: 0, acceptFail: 0, decline: 0, declineFail: 0, buyOk: 0, buyFail: 0, travelOk: 0, travelFail: 0, lazyAccept: 0 };
   const failReasons: Record<string, number> = {}; const declineWhy: Record<string, number> = {};
@@ -65,8 +65,13 @@ async function run(seed: number, kind: Kind, scenario: string) {
     for (const e of events) {
       if (e.type in counts) counts[e.type]++;
       if (e.type === "player-command-failed" && String(e.data.reason ?? "").startsWith("the buyer can no longer fund")) withdrawFailEvents++;
+      if (e.type === "contract-cancelled" && e.data.reason === "buyer-cannot-fund") {
+        const k = e.data.contract as SupplyContract; const b = w.characters[k.buyerId]; const tr = b.factionId ? w.factions[b.factionId].treasury : 0; // end-of-tick state, one tick after the check
+        const key = tr < k.price ? "faction treasury below the price" : b.money < k.price ? "treasury covers it; allowance spent and purse below the price" : "treasury covers it; allowance spent, purse covers it";
+        withdrawCauses[key] = (withdrawCauses[key] ?? 0) + 1;
+      }
       if (e.type === "player-command-failed") { const r = String(e.data.reason ?? ""); failEventReasons[r] = (failEventReasons[r] ?? 0) + 1; }
-      if (e.type === "market-trade" && e.actorId === cmd && e.data.resource === "provisions") { if (e.data.direction === "bought") trades.push({ tick: e.tick, qty: Number(e.data.quantity), gross: Number(e.data.gross) }); else if (e.data.direction === "sold") provisionSales++; }
+      if (e.type === "market-trade" && e.actorId === cmd && e.data.resource === "provisions") { if (e.data.direction === "bought") trades.push({ tick: e.tick, qty: Number(e.data.quantity), gross: Number(e.data.gross) }); else if (e.data.direction === "sold") { provisionSales++; for (const l of losses) if (l.nextSaleTick === undefined && l.cancelTick < e.tick) { l.nextSaleTick = e.tick; l.nextSalePrice = Number(e.data.unitPrice); l.lossAtNextSale = l.avgBuy === null ? 0 : Math.round(l.units * (l.avgBuy - Number(e.data.unitPrice)) * 100) / 100; } } }
       const c = e.data.contract as SupplyContract | undefined;
       if (c && e.type === "contract-offered" && "displacedCarrierId" in e.data) { if (human(c.carrierId)) { peer.humanOffers++; if (e.data.displacedCarrierId) peer.displaced++; } else if (e.data.reranked) peer.reranked++; if (typeof e.data.humanScore === "number") { peer.scored++; if (typeof e.data.walkScore === "number") { peer.contested++; peer.margins.push(Math.round((e.data.humanScore - e.data.walkScore) * 1000) / 1000); if (e.data.humanScore > e.data.walkScore) peer.humanWins++; } else peer.humanCandidateNoNpc++; } }
       if (c && (e.type === "contract-fulfilled" || e.type === "contract-breached")) { const k = (human(c.carrierId) ? "human" : "npc") + (e.type === "contract-fulfilled" ? "Fulfilled" : "Breached"); split[k] = (split[k] ?? 0) + 1; }
@@ -124,6 +129,7 @@ async function run(seed: number, kind: Kind, scenario: string) {
         if (dec.ok) { keep([dec.event]); script.decline++; } else { script.declineFail++; reason(dec); }
         continue;
       }
+      if (scenario === "late" && c.offerExpiresTick !== undefined && w.tick < c.offerExpiresTick - LATE_BEFORE) continue; // the player checks in at the end of the window
       const voyage = loc === dest ? 0 : travelDuration(w, ch, dest);
       const target = c.quantity + provisionDemand(ch) * voyage;
       const need = Math.max(0, target - ch.cargo.provisions);
@@ -137,7 +143,6 @@ async function run(seed: number, kind: Kind, scenario: string) {
         if (res.ok) { keep([res.event]); script.decline++; declineWhy[why] = (declineWhy[why] ?? 0) + 1; } else { script.declineFail++; reason(res); }
         continue;
       }
-      if (scenario === "late" && c.offerExpiresTick !== undefined && w.tick < c.offerExpiresTick - LATE_BEFORE) continue; // the player checks in at the end of the window
       if (scenario === "afirst" || scenario === "late") {
         const allowance = humanBuyAllowance(w, ch, c);
         const res = submitCommand(w, { playerId, type: "accept-contract", contractId: c.id }, OPTS);
@@ -180,7 +185,7 @@ async function run(seed: number, kind: Kind, scenario: string) {
       const price = marketPrice(w, portId, "provisions");
       const units = Math.min(ch.cargo.provisions, bought);
       const avgBuy = bought > 0 ? cost / bought : null;
-      losses.push({ id: k.id, units: Math.round(units * 1000) / 1000, bought: Math.round(bought * 1000) / 1000, avgBuy: avgBuy === null ? null : Math.round(avgBuy * 1000) / 1000, portId, docked: !ch.travel, price: Math.round(price * 1000) / 1000, loss: avgBuy === null ? 0 : Math.round(units * (avgBuy - price) * 100) / 100 });
+      losses.push({ cancelTick: e.tick, id: k.id, units: Math.round(units * 1000) / 1000, bought: Math.round(bought * 1000) / 1000, avgBuy: avgBuy === null ? null : Math.round(avgBuy * 1000) / 1000, portId, docked: !ch.travel, price: Math.round(price * 1000) / 1000, loss: avgBuy === null ? 0 : Math.round(units * (avgBuy - price) * 100) / 100 });
     }
     const t = i + 1;
     // Checked right after the tick, before the post-tick hook and replies: those events are stamped with the next tick (world.tick has advanced),
@@ -210,7 +215,7 @@ async function run(seed: number, kind: Kind, scenario: string) {
   const treasury: Record<string, number> = {}; let treasuryTotal = 0;
   for (const f of Object.values(w.factions)) { treasury[f.id] = Math.round(f.treasury * 100) / 100; treasuryTotal += f.treasury; }
   const econ = { counts, split, portChanges, shortageTicks, treasuryTotal: Math.round(treasuryTotal * 100) / 100, treasury, cmdMoney: Math.round(w.characters[cmd].money * 100) / 100, moneyTotal: Math.round(Object.values(w.characters).reduce((n, c) => n + c.money, 0) * 100) / 100 };
-  return { withdrawFailEvents, failEventReasons, provisionSales, losses, buyLimits, peer, w, cmd, playerId, log, life, per100, script, failReasons, declineWhy, opened, drops, tabs, requestAtOffer, econ, replay, pins, firstHumanOffer };
+  return { withdrawCauses, withdrawFailEvents, failEventReasons, provisionSales, losses, buyLimits, peer, w, cmd, playerId, log, life, per100, script, failReasons, declineWhy, opened, drops, tabs, requestAtOffer, econ, replay, pins, firstHumanOffer };
 }
 
 const lt = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -379,7 +384,7 @@ for (const seed of seeds) {
       onEqualsHook: onVsHook,
       replay: { base: base.replay, on: on.replay, hook: hook.replay },
       threads: { openers: cOpen.length, tabs: hook.tabs, requestAtOffer: hook.requestAtOffer, drops: hook.drops.filter((d) => d.topic === "contract").length, dropReasons: hook.drops.filter((d) => d.topic === "contract").reduce((m: Record<string, number>, d) => { m[d.reason] = (m[d.reason] ?? 0) + 1; return m; }, {}), numbersChecked },
-      accept: { accepted: mine.filter(([, l]) => l.acceptedTick !== undefined).length, withdrawn: on.withdrawFailEvents, failEventReasons: on.failEventReasons }, loss: { items: on.losses, provisionSales: on.provisionSales }, nlnDrops, nlnDropRows,
+      accept: { causes: on.withdrawCauses, accepted: mine.filter(([, l]) => l.acceptedTick !== undefined).length, withdrawn: on.withdrawFailEvents, failEventReasons: on.failEventReasons }, loss: { items: on.losses, provisionSales: on.provisionSales }, nlnDrops, nlnDropRows,
       peer: on.peer, buyLimits: on.buyLimits, afirst: { buysHist, allowHist, byBuys }, rev2, checks, violations: viol,
     }));
   }
