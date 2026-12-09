@@ -1,9 +1,9 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { transplantGovernorSeats } from "./governor.ts";
+import { exportGovernorSeats, importGovernorSeats, transplantGovernorSeats } from "./governor.ts";
 import { normalizeWorldState, stateHash } from "./state.ts";
-import { replayWithSilentStarts } from "./tick-start.ts";
+import { markEventPreStart, replayWithSilentStarts, unexpectedBetweenTickType } from "./tick-start.ts";
 import type { SimEvent, WorldState } from "./types.ts";
 
 /** Largest event-feed page a player may request in one read. */
@@ -15,6 +15,32 @@ export const EVENT_FEED_PAGE_LIMIT = 200;
 export const CHECK_IN_READ_CAP = 40_000;
 /** Page size used when a request does not ask for one. */
 export const EVENT_FEED_PAGE_DEFAULT = 100;
+/**
+ * How many ticks of events the store keeps behind the newest tick: the 180-tick
+ * check-in window (`CHECK_IN_TICKS`, `dashboard/view-model.ts`; a literal here,
+ * the sim does not import the dashboard). Events after the latest snapshot are
+ * always kept, whatever their age. Events after the previous snapshot
+ * (the fallback) are kept too, so a hash mismatch can replay from it.
+ */
+export const EVENT_WINDOW_TICKS = 180;
+/** Window mode keeps the latest snapshot and the one before it, so recover has a fallback. */
+export const SNAPSHOTS_KEPT = 2;
+
+export interface AppendTickOptions {
+  /** Front events from `runTick` that precede the silent start (deaths and their news). */
+  leadingCount?: number;
+  /** This append is a between-tick command, briefing, or conversation write, not a `runTick` batch. */
+  betweenTicks?: boolean;
+}
+
+export interface WorldStoreOptions {
+  /**
+   * Keep every snapshot and every event, as the store did before it became a
+   * window. Off by default. For debugging and for the reporting CLI.
+   */
+  archive?: boolean;
+  windowTicks?: number;
+}
 
 export interface RecoveryResult {
   state: WorldState;
@@ -36,6 +62,7 @@ interface EventRow {
   target_id: string | null;
   settlement_id: string | null;
   data_json: string;
+  pre_start: number | null;
 }
 
 function typeFilter(omitTypes: readonly string[]): { clause: string; params: string[] } {
@@ -46,8 +73,12 @@ function typeFilter(omitTypes: readonly string[]): { clause: string; params: str
 
 export class WorldStore {
   readonly database: DatabaseSync;
+  private readonly archive: boolean;
+  private readonly windowTicks: number;
 
-  constructor(path: string) {
+  constructor(path: string, options: WorldStoreOptions = {}) {
+    this.archive = options.archive === true;
+    this.windowTicks = options.windowTicks ?? EVENT_WINDOW_TICKS;
     mkdirSync(dirname(path), { recursive: true });
     this.database = new DatabaseSync(path);
     this.database.exec("PRAGMA journal_mode = WAL");
@@ -61,7 +92,8 @@ export class WorldStore {
         actor_id TEXT,
         target_id TEXT,
         settlement_id TEXT,
-        data_json TEXT NOT NULL
+        data_json TEXT NOT NULL,
+        pre_start INTEGER
       );
       CREATE INDEX IF NOT EXISTS events_tick_index ON events(tick);
       CREATE INDEX IF NOT EXISTS events_type_index ON events(type);
@@ -76,7 +108,36 @@ export class WorldStore {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS snapshot_seats (
+        sequence INTEGER PRIMARY KEY,
+        seats_json TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS feeding_counts (
+        actor_id TEXT PRIMARY KEY,
+        worked INTEGER NOT NULL DEFAULT 0,
+        voyages INTEGER NOT NULL DEFAULT 0,
+        battles INTEGER NOT NULL DEFAULT 0
+      );
     `);
+    // Lifetime counts used to be read from the whole log. The log is a window now,
+    // so they are kept as a running total. A store written before this table
+    // existed is counted once, from the events it still has.
+    const eventCols = this.database.prepare("PRAGMA table_info(events)").all() as Array<{ name: string }>;
+    if (!eventCols.some((column) => column.name === "pre_start")) {
+      this.database.exec("ALTER TABLE events ADD COLUMN pre_start INTEGER");
+    }
+    const counted = this.database.prepare("SELECT value FROM metadata WHERE key = 'feeding-counts'").get();
+    if (!counted) {
+      this.database.exec(`
+        INSERT INTO feeding_counts(actor_id, worked, voyages, battles)
+        SELECT actor_id,
+               SUM(type = 'worked'), SUM(type = 'travel-started'), SUM(type = 'battle-resolved')
+        FROM events
+        WHERE actor_id IS NOT NULL AND type IN ('worked', 'travel-started', 'battle-resolved')
+        GROUP BY actor_id;
+        INSERT INTO metadata(key, value) VALUES ('feeding-counts', '1');
+      `);
+    }
   }
 
   hasWorld(): boolean {
@@ -95,6 +156,7 @@ export class WorldStore {
     this.database.exec("BEGIN IMMEDIATE");
     try {
       insertSnapshot.run(0, world.tick, JSON.stringify(world), stateHash(world));
+      this.database.prepare("INSERT INTO snapshot_seats(sequence, seats_json) VALUES (?, ?)").run(0, JSON.stringify(exportGovernorSeats(world)));
       insertMetadata.run("scenario", world.scenario);
       insertMetadata.run("seed", String(world.seed));
       insertMetadata.run("schema-version", String(world.version));
@@ -105,15 +167,21 @@ export class WorldStore {
     }
   }
 
-  appendTick(events: SimEvent[], world: WorldState): void {
+  appendTick(events: SimEvent[], world: WorldState, options: AppendTickOptions = {}): void {
     if (events.length === 0) return;
     const insertEvent = this.database.prepare(`
-      INSERT INTO events(sequence, tick, type, actor_id, target_id, settlement_id, data_json)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO events(sequence, tick, type, actor_id, target_id, settlement_id, data_json, pre_start)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const insertSnapshot = this.database.prepare(`
       INSERT OR REPLACE INTO snapshots(sequence, tick, state_json, state_hash)
       VALUES (?, ?, ?, ?)
+    `);
+    const insertSeats = this.database.prepare("INSERT OR REPLACE INTO snapshot_seats(sequence, seats_json) VALUES (?, ?)");
+    const addFeeding = this.database.prepare(`
+      INSERT INTO feeding_counts(actor_id, worked, voyages, battles) VALUES (?, ?, ?, ?)
+      ON CONFLICT(actor_id) DO UPDATE SET
+        worked = worked + excluded.worked, voyages = voyages + excluded.voyages, battles = battles + excluded.battles
     `);
     const updateSchemaVersion = this.database.prepare(`
       INSERT INTO metadata(key, value) VALUES ('schema-version', ?)
@@ -126,9 +194,29 @@ export class WorldStore {
     const shouldSnapshot =
       world.tick % world.ticksPerDay === 0 || lastSequence - latestSnapshot.sequence >= 5_000;
 
+    let lastTickAdvanced = -1;
+    for (let i = 0; i < events.length; i++) if (events[i]!.type === "tick-advanced") lastTickAdvanced = i;
+    const leadingCount = options.leadingCount ?? 0;
+    const preStartOf = (index: number, event: SimEvent): number => {
+      if (options.betweenTicks) {
+        if (unexpectedBetweenTickType(event.type)) {
+          throw new Error(`unlisted between-tick event type: ${event.type}`);
+        }
+        return 1;
+      }
+      if (index < leadingCount) return 1;
+      if (lastTickAdvanced >= 0 && index > lastTickAdvanced) {
+        if (unexpectedBetweenTickType(event.type)) {
+          throw new Error(`unlisted between-tick event type: ${event.type}`);
+        }
+        return 1;
+      }
+      return 0;
+    };
+
     this.database.exec("BEGIN IMMEDIATE");
     try {
-      for (const event of events) {
+      for (const [index, event] of events.entries()) {
         insertEvent.run(
           event.sequence,
           event.tick,
@@ -137,11 +225,35 @@ export class WorldStore {
           event.targetId ?? null,
           event.settlementId ?? null,
           JSON.stringify(event.data),
+          preStartOf(index, event),
         );
+        if (event.actorId) {
+          if (event.type === "worked") addFeeding.run(event.actorId, 1, 0, 0);
+          else if (event.type === "travel-started") addFeeding.run(event.actorId, 0, 1, 0);
+          else if (event.type === "battle-resolved") addFeeding.run(event.actorId, 0, 0, 1);
+        }
       }
       updateSchemaVersion.run(String(world.version));
       if (shouldSnapshot) {
         insertSnapshot.run(lastSequence, world.tick, JSON.stringify(world), stateHash(world));
+        // The seat map is not in the hash, so it is stored beside the snapshot.
+        insertSeats.run(lastSequence, JSON.stringify(exportGovernorSeats(world)));
+        if (!this.archive) {
+          // Keep the latest snapshot and the previous one. Events after the
+          // older of those, and the last windowTicks of events, stay.
+          const kept = this.database
+            .prepare("SELECT sequence FROM snapshots ORDER BY sequence DESC LIMIT ?")
+            .all(SNAPSHOTS_KEPT) as Array<{ sequence: number }>;
+          // A store written before seat rows existed has none. Fill the rows we
+          // are about to keep while sequence 0 and the events are still here.
+          // Dropping them first would leave the previous snapshot with no seats
+          // and no opening world, so a hash mismatch could not fall back to it.
+          for (const row of kept) this.backfillMissingSeatRow(row.sequence);
+          const oldestKept = kept[kept.length - 1]!.sequence;
+          this.database.prepare("DELETE FROM snapshots WHERE sequence < ?").run(oldestKept);
+          this.database.prepare("DELETE FROM snapshot_seats WHERE sequence < ?").run(oldestKept);
+          this.database.prepare("DELETE FROM events WHERE sequence <= ? AND tick < ?").run(oldestKept, world.tick - this.windowTicks);
+        }
       }
       this.database.exec("COMMIT");
     } catch (error) {
@@ -151,33 +263,64 @@ export class WorldStore {
   }
 
   recover(): RecoveryResult {
-    const snapshot = this.database
-      .prepare("SELECT sequence, state_json, state_hash FROM snapshots ORDER BY sequence DESC LIMIT 1")
-      .get() as SnapshotRow | undefined;
-    if (!snapshot) throw new Error("World store has no snapshot");
+    const snapshots = this.database
+      .prepare("SELECT sequence, state_json, state_hash FROM snapshots ORDER BY sequence DESC LIMIT ?")
+      .all(SNAPSHOTS_KEPT) as unknown as SnapshotRow[];
+    if (snapshots.length === 0) throw new Error("World store has no snapshot");
 
-    const state = JSON.parse(snapshot.state_json) as WorldState;
-    const storedVersion = (state as unknown as { version: number }).version;
-    if (storedVersion !== 3 && storedVersion !== 4 && storedVersion !== 5) {
-      throw new Error(`World schema ${storedVersion} is incompatible with schema 5; start this milestone with --reset`);
+    let lastError: Error | undefined;
+    for (const snapshot of snapshots) {
+      const state = JSON.parse(snapshot.state_json) as WorldState;
+      const storedVersion = (state as unknown as { version: number }).version;
+      if (storedVersion !== 3 && storedVersion !== 4 && storedVersion !== 5) {
+        lastError = new Error(`World schema ${storedVersion} is incompatible with schema 5; start this milestone with --reset`);
+        continue;
+      }
+      const actualHash = stateHash(state);
+      if (actualHash !== snapshot.state_hash) {
+        lastError = new Error(`Snapshot hash mismatch at sequence ${snapshot.sequence}`);
+        continue;
+      }
+      normalizeWorldState(state);
+      const stored = this.database
+        .prepare("SELECT seats_json FROM snapshot_seats WHERE sequence = ?")
+        .get(snapshot.sequence) as { seats_json: string } | undefined;
+      if (stored) importGovernorSeats(state, JSON.parse(stored.seats_json) as Array<[string, string, string]>);
+      else this.restoreGovernorSeats(state, snapshot.sequence);
+
+      const rows = this.database
+        .prepare("SELECT * FROM events WHERE sequence > ? ORDER BY sequence")
+        .all(snapshot.sequence) as unknown as EventRow[];
+      this.replayEvents(state, rows);
+
+      return {
+        state,
+        snapshotSequence: snapshot.sequence,
+        replayedEvents: rows.length,
+      };
     }
-    const actualHash = stateHash(state);
-    if (actualHash !== snapshot.state_hash) {
-      throw new Error(`Snapshot hash mismatch at sequence ${snapshot.sequence}`);
-    }
+    throw lastError ?? new Error("World store has no snapshot");
+  }
+
+  /**
+   * Write a seat row for a snapshot that does not have one, using the shadow
+   * replay from sequence 0. No-op when the row is already there. Called before
+   * the window deletes the opening snapshot.
+   */
+  private backfillMissingSeatRow(sequence: number): void {
+    const existing = this.database.prepare("SELECT sequence FROM snapshot_seats WHERE sequence = ?").get(sequence);
+    if (existing) return;
+    const snap = this.database
+      .prepare("SELECT state_json FROM snapshots WHERE sequence = ?")
+      .get(sequence) as { state_json: string } | undefined;
+    if (!snap) return;
+    const state = JSON.parse(snap.state_json) as WorldState;
     normalizeWorldState(state);
-    this.restoreGovernorSeats(state, snapshot.sequence);
-
-    const rows = this.database
-      .prepare("SELECT * FROM events WHERE sequence > ? ORDER BY sequence")
-      .all(snapshot.sequence) as unknown as EventRow[];
-    this.replayEvents(state, rows);
-
-    return {
-      state,
-      snapshotSequence: snapshot.sequence,
-      replayedEvents: rows.length,
-    };
+    this.restoreGovernorSeats(state, sequence);
+    this.database.prepare("INSERT INTO snapshot_seats(sequence, seats_json) VALUES (?, ?)").run(
+      sequence,
+      JSON.stringify(exportGovernorSeats(state)),
+    );
   }
 
   /**
@@ -282,26 +425,16 @@ export class WorldStore {
   /**
    * Lifetime counts of the three feeding events, per actor.
    *
-   * Read from the log. Nothing is written onto the world. A character with
-   * none of these events is absent; the caller treats that as zero.
+   * A running total, updated with the events. Pruning the window does not
+   * reduce it. Nothing is written onto the world. A character with none of
+   * these events is absent; the caller treats that as zero.
    */
   feedingCounts(): Record<string, { worked: number; voyages: number; battles: number }> {
-    const rows = this.database.prepare(`
-      SELECT actor_id AS actorId, type, COUNT(*) AS count
-      FROM events
-      WHERE actor_id IS NOT NULL
-        AND type IN ('worked', 'travel-started', 'battle-resolved')
-      GROUP BY actor_id, type
-    `).all() as Array<{ actorId: string; type: string; count: number }>;
+    const rows = this.database
+      .prepare("SELECT actor_id AS actorId, worked, voyages, battles FROM feeding_counts")
+      .all() as Array<{ actorId: string; worked: number; voyages: number; battles: number }>;
     const counts: Record<string, { worked: number; voyages: number; battles: number }> = {};
-    for (const row of rows) {
-      const entry = counts[row.actorId] ?? { worked: 0, voyages: 0, battles: 0 };
-      const count = Number(row.count);
-      if (row.type === "worked") entry.worked = count;
-      else if (row.type === "travel-started") entry.voyages = count;
-      else if (row.type === "battle-resolved") entry.battles = count;
-      counts[row.actorId] = entry;
-    }
+    for (const row of rows) counts[row.actorId] = { worked: Number(row.worked), voyages: Number(row.voyages), battles: Number(row.battles) };
     return counts;
   }
 
@@ -316,7 +449,7 @@ export class WorldStore {
   }
 
   private rowToEvent(row: EventRow): SimEvent {
-    return {
+    const event: SimEvent = {
       sequence: row.sequence,
       tick: row.tick,
       type: row.type,
@@ -325,5 +458,9 @@ export class WorldStore {
       settlementId: row.settlement_id ?? undefined,
       data: JSON.parse(row.data_json) as Record<string, unknown>,
     };
+    // Null is a legacy row: replay falls back to the between-tick type list.
+    if (row.pre_start === 1) markEventPreStart(event, true);
+    else if (row.pre_start === 0) markEventPreStart(event, false);
+    return event;
   }
 }

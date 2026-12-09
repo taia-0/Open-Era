@@ -58,7 +58,8 @@ if (values.reset && existsSync(databasePath)) rmSync(databasePath);
 if (values.reset && existsSync(`${databasePath}-shm`)) rmSync(`${databasePath}-shm`);
 if (values.reset && existsSync(`${databasePath}-wal`)) rmSync(`${databasePath}-wal`);
 
-const store = new WorldStore(databasePath);
+// The reports read the whole log, so the CLI keeps the full archive.
+const store = new WorldStore(databasePath, { archive: true });
 let world;
 let replayedEvents = 0;
 let resumed = false;
@@ -92,7 +93,7 @@ try {
   for (let index = 0; index < ticks; index += 1) {
     const result = runTick(world, tickOptions);
     const conversationEvents = await resolveDueReplies(world, dialogueProvider);
-    store.appendTick([...result.events, ...conversationEvents], world);
+    store.appendTick([...result.events, ...conversationEvents], world, { leadingCount: result.leadingCount });
   }
 
   const events = store.allEvents();

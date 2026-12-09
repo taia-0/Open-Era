@@ -857,6 +857,8 @@ export interface EventDraft {
 export interface TickResult {
   state: WorldState;
   events: SimEvent[];
+  /** How many events at the front of `events` precede the silent start (aging deaths and their news). Not stored on the world. */
+  leadingCount?: number;
   /** AI pilot A: present only when `TickOptions.ai.brainTaxStep` is set. Never on the world. */
   aiTrace?: import("./ai-provider.ts").TaxStepTraceEntry[];
   /** A5: cost lines the vendor providers wrote this tick. Never on the world. */
