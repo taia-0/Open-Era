@@ -1,0 +1,10 @@
+{"seed":1847,"arm":"flagOff","h72":"85658e53","h1200":"5367691c"}
+{"seed":1847,"arm":"humanContractsOn","h72":"85658e53","h1200":"5367691c"}
+{"seed":2718,"arm":"flagOff","h72":"aa54ada1","h1200":"faf5798a"}
+{"seed":2718,"arm":"humanContractsOn","h72":"279c81f4","h1200":"5ae1fe44"}
+{"seed":4096,"arm":"flagOff","h72":"e4361ee1","h1200":"7e93eab2"}
+{"seed":4096,"arm":"humanContractsOn","h72":"104bb70a","h1200":"3ebbae7d"}
+{"seed":4000,"arm":"flagOff","h72":"0d8df558","h1200":"7aa917b9"}
+{"seed":4000,"arm":"humanContractsOn","h72":"bd3f546d","h1200":"d580bc74"}
+{"seed":8000,"arm":"flagOff","h72":"1fb3f072","h1200":"0e099b9b"}
+{"seed":8000,"arm":"humanContractsOn","h72":"765ea1f4","h1200":"897fc085"}

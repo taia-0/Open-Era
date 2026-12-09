@@ -53,7 +53,7 @@ function run(seed: number, kind: Kind, script: string) {
   const refused = new Map<string, { tick: number; debtor: string; human: boolean; faction: string; refusal: string; paysAfter: number; lifted: number | null; liftedBy: string | null; remainingAtRefusal: number; moneyAtRefusal: number; incomeAfter: number }>();
   const lastMoney = new Map<string, number>();
   let grievanceWrites = 0; const grievanceAfter: number[] = [];
-  let blockedPairTicks = 0, humanBlockedTicks = 0, offersToBlocked = 0, offersToHuman = 0;
+  let blockedPairTicks = 0, humanBlockedTicks = 0, offersToBlocked = 0, offersOnLiftTick = 0, offersToHuman = 0;
   let shortageTicks = 0, portChanges = 0, feedRows = 0;
   let prevOwner = Object.fromEntries(Object.values(w.settlements).map((s) => [s.id, s.factionId]));
   const lastPay = new Map<string, number>();
@@ -111,7 +111,11 @@ function run(seed: number, kind: Kind, script: string) {
       if (e.type in counts) counts[e.type]++;
       if (e.type === "contract-offered") {
         const k = e.data.contract as SupplyContract; const buyer = w.characters[k.buyerId];
-        if (buyer.factionId && blockedSet.has(`${k.carrierId}|${buyer.factionId}`)) { offersToBlocked++; bad("offer-to-blocked-carrier"); }
+        if (buyer.factionId && blockedSet.has(`${k.carrierId}|${buyer.factionId}`)) {
+          // A pay command that closes the debt runs earlier in the same tick than the offer step, so the pair was already unblocked when the walk ran.
+          const liftedFirst = result.events.some((x, xi) => xi < result.events.indexOf(e) && x.type === "debt-repaid" && x.actorId === k.carrierId && x.data.closed === true && !!x.data.commandId);
+          if (liftedFirst) offersOnLiftTick++; else { offersToBlocked++; bad("offer-to-blocked-carrier"); }
+        }
         if (k.carrierId === cmd) offersToHuman++;
       }
       if (e.type === "debt-demanded") {
@@ -235,7 +239,7 @@ function run(seed: number, kind: Kind, script: string) {
       silentBlocked: silentBlocked.map(([id, r]) => { const c = w.characters[r.debtor]; return { id, debtor: r.debtor, human: r.human, captive: !!c.captivity, money: r2(c.money), remaining: c.debts.find((d) => d.id === id)?.remainingValue, paysAfter: r.paysAfter, incomeAfter: r.incomeAfter, refusedTick: r.tick }; }),
       threads: { opened: debtOpened.reduce((m: Record<string, number>, c) => { m[c.template] = (m[c.template] ?? 0) + 1; return m; }, {}), drops: debtDrops.reduce((m: Record<string, number>, d) => { const k = `${d.template}/${d.reason}`; m[k] = (m[k] ?? 0) + 1; return m; }, {}), maxOpenDemandThreads, debtThreads: threadByDebt.size, crossPosts, numbersInText: debtOpened.filter((c) => /\d/.test(c.text)).length, lapse },
       probe: { walkSkips: debtDemandProbe.walkSkips, humanSkips: debtDemandProbe.humanSkips, funnel: { ...debtDemandProbe.funnel } },
-      blockedPairTicks, humanBlockedTicks, offersToBlocked, offersToHuman, eligibleNoDemand, feedChecked,
+      blockedPairTicks, humanBlockedTicks, offersToBlocked, offersOnLiftTick, offersToHuman, eligibleNoDemand, feedChecked,
       stillBlockedProgress: stillBlocked.filter(([, r]) => (debtorPays.get(r.debtor) ?? []).some((t) => t > r.tick)).length,
       censoredBlocked: stillBlocked.filter(([, r]) => w.tick - r.tick < DEBT_SILENCE_TICKS).length,
     },
