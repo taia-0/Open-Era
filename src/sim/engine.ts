@@ -45,7 +45,7 @@ import { ALLIANCES_DEFAULT, allianceBreaks, allianceForms, allied, allyJoinersWi
 import { SECESSION_AFTERMATH_DEFAULT, aftermathStep, atPeace } from "./secession-aftermath.ts";
 import { OCCUPATION_DEFAULT, OCCUPATION_DRIFT, OCCUPATION_INTEGRATION_H, OCCUPATION_INTEGRATION_TICKS, OCCUPATION_REGROWTH_STOP, occupationDefectors, occupationTerms } from "./occupation.ts";
 import { buildGovernorSecession, secessionRoutes, buildSecessionDeclaration, declareSecessionRefusal } from "./secession.ts";
-import { PUBLIC_NEWS_TYPES, ledgerHas, newsFollowerIds, newsRecordFor, newsStabilityThousandths, ownLossCouriers } from "./news.ts";
+import { PUBLIC_NEWS_TYPES, ledgerHas, newsFollowerIds, newsRecordFor, newsRetained, newsStabilityThousandths, ownLossCouriers } from "./news.ts";
 import { HOME_CLAIM_RAID_POINTS, HOME_CLAIM_TRAVEL_POINTS, homeClaim, homeClaimReason } from "./exile.ts";
 import {
   applyEvent,
@@ -3498,6 +3498,9 @@ function progressTravel(world: WorldState, character: Character, events: SimEven
     const destination = world.settlements[destinationId];
     for (const record of bag) {
       if (ledgerHas(destination.news, record.item.id)) continue;
+      // An item the port would drop at once (older than the retention window and
+      // not the latest of its kind) is not posted. The port pruned it, or never held it.
+      if (!newsRetained(destination.news, record, world.tick)) continue;
       emit(world, events, {
         type: "news-posted",
         actorId: character.id,
