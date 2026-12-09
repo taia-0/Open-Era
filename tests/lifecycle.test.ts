@@ -18,21 +18,25 @@ function run(seed: number, ticks: number, options: TickOptions = {}) {
   return { world, events };
 }
 
-test("LIFECYCLE is off by default; off and explicit false match the 72-tick pins with no lifecycle field", () => {
-  assert.equal(LIFECYCLE_DEFAULT, false);
-  for (const [seed, pin] of [[1847, "7f76e474"], [2718, "976c40bd"], [4096, "08943ea5"]] as const) {
-    const a = run(seed, 72); const b = run(seed, 72, { lifecycle: false });
-    assert.equal(stateHash(a.world).slice(0, 8), pin);
-    assert.equal(stateHash(b.world), stateHash(a.world));
-    assert.ok(Object.values(a.world.characters).every((c) => c.lifecycle === undefined));
-    assert.ok(!a.events.some((e) => e.type.startsWith("lifecycle-") || e.type.startsWith("character-retired") || e.type.startsWith("character-returned") || e.type.startsWith("character-promoted")));
+test("LIFECYCLE is on by default; the opt-out writes no lifecycle field", () => {
+  assert.equal(LIFECYCLE_DEFAULT, true);
+  for (const seed of [1847, 2718, 4096]) {
+    const on = run(seed, 72);
+    const explicit = run(seed, 72, { lifecycle: true });
+    const off = run(seed, 72, { lifecycle: false });
+    assert.equal(stateHash(explicit.world), stateHash(on.world));
+    assert.ok(Object.values(off.world.characters).every((c) => c.lifecycle === undefined));
+    assert.ok(!off.events.some((e) => e.type.startsWith("lifecycle-") || e.type.startsWith("character-retired") || e.type.startsWith("character-returned") || e.type.startsWith("character-promoted")));
   }
 });
 
-test("CLI flag: --lifecycle or LIFECYCLE=1 turns it on; otherwise off", () => {
-  assert.equal(resolveLifecycle({}, {}), false);
+test("CLI flag: LIFECYCLE is on unless --no-lifecycle or LIFECYCLE=0; --lifecycle is a no-op", () => {
+  assert.equal(resolveLifecycle({}, {}), true);
   assert.equal(resolveLifecycle({ lifecycle: true }, {}), true);
   assert.equal(resolveLifecycle({}, { LIFECYCLE: "1" }), true);
+  assert.equal(resolveLifecycle({ "no-lifecycle": true }, {}), false);
+  assert.equal(resolveLifecycle({}, { LIFECYCLE: "0" }), false);
+  assert.equal(resolveLifecycle({ lifecycle: true }, { LIFECYCLE: "0" }), false);
 });
 
 test("Lead ruling 1: the promotion roster is offset by seed — same index, different worlds, different names; deterministic within a seed", () => {

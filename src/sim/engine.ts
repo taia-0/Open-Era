@@ -38,7 +38,7 @@ import { pick, PickerReplay, stubArgmax, stubUniform, type PickerRecord } from "
 import { BRAIN_PRIOR, BRAIN_WEIGHT, KIND_TESTS, SCORE_GATED, BRAIN_PROMPT_VERSION, finishBrain, sanitizeNoul, TRIAGE_BUDGET, TRIAGE_COOLDOWN_TICKS, TRIAGE_DEFAULT_SCORE_CAP, TRIAGE_KIND_BUDGETS, TRIAGE_PROMPT_VERSION, TRIAGE_QUESTIONS, TRIAGE_THRESHOLD, TriageReplay, triageStep, type EscalationAnswer, type EscalationBrain, type EscalationRequest, type TriageEntry, type TriageKind, type TriageRecord, type TriageScoreAnswer, type TriageScorer, type TriageSituation, type TriageState } from "./ai-triage.ts";
 import { taxStepDistribution, templateReason, triage, weightedDraw, WEIGHTED_PARAMS, WEIGHTED_PARAMS_VERSION } from "./ai-weighted.ts";
 import { foodBaseline } from "./occupation.ts";
-import { PICKER_FACTIONS_DEFAULT, WG_FACTION_ID, WG_PICKER_DEFAULT_CAP, wgNudge, type WgNudge, type WgRole } from "./ai-wg-picker.ts";
+import { PICKER_FACTIONS_DEFAULT, WG_FACTION_ID, wgNudge, wgPickerDefaultCap, type WgNudge, type WgRole } from "./ai-wg-picker.ts";
 import { PORT_TRANSFER_DEFAULT, portPurchases } from "./port-transfer.ts";
 import { LIFECYCLE_DEFAULT, isRetired, lifecycleStep } from "./lifecycle.ts";
 import { ALLIANCES_DEFAULT, allianceBreaks, allianceForms, allied, allyJoinersWith, shareSideLosses, type AllyJoiner } from "./alliances.ts";
@@ -4102,7 +4102,7 @@ function consultWgPicker(world: WorldState, character: Character, candidates: De
     answer = was.fallbackReason && was.fallbackReason !== "illegal"
       ? { probabilities: null, latencyMs: was.latencyMs, error: was.fallbackReason }
       : { probabilities: was.probabilities, confidence: was.confidence, responseModel: was.responseModel, latencyMs: was.latencyMs, exact: was.exact === true };
-  } else if ((ai.wgPickerCalls ?? 0) >= (ai.wgPickerCap ?? WG_PICKER_DEFAULT_CAP)) {
+  } else if ((ai.wgPickerCalls ?? 0) >= (ai.wgPickerCap ?? wgPickerDefaultCap(world.seed))) {
     answer = { probabilities: null, latencyMs: 0, error: "cap" };
   } else {
     ai.wgPickerCalls = (ai.wgPickerCalls ?? 0) + 1;

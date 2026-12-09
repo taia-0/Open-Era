@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { governorId } from "../src/sim/governor.ts";
 import { PROMOTE_COOLDOWN, PROMOTE_TROOPS, RETIRE_AFTER, rosterName } from "../src/sim/lifecycle.ts";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff, atlLayers } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import { replayWithSilentStarts } from "../src/sim/tick-start.ts";
@@ -32,7 +33,7 @@ function run(seed: number, on: boolean) {
   for (let i = 0; i < ticks; i++) {
     const before = Object.fromEntries(Object.entries(w.characters).map(([k, c]) => [k, { troops: c.troops.count, lc: c.lifecycle ? { ...c.lifecycle, retired: c.lifecycle.retired ? { ...c.lifecycle.retired } : undefined } : undefined, faction: c.factionId, name: c.name }]));
     const pending = offices.filter((o) => o.next === undefined);
-    const evs = runTick(w, on ? { lifecycle: true } : {}).events; events.push(...evs);
+    const evs = runTick(w, on ? atlLayers() : allLayersOff()).events; events.push(...evs);
     for (const e of evs) {
       const d = e.data as Record<string, any>; const b = before[e.actorId!];
       if (e.type === "character-promoted") {
@@ -90,7 +91,7 @@ function run(seed: number, on: boolean) {
 const pins: Record<string, { short: string; long: string; ok: boolean }> = {};
 for (const [s, [p72, p1200]] of Object.entries(DEFAULT_PINS)) {
   const w = createPrototypeWorld(Number(s)); let short = "";
-  for (let i = 0; i < 1200; i++) { runTick(w, {}); if (i === 71) short = stateHash(w).slice(0, 8); }
+  for (let i = 0; i < 1200; i++) { runTick(w, allLayersOff()); if (i === 71) short = stateHash(w).slice(0, 8); }
   const long = stateHash(w).slice(0, 8); pins[s] = { short, long, ok: short === p72 && long === p1200 };
 }
 const off = seeds.map((s) => run(s, false)); const on = seeds.map((s) => run(s, true));

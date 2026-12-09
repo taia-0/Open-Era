@@ -1,7 +1,14 @@
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { ALLIANCES_FLAG_HELP, ALLIANCES_FLAG_OPTIONS } from "./alliances-flag.ts";
 import { EXILE_FLAG_OPTIONS, maybeHelp, resolveExileRecovery } from "./exile-flag.ts";
 import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS, resolveFeedReasons } from "./feed-reasons-flag.ts";
+import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
+import { NO_LAYERS_FLAG_HELP, NO_LAYERS_FLAG_OPTIONS, resolveNoLayers } from "./no-layers-flag.ts";
+import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
+import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-transfer-flag.ts";
+import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
+import { tickOptionsFromFlags } from "./tick-options.ts";
 import {
   feedReasonCallCap, stubFeedReasonWriter, type FeedReasonOptions,
 } from "../sim/feed-reasons.ts";
@@ -37,10 +44,16 @@ const { values } = parseArgs({
     // Slice 1 stubs: "argmax" (stubArgmax, probability 1 on the scorer's pick) and "uniform" (stubUniform); no vendor calls.
     "choice-mode": { type: "string", default: "weighted" },
     ...EXILE_FLAG_OPTIONS,
+    ...ALLIANCES_FLAG_OPTIONS,
+    ...PORT_TRANSFER_FLAG_OPTIONS,
+    ...LIFECYCLE_FLAG_OPTIONS,
+    ...SECESSION_AFTERMATH_FLAG_OPTIONS,
+    ...OCCUPATION_FLAG_OPTIONS,
+    ...NO_LAYERS_FLAG_OPTIONS,
     ...FEED_REASONS_FLAG_OPTIONS,
   },
 });
-maybeHelp(values, "npm run ai-pilot -- [--seed N] [--ticks N] [--ai-vendor] [--choice-mode weighted|brain|argmax|uniform] [--replay <dir>]", [FEED_REASONS_FLAG_HELP]);
+maybeHelp(values, "npm run ai-pilot -- [--seed N] [--ticks N] [--ai-vendor] [--choice-mode weighted|brain|argmax|uniform] [--replay <dir>] [--no-layers]", [NO_LAYERS_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, OCCUPATION_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP]);
 const replayDir = values.replay === undefined ? null : resolve(values.replay);
 let recordedSummary: { seed: number; ticks: number; stateHash: string; maxCalls?: number; choiceMode?: string } | null = null;
 let recordedTrace: TaxStepTraceEntry[] = [];
@@ -92,9 +105,18 @@ if (replayDir) {
   brain = stubAgree();
   context = stubContextEcho();
 }
-if ((recordedSummary as { exileRecovery?: boolean } | null)?.exileRecovery === false) values["no-exile-recovery"] = true;
-if ((recordedSummary as { feedReasons?: boolean } | null)?.feedReasons === false) values["no-feed-reasons"] = true;
-const exileRecovery = resolveExileRecovery(values);
+const recordedFlags = recordedSummary as {
+  exileRecovery?: boolean; alliances?: boolean; portTransfer?: boolean; lifecycle?: boolean;
+  occupation?: boolean; secessionAftermath?: boolean; feedReasons?: boolean;
+} | null;
+if (recordedFlags?.exileRecovery === false) values["no-exile-recovery"] = true;
+if (recordedFlags?.alliances === false) values["no-alliances"] = true;
+if (recordedFlags?.portTransfer === false) values["no-port-transfer"] = true;
+if (recordedFlags?.lifecycle === false) values["no-lifecycle"] = true;
+if (recordedFlags?.occupation === true) values.occupation = true;
+if (recordedFlags?.secessionAftermath === true) values["secession-aftermath"] = true;
+if (recordedFlags?.feedReasons === false) values["no-feed-reasons"] = true;
+const exileRecovery = resolveNoLayers(values) ? false : resolveExileRecovery(values);
 const feedReasonsOn = resolveFeedReasons(values);
 const feedReasons: FeedReasonOptions | false = feedReasonsOn
   ? {
@@ -115,8 +137,9 @@ const ai: TickAiOptions = {
 const world = createPrototypeWorld(seed);
 const trace: TaxStepTraceEntry[] = [];
 let events = 0;
+const layerOptions = tickOptionsFromFlags(values, process.env);
 for (let index = 0; index < ticks; index += 1) {
-  const result = runTick(world, { exileRecovery, ai });
+  const result = runTick(world, { ...layerOptions, ai });
   events += result.events.length;
   trace.push(...(result.aiTrace ?? []));
 }
@@ -137,7 +160,12 @@ if (replay && recordedSummary) {
   process.exit(ok ? 0 : 1);
 }
 const summary = {
-  exileRecovery,
+  exileRecovery: layerOptions.exileRecovery,
+  alliances: layerOptions.alliances,
+  portTransfer: layerOptions.portTransfer,
+  lifecycle: layerOptions.lifecycle,
+  occupation: layerOptions.occupation,
+  secessionAftermath: layerOptions.secessionAftermath,
   feedReasons: feedReasonsOn,
   mode: vendor ? "vendor" : "stub",
   choiceMode, seed, ticks, stateHash: finalHash, events,

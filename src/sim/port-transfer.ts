@@ -9,7 +9,7 @@ import type { SimEvent, WorldState } from "./types.ts";
  *    the one with the largest treasury surplus over its reserve (treasury − reserve), ties by faction id;
  *  - the faction buys, not a member: the acting agent is the buyer's first free docked member by id.
  */
-export const PORT_TRANSFER_DEFAULT = false;
+export const PORT_TRANSFER_DEFAULT = true;
 export const PURCHASE_CLOCK = 24;
 /** engine.ts recruit: 12 money per soldier. */
 export const PRICE_PER_SOLDIER = 12;

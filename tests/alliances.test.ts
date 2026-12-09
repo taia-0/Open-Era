@@ -6,6 +6,7 @@ import test from "node:test";
 import { resolveAlliances } from "../src/cli/alliances-flag.ts";
 import { ALLIANCES_DEFAULT, ALLIANCE_COOLDOWN, ALLIANCE_NEAR, ALLIANCE_RAID_WINDOW, allied, applyJoinerLosses, shareSideLosses, type Alliance, type AllyJoiner } from "../src/sim/alliances.ts";
 import { runTick, type TickOptions } from "../src/sim/engine.ts";
+import { allLayersOff } from "../src/sim/layers.ts";
 import { WorldStore } from "../src/sim/persistence.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
@@ -18,22 +19,26 @@ function run(seed: number, ticks: number, options: TickOptions = {}) {
   return { world, events };
 }
 
-test("ALLIANCES is off by default; off and explicit false are byte-identical to the 72-tick pins with no alliance state", () => {
-  assert.equal(ALLIANCES_DEFAULT, false);
+test("ALLIANCES is on by default; the opt-out writes no alliance state", () => {
+  assert.equal(ALLIANCES_DEFAULT, true);
   assert.deepEqual([ALLIANCE_NEAR, ALLIANCE_RAID_WINDOW, ALLIANCE_COOLDOWN], [30, 152, 240]);
-  for (const [seed, pin] of [[1847, "7f76e474"], [2718, "976c40bd"], [4096, "08943ea5"]] as const) {
-    const a = run(seed, 72); const b = run(seed, 72, { alliances: false });
-    assert.equal(stateHash(a.world).slice(0, 8), pin);
-    assert.equal(stateHash(b.world), stateHash(a.world));
-    assert.ok(a.world.alliances === undefined && a.world.allianceMemory === undefined && a.world.allianceRaids === undefined);
-    assert.ok(!a.events.some((e) => e.type.startsWith("alliance-")));
+  for (const seed of [1847, 2718, 4096]) {
+    const on = run(seed, 72);
+    const explicit = run(seed, 72, { alliances: true });
+    const off = run(seed, 72, { alliances: false });
+    assert.equal(stateHash(explicit.world), stateHash(on.world));
+    assert.ok(off.world.alliances === undefined && off.world.allianceMemory === undefined && off.world.allianceRaids === undefined);
+    assert.ok(!off.events.some((e) => e.type.startsWith("alliance-")));
   }
 });
 
-test("CLI flag: --alliances or ALLIANCES=1 turns it on; otherwise off", () => {
-  assert.equal(resolveAlliances({}, {}), false);
+test("CLI flag: ALLIANCES is on unless --no-alliances or ALLIANCES=0; --alliances is a no-op", () => {
+  assert.equal(resolveAlliances({}, {}), true);
   assert.equal(resolveAlliances({ alliances: true }, {}), true);
   assert.equal(resolveAlliances({}, { ALLIANCES: "1" }), true);
+  assert.equal(resolveAlliances({ "no-alliances": true }, {}), false);
+  assert.equal(resolveAlliances({}, { ALLIANCES: "0" }), false);
+  assert.equal(resolveAlliances({ alliances: true }, { ALLIANCES: "0" }), false);
 });
 
 test("Lead ruling: with no joiners a side's losses are exactly today's formula", () => {
@@ -89,7 +94,7 @@ test("flag on: recovery from the store replays to the same hash", () => {
   try {
     const store = new WorldStore(join(directory, "world.sqlite"));
     const world = createPrototypeWorld(4096); store.initialize(world);
-    while (world.tick < 800) store.appendTick(runTick(world, { alliances: true }).events, world);
+    while (world.tick < 800) store.appendTick(runTick(world, allLayersOff({ alliances: true })).events, world);
     assert.ok(world.allianceRaids !== undefined && world.allianceMemory !== undefined);
     assert.equal(stateHash(store.recover().state), stateHash(world));
   } finally { rmSync(directory, { recursive: true, force: true }); }

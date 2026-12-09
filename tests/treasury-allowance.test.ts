@@ -5,6 +5,7 @@ import { treasuryDrawSentence } from "../src/dashboard/wording.ts";
 import { projectCharacter, projectFactions } from "../src/dashboard/visibility.ts";
 import { projectEventFeed } from "../src/dashboard/view-model.ts";
 import { runTicks } from "../src/sim/engine.ts";
+import { allLayersOff } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import type { Character, WorldState } from "../src/sim/types.ts";
@@ -127,7 +128,7 @@ test("a Free Tide reader sees none of World Government's allowance or balance", 
 });
 
 test("seed 1847 sequence 43 names Toma Reef untagged on the feed row and tagged on the confirmation card", () => {
-  const run = runTicks(createPrototypeWorld(1847), 1);
+  const run = runTicks(createPrototypeWorld(1847), 1, allLayersOff());
   const stored = run.events.find((event) => event.sequence === 43);
   assert.ok(stored);
   assert.equal(stored.type, "standing-order-accepted");
@@ -202,7 +203,7 @@ test("a quoted bill draws the allowance in whole cents, then the purse, or refus
 test("seed 1847 sequence 749 names the purse share recorded on the event", () => {
   // Home starts: no tick-0 recruit draws the treasury now (was Kessa Calder, sequence 26).
   // The first 18 + 78 recruit is Kessa Calder's at Verdant Cay on tick 6.
-  const run = runTicks(createPrototypeWorld(1847), 7);
+  const run = runTicks(createPrototypeWorld(1847), 7, allLayersOff());
   const stored = run.events.find((event) => event.sequence === 749);
   assert.ok(stored);
   assert.equal(stored.actorId, "character-10");

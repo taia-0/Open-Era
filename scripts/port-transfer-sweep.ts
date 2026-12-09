@@ -11,6 +11,7 @@ import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { PRICE_PER_SOLDIER, PURCHASE_CLOCK, rankBuyers, freeDocked } from "../src/sim/port-transfer.ts";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff, atlLayers } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import { dynamismReadout } from "../src/tools/dynamism.ts";
@@ -32,7 +33,7 @@ function run(seed: number, on: boolean) {
     const clock = w.tick + 1 > 0 && (w.tick + 1) % PURCHASE_CLOCK === 0;
     const before = on && clock ? structuredClone(w) : null;
     const neutralBefore = new Set(Object.values(w.settlements).filter((s) => s.factionId === null).map((s) => s.id));
-    const evs = runTick(w, on ? { portTransfer: true } : {}).events;
+    const evs = runTick(w, on ? atlLayers() : allLayersOff()).events;
     for (const e of evs) {
       events.push(e);
       if (e.type !== "settlement-purchased") continue;
@@ -68,7 +69,7 @@ function run(seed: number, on: boolean) {
 const pins: Record<string, { short: string; long: string; ok: boolean }> = {};
 for (const [s, [p72, p1200]] of Object.entries(DEFAULT_PINS)) {
   const w = createPrototypeWorld(Number(s)); let short = "";
-  for (let i = 0; i < 1200; i++) { runTick(w, {}); if (i === 71) short = stateHash(w).slice(0, 8); }
+  for (let i = 0; i < 1200; i++) { runTick(w, allLayersOff()); if (i === 71) short = stateHash(w).slice(0, 8); }
   pins[s] = { short, long: stateHash(w).slice(0, 8), ok: short === p72 && stateHash(w).slice(0, 8) === p1200 };
 }
 const off = seeds.map((s) => run(s, false)); const on = seeds.map((s) => run(s, true));

@@ -6,6 +6,7 @@ import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-tran
 import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
 import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
 import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
+import { NO_LAYERS_FLAG_HELP, NO_LAYERS_FLAG_OPTIONS, resolveNoLayers } from "./no-layers-flag.ts";
 import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS, resolveFeedReasons } from "./feed-reasons-flag.ts";
 import { simulationTickOptions } from "./tick-options.ts";
 import { parseArgs } from "node:util";
@@ -35,16 +36,17 @@ const { values } = parseArgs({
     ...LIFECYCLE_FLAG_OPTIONS,
     ...SECESSION_AFTERMATH_FLAG_OPTIONS,
     ...OCCUPATION_FLAG_OPTIONS,
+    ...NO_LAYERS_FLAG_OPTIONS,
     // feedReasons: on by default (Micah 2026-11-06); --no-feed-reasons or FEED_REASONS=0 opts out.
     ...FEED_REASONS_FLAG_OPTIONS,
   },
 });
 maybeHelp(
   values,
-  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath]",
-  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP],
+  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--no-layers] [--occupation] [--no-alliances] [--no-port-transfer] [--no-lifecycle] [--secession-aftermath]",
+  [NO_LAYERS_FLAG_HELP, OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP],
 );
-const exileRecovery = resolveExileRecovery(values);
+const exileRecovery = resolveNoLayers(values) ? false : resolveExileRecovery(values);
 const feedReasonsOn = resolveFeedReasons(values);
 
 const ticks = Number.parseInt(values.ticks!, 10);

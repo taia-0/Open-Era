@@ -82,7 +82,12 @@ test("a submit-time refusal is a feed row and the HTTP body stays the refusal", 
 
 test("event page count and total are the projected rows, and sequence gaps are the omitted action rows", async () => {
   const directory = mkdtempSync(join(tmpdir(), "open-era-feed-polish-2-count-"));
-  const app = createDashboardApp({ databasePath: join(directory, "dashboard.sqlite"), seed: 1847, reset: true });
+  const app = createDashboardApp({
+    databasePath: join(directory, "dashboard.sqlite"),
+    seed: 1847,
+    reset: true,
+    flagValues: { "no-alliances": true, "no-port-transfer": true, "no-lifecycle": true },
+  });
   try {
     const base = await listen(app);
     await fetch(`${base}/api/commands`, {

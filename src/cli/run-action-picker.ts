@@ -6,6 +6,7 @@ import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS, resolvePortTransfe
 import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS, resolveLifecycle } from "./lifecycle-flag.ts";
 import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS, resolveSecessionAftermath } from "./secession-aftermath-flag.ts";
 import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS, resolveOccupation } from "./occupation-flag.ts";
+import { NO_LAYERS_FLAG_HELP, NO_LAYERS_FLAG_OPTIONS, resolveNoLayers } from "./no-layers-flag.ts";
 import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS, resolveFeedReasons } from "./feed-reasons-flag.ts";
 import { tickOptionsFromFlags } from "./tick-options.ts";
 import {
@@ -22,7 +23,7 @@ import { alwaysScorer, kindScorer, neverScorer, stubBrainLast, stubBrainLiveLike
 import { sha256 } from "../sim/ai-provider.ts";
 import { canonicalJson } from "../sim/state.ts";
 import { runTick, type TickAiOptions } from "../sim/engine.ts";
-import { parsePickerFactions, WG_FACTION_ID, WG_PICKER_DEFAULT_CAP, WG_PICKER_DEFAULT_SPEND_CAP_USD, type WgNudge } from "../sim/ai-wg-picker.ts";
+import { parsePickerFactions, WG_FACTION_ID, WG_PICKER_DEFAULT_CAP, wgPickerDefaultCap, wgPickerDefaultSpendCap, type WgNudge } from "../sim/ai-wg-picker.ts";
 import { createPrototypeWorld } from "../sim/scenario.ts";
 import { stateHash } from "../sim/state.ts";
 
@@ -44,8 +45,9 @@ import { stateHash } from "../sim/state.ts";
  * `--triage-budget 0` scores live and never escalates (check 6 at 0 escalations).
  * Triage records go to triage.jsonl; all cost lines to cost.jsonl.
  * wg-jev-picker.md: `--picker-factions free-tide,world-government` (default free-tide) adds World Government's
- * governors (and an autonomous holder) as nudge-only consults, own cap `--wg-max-calls` (default 1,853).
- * With world-government and no free-tide, `--cap-usd` defaults to $0.11.
+ * governors (and an autonomous holder) as nudge-only consults, own cap `--wg-max-calls`
+ * (2,108 on seeds 1847, 2718 and 4096; 2,510 on any other seed).
+ * With world-government and no free-tide, `--cap-usd` defaults to $0.12 on those three seeds and $0.14 otherwise.
  */
 const { values } = parseArgs({
   options: {
@@ -78,10 +80,11 @@ const { values } = parseArgs({
     ...LIFECYCLE_FLAG_OPTIONS,
     ...SECESSION_AFTERMATH_FLAG_OPTIONS,
     ...OCCUPATION_FLAG_OPTIONS,
+    ...NO_LAYERS_FLAG_OPTIONS,
     ...FEED_REASONS_FLAG_OPTIONS,
   },
 });
-maybeHelp(values, "npm run action-picker -- [--picker uniform|argmax|jev|fitted] [--seed N] [--ticks N] [--triage ...] [--replay <dir>] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath]", [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP]);
+maybeHelp(values, "npm run action-picker -- [--picker uniform|argmax|jev|fitted] [--seed N] [--ticks N] [--triage ...] [--replay <dir>] [--no-layers] [--occupation] [--no-alliances] [--no-port-transfer] [--no-lifecycle] [--secession-aftermath]", [NO_LAYERS_FLAG_HELP, OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP]);
 let fetchAttempts = 0;
 const replayDir = values.replay === undefined ? null : resolve(values.replay);
 let recorded: { summary: any; records: Array<{ tick: number; actorId: string; picker: ActionPickerRecord; read?: SocialReadRecord }>; triage: TriageEntry[] } | null = null;
@@ -100,15 +103,16 @@ if (replayDir) {
   if (summary.triage) values.triage = summary.triage;
   if (summary.pickerFactions) values["picker-factions"] = summary.pickerFactions.join(",");
   if (summary.wgMaxCalls) values["wg-max-calls"] = String(summary.wgMaxCalls);
-  if (summary.alliances === true) values.alliances = true;
-  if (summary.portTransfer === true) values["port-transfer"] = true;
-  if (summary.lifecycle === true) values.lifecycle = true;
+  if (summary.alliances === false) values["no-alliances"] = true;
+  if (summary.portTransfer === false) values["no-port-transfer"] = true;
+  if (summary.lifecycle === false) values["no-lifecycle"] = true;
   if (summary.secessionAftermath === true) values["secession-aftermath"] = true;
   if (summary.occupation === true) values.occupation = true;
   if (summary.exileRecovery === false) values["no-exile-recovery"] = true;
+  if (summary.noLayers === true) values["no-layers"] = true;
   if (summary.feedReasons === false) values["no-feed-reasons"] = true;
 }
-const exileRecovery = resolveExileRecovery(values);
+const exileRecovery = resolveNoLayers(values) ? false : resolveExileRecovery(values);
 const alliances = resolveAlliances(values);
 const portTransfer = resolvePortTransfer(values);
 const lifecycle = resolveLifecycle(values);
@@ -123,8 +127,10 @@ if (socialOn && !replayDir && !argv.includes("--max-calls")) values["max-calls"]
 if (socialOn && !argv.includes("--cap-usd")) values["cap-usd"] = String(SOCIAL_DEFAULT_SPEND_CAP_USD);
 const pickerFactions = parsePickerFactions(values["picker-factions"]);
 const wgOn = pickerFactions?.includes(WG_FACTION_ID) === true;
-const wgMaxCalls = Number.parseInt(values["wg-max-calls"]!, 10);
-if (wgOn && !pickerFactions!.includes("free-tide") && !argv.includes("--cap-usd") && !replayDir) values["cap-usd"] = String(WG_PICKER_DEFAULT_SPEND_CAP_USD);
+const wgMaxCalls = argv.includes("--wg-max-calls") || replayDir
+  ? Number.parseInt(values["wg-max-calls"]!, 10)
+  : wgPickerDefaultCap(seed);
+if (wgOn && !pickerFactions!.includes("free-tide") && !argv.includes("--cap-usd") && !replayDir) values["cap-usd"] = String(wgPickerDefaultSpendCap(seed));
 if (replayDir && recorded!.summary.capUsd !== undefined) values["cap-usd"] = String(recorded!.summary.capUsd);
 const maxCalls = Number.parseInt(values["max-calls"]!, 10);
 const capUsd = Number(values["cap-usd"]);
@@ -301,12 +307,12 @@ function triageSummary() {
 const count = (fn: (r: ActionPickerRecord) => boolean) => records.filter(fn).length;
 const summary = {
   exileRecovery,
+  alliances,
+  portTransfer,
+  lifecycle,
+  occupation,
+  secessionAftermath,
   feedReasons: feedReasonsOn,
-  ...(alliances ? { alliances } : {}),
-  ...(portTransfer ? { portTransfer } : {}),
-  ...(lifecycle ? { lifecycle } : {}),
-  ...(secessionAftermath ? { secessionAftermath } : {}),
-  ...(occupation ? { occupation } : {}),
   mode: recorded ? "replay" : values.picker, social: socialOn ? values.social : null, seed, ticks, maxCalls, capUsd, actors: values.actors ?? null, stateHash: finalHash, events,
   consults: records.length, calls: ai.pickerCalls ?? 0, offScorer: count((r) => r.sampled !== r.scorerPick),
   fallbacks: count((r) => r.outcome === "fallback"),

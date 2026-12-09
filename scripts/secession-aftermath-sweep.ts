@@ -11,6 +11,7 @@ import { parseArgs } from "node:util";
 import { ALLIANCE_RAID_WINDOW, allied } from "../src/sim/alliances.ts";
 import { AFTERMATH_WINDOW, PATRON_NEAR, PEACE_GRIEVANCE, type Peace } from "../src/sim/secession-aftermath.ts";
 import { runTick } from "../src/sim/engine.ts";
+import { allLayersOff, atlLayers, noLayers } from "../src/sim/layers.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { stateHash } from "../src/sim/state.ts";
 import { replayWithSilentStarts } from "../src/sim/tick-start.ts";
@@ -48,7 +49,8 @@ function run(seed: number, on: boolean) {
   const pairLive = (a?: string | null, b?: string | null) => !!a && !!b && a !== b && livePeace.some((p) => p.factionIds.includes(a) && p.factionIds.includes(b));
   for (let i = 0; i < ticks; i++) {
     const factionOf = new Map(Object.values(w.characters).map((c) => [c.id, c.factionId]));
-    const evs = runTick(w, on ? { secessionAftermath: true } : {}).events;
+    const onOptions = process.env.CHECK_ATL === "1" ? atlLayers({ secessionAftermath: true }) : allLayersOff({ secessionAftermath: true });
+    const evs = runTick(w, on ? onOptions : allLayersOff()).events;
     const playerRaiders = new Set<string>();
     evs.forEach((e, index) => {
       events.push(e);
@@ -179,7 +181,7 @@ function pinRun(options: { exileRecovery?: boolean }) {
     const world = createPrototypeWorld(seed);
     let short = "";
     for (let i = 0; i < 1200; i++) {
-      runTick(world, options);
+      runTick(world, options.exileRecovery === false ? noLayers() : allLayersOff());
       if (i === 71) short = stateHash(world).slice(0, 8);
     }
     const long = stateHash(world).slice(0, 8);

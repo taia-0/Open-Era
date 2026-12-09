@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ActionPickerReplay, stubArgmaxPicker, stubUniformPicker, type ActionPicker, type ActionPickerRecord } from "../src/sim/ai-action-picker.ts";
-import { parsePickerFactions, WG_FACTION_ID, WG_NUDGE_PRIOR, WG_NUDGE_WEIGHT, WG_PICKER_DEFAULT_CAP, WG_PICKER_DEFAULT_SPEND_CAP_USD, wgNudge, type WgNudge } from "../src/sim/ai-wg-picker.ts";
+import { parsePickerFactions, WG_FACTION_ID, WG_NUDGE_PRIOR, WG_NUDGE_WEIGHT, WG_PICKER_DEFAULT_CAP, WG_PICKER_DEFAULT_SPEND_CAP_USD, WG_PICKER_OTHER_SEED_CAP, WG_PICKER_OTHER_SEED_SPEND_CAP_USD, wgNudge, wgPickerDefaultCap, wgPickerDefaultSpendCap, type WgNudge } from "../src/sim/ai-wg-picker.ts";
 import { runTick, wgPickerRole, type TickAiOptions } from "../src/sim/engine.ts";
 import { createPrototypeWorld } from "../src/sim/scenario.ts";
 import { commandHolderId, stateHash } from "../src/sim/state.ts";
@@ -19,8 +19,14 @@ function run(world: WorldState, ticks: number, ai?: TickAiOptions) {
 const wgOnly = (picker: ActionPicker, extra: Partial<TickAiOptions> = {}): TickAiOptions => ({ picker, pickerFactions: [WG_FACTION_ID], ...extra });
 
 test("ruling 1 caps and ruling 3 blend constants; the factions flag parses and rejects unknown factions", () => {
-  assert.equal(WG_PICKER_DEFAULT_CAP, 1853);
-  assert.equal(WG_PICKER_DEFAULT_SPEND_CAP_USD, 0.11);
+  assert.equal(WG_PICKER_DEFAULT_CAP, 2108);
+  assert.equal(WG_PICKER_DEFAULT_SPEND_CAP_USD, 0.12);
+  assert.equal(WG_PICKER_OTHER_SEED_CAP, 2510);
+  assert.equal(WG_PICKER_OTHER_SEED_SPEND_CAP_USD, 0.14);
+  assert.equal(wgPickerDefaultCap(1847), 2108);
+  assert.equal(wgPickerDefaultCap(3000), 2510);
+  assert.equal(wgPickerDefaultSpendCap(4096), 0.12);
+  assert.equal(wgPickerDefaultSpendCap(1000), 0.14);
   assert.deepEqual([WG_NUDGE_PRIOR, WG_NUDGE_WEIGHT], [0.95, 0.3]);
   assert.deepEqual(parsePickerFactions("free-tide,world-government"), ["free-tide", "world-government"]);
   assert.equal(parsePickerFactions(undefined), undefined);

@@ -20,7 +20,8 @@ import type { SimEvent, WorldState } from "../src/sim/types.ts";
 const { values } = parseArgs({ options: { seeds: { type: "string", default: "1847,2718,4096,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000" }, ticks: { type: "string", default: "1200" }, json: { type: "string" } } });
 const seeds = values.seeds!.split(",").map(Number);
 const ticks = Number(values.ticks);
-export const DEFAULT_PINS: Record<number, [string, string]> = { 1847: ["7f76e474", "94de9c02"], 2718: ["976c40bd", "7a3741c9"], 4096: ["08943ea5", "af6eeaea"] };
+/** ATL default on a9714ef. 72 / 1,200. */
+export const DEFAULT_PINS: Record<number, [string, string]> = { 1847: ["e8963d15", "77d4697d"], 2718: ["a08fbf46", "2c7809db"], 4096: ["21de6a8b", "c61988f4"] };
 export const SECESSION_SEEDS_MIN = 6;
 
 type Rec = { tick: number; actorId: string; picker: ActionPickerRecord & { wg?: WgNudge } };
