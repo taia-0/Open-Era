@@ -1,5 +1,138 @@
+diff --git a/src/cli/debt-demand-flag.ts b/src/cli/debt-demand-flag.ts
+new file mode 100644
+index 0000000..e847086
+--- /dev/null
++++ b/src/cli/debt-demand-flag.ts
+@@ -0,0 +1,8 @@
++import { DEBT_DEMAND_DEFAULT } from "../sim/engine.ts";
++
++/** debt-demand.md: DEBT_DEMAND is off by default. `--debt-demand` (or DEBT_DEMAND=1) turns it on for the run. */
++export const DEBT_DEMAND_FLAG_OPTIONS = { "debt-demand": { type: "boolean", default: false } } as const;
++export const DEBT_DEMAND_FLAG_HELP = "  --debt-demand     turn on DEBT_DEMAND, creditor demands on silent captivity debts (off by default); also DEBT_DEMAND=1";
++export function resolveDebtDemand(values: { "debt-demand"?: boolean }, env: NodeJS.ProcessEnv = process.env): boolean {
++  return values["debt-demand"] === true || env.DEBT_DEMAND === "1" || DEBT_DEMAND_DEFAULT;
++}
+diff --git a/src/cli/run-dashboard.ts b/src/cli/run-dashboard.ts
+index b4bb46d..14d0635 100644
+--- a/src/cli/run-dashboard.ts
++++ b/src/cli/run-dashboard.ts
+@@ -7,6 +7,7 @@ import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS } from "./feed-reason
+ import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
+ import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
+ import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-transfer-flag.ts";
++import { DEBT_DEMAND_FLAG_HELP, DEBT_DEMAND_FLAG_OPTIONS } from "./debt-demand-flag.ts";
+ import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
+ import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
+ 
+@@ -24,14 +25,15 @@ const { values } = parseArgs({
+     ...LIFECYCLE_FLAG_OPTIONS,
+     ...SECESSION_AFTERMATH_FLAG_OPTIONS,
+     ...HUMAN_CONTRACTS_FLAG_OPTIONS,
++    ...DEBT_DEMAND_FLAG_OPTIONS,
+     ...OCCUPATION_FLAG_OPTIONS,
+     ...FEED_REASONS_FLAG_OPTIONS,
+   },
+ });
+ maybeHelp(
+   values,
+-  "npm run dashboard -- [--port N] [--seed N] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts]",
+-  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, FEED_REASONS_FLAG_HELP],
++  "npm run dashboard -- [--port N] [--seed N] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts] [--debt-demand]",
++  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, DEBT_DEMAND_FLAG_HELP, FEED_REASONS_FLAG_HELP],
+ );
+ 
+ const port = Number.parseInt(values.port!, 10);
+diff --git a/src/cli/run-simulation.ts b/src/cli/run-simulation.ts
+index b3ef745..8565f7e 100644
+--- a/src/cli/run-simulation.ts
++++ b/src/cli/run-simulation.ts
+@@ -4,6 +4,7 @@ import { EXILE_FLAG_OPTIONS, maybeHelp, resolveExileRecovery } from "./exile-fla
+ import { ALLIANCES_FLAG_HELP, ALLIANCES_FLAG_OPTIONS } from "./alliances-flag.ts";
+ import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-transfer-flag.ts";
+ import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
++import { DEBT_DEMAND_FLAG_HELP, DEBT_DEMAND_FLAG_OPTIONS } from "./debt-demand-flag.ts";
+ import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
+ import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
+ import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
+@@ -36,6 +37,7 @@ const { values } = parseArgs({
+     ...LIFECYCLE_FLAG_OPTIONS,
+     ...SECESSION_AFTERMATH_FLAG_OPTIONS,
+     ...HUMAN_CONTRACTS_FLAG_OPTIONS,
++    ...DEBT_DEMAND_FLAG_OPTIONS,
+     ...OCCUPATION_FLAG_OPTIONS,
+     // feedReasons: on by default (Micah 2026-11-06); --no-feed-reasons or FEED_REASONS=0 opts out.
+     ...FEED_REASONS_FLAG_OPTIONS,
+@@ -43,8 +45,8 @@ const { values } = parseArgs({
+ });
+ maybeHelp(
+   values,
+-  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts]",
+-  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, FEED_REASONS_FLAG_HELP],
++  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts] [--debt-demand]",
++  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, DEBT_DEMAND_FLAG_HELP, FEED_REASONS_FLAG_HELP],
+ );
+ const exileRecovery = resolveExileRecovery(values);
+ const feedReasonsOn = resolveFeedReasons(values);
+diff --git a/src/cli/tick-options.ts b/src/cli/tick-options.ts
+index cf8608c..c9192ad 100644
+--- a/src/cli/tick-options.ts
++++ b/src/cli/tick-options.ts
+@@ -3,6 +3,7 @@ import { feedReasonCallCap, stubFeedReasonWriter, type FeedReasonOptions } from
+ import { resolveAlliances } from "./alliances-flag.ts";
+ import { resolveExileRecovery } from "./exile-flag.ts";
+ import { resolveFeedReasons } from "./feed-reasons-flag.ts";
++import { resolveDebtDemand } from "./debt-demand-flag.ts";
+ import { resolveHumanContracts } from "./human-contracts-flag.ts";
+ import { resolveLifecycle } from "./lifecycle-flag.ts";
+ import { resolveOccupation } from "./occupation-flag.ts";
+@@ -20,6 +21,7 @@ export interface SimFlagValues {
+   lifecycle?: boolean;
+   "secession-aftermath"?: boolean;
+   "human-contracts"?: boolean;
++  "debt-demand"?: boolean;
+   "no-exile-recovery"?: boolean;
+   "no-feed-reasons"?: boolean;
+ }
+@@ -40,6 +42,7 @@ export function tickOptionsFromFlags(values: SimFlagValues, env: NodeJS.ProcessE
+   const lifecycle = resolveLifecycle(values, env);
+   const secessionAftermath = resolveSecessionAftermath(values, env);
+   const humanContracts = resolveHumanContracts(values, env);
++  const debtDemand = resolveDebtDemand(values, env);
+   const feedReasonsOn = resolveFeedReasons(values, env);
+   return {
+     exileRecovery,
+@@ -49,6 +52,7 @@ export function tickOptionsFromFlags(values: SimFlagValues, env: NodeJS.ProcessE
+     ...(lifecycle ? { lifecycle } : {}),
+     ...(secessionAftermath ? { secessionAftermath } : {}),
+     ...(humanContracts ? { humanContracts } : {}),
++    ...(debtDemand ? { debtDemand } : {}),
+     ai: {
+       feedReasons: feedReasonsOn
+         ? ({ callCap: feedReasonCallCap(exileRecovery), exileRecovery } as FeedReasonOptions)
+diff --git a/src/dashboard/server.ts b/src/dashboard/server.ts
+index 8ce32a2..e3517ec 100644
+--- a/src/dashboard/server.ts
++++ b/src/dashboard/server.ts
+@@ -142,7 +142,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
+           total: store.eventCount(FEED_OMITTED_TYPES),
+           limitMax: EVENT_FEED_PAGE_LIMIT,
+           limitDefault: EVENT_FEED_PAGE_DEFAULT,
+-        }, beforeSequence === null ? refusals : [], store.feedingCounts(), tickOptions.humanContracts === true));
++        }, beforeSequence === null ? refusals : [], store.feedingCounts(), tickOptions.humanContracts === true, tickOptions.debtDemand === true));
+         return;
+       }
+       if (request.method === "GET" && url.pathname === "/api/health") {
+@@ -213,7 +213,7 @@ export function createDashboardApp(options: DashboardOptions): DashboardApp {
+       }
+       if (request.method === "POST" && url.pathname === "/api/commands") {
+         const body = await requestBody(request) as CommandRequest;
+-        const result = submitCommand(world, body, { humanContracts: tickOptions.humanContracts === true });
++        const result = submitCommand(world, body, { humanContracts: tickOptions.humanContracts === true, debtDemand: tickOptions.debtDemand === true });
+         if (!result.ok) {
+           const player = world.players[body.playerId];
+           const character = player ? world.characters[player.characterId] : undefined;
 diff --git a/src/dashboard/view-model.ts b/src/dashboard/view-model.ts
-index 9cae4b1..32d45cc 100644
+index 9cae4b1..042f2fa 100644
 --- a/src/dashboard/view-model.ts
 +++ b/src/dashboard/view-model.ts
 @@ -38,6 +38,7 @@ import {
@@ -20,6 +153,24 @@ index 9cae4b1..32d45cc 100644
      case "character-upkeep": {
        const passage = passageUpkeepSentence(world, event);
        const base = passage ?? publicFeedSentence(world, event);
+@@ -1414,6 +1418,8 @@ export function dashboardState(
+   feedCounts?: Record<string, FeedingCounts>,
+   /** The run's `humanContracts` flag, for the capabilities list. */
+   humanContracts = false,
++  /** The run's `debtDemand` flag, for the capabilities list. */
++  debtDemand = false,
+ ): Record<string, unknown> {
+   const player = Object.values(world.players)[0];
+   const commander = world.characters[player.characterId];
+@@ -1485,7 +1491,7 @@ export function dashboardState(
+     pendingCommands: world.pendingCommands,
+     capabilities: commandCapabilities({
+       eventFeed: { limitMax: feed.limitMax, limitDefault: feed.limitDefault },
+-    }, { humanContracts }),
++    }, { humanContracts, debtDemand }),
+     combat: {
+       /** The battle this commander is personally leading. */
+       commandedBattle: commandedBattle ? projectCommandedBattle(world, commandedBattle) : null,
 diff --git a/src/dashboard/visibility.ts b/src/dashboard/visibility.ts
 index b30da0d..095ee9b 100644
 --- a/src/dashboard/visibility.ts
@@ -74,10 +225,10 @@ index 9683a2c..db4c732 100644
  export const SHORT_PAY_UPKEEP_LINE = "Pay was short, so morale fell by 0.5.";
  
 diff --git a/src/sim/commands.ts b/src/sim/commands.ts
-index c973553..bc4c35f 100644
+index c973553..19f0e45 100644
 --- a/src/sim/commands.ts
 +++ b/src/sim/commands.ts
-@@ -94,6 +94,12 @@ export type CommandRequest =
+@@ -94,6 +94,14 @@ export type CommandRequest =
        type: "accept-contract" | "decline-contract";
        contractId: string;
      }
@@ -86,11 +237,13 @@ index c973553..bc4c35f 100644
 +      type: "answer-debt-demand";
 +      debtId: string;
 +      answer: "pay" | "refuse";
++      /** `pay` only, required: at least min(1, debt), at most both the debt and the purse. */
++      amount?: number;
 +    }
    | {
        playerId: string;
        type: "set-tax-rate";
-@@ -333,10 +339,14 @@ function requestContract(transport: CommandTransport): Record<string, unknown> {
+@@ -333,10 +341,14 @@ function requestContract(transport: CommandTransport): Record<string, unknown> {
  
  /** HUMAN_CONTRACTS: the two verbs exist only in a world that runs the flag. They are not in `COMMAND_TYPES`, so the flag-off capabilities list is unchanged. */
  export const HUMAN_CONTRACT_COMMAND_TYPES: readonly string[] = ["accept-contract", "decline-contract"];
@@ -105,7 +258,7 @@ index c973553..bc4c35f 100644
  }
  
  export function commandCapabilities(transport?: CommandTransport, options: SubmitOptions = {}): Record<string, unknown> {
-@@ -346,7 +356,11 @@ export function commandCapabilities(transport?: CommandTransport, options: Submi
+@@ -346,7 +358,11 @@ export function commandCapabilities(transport?: CommandTransport, options: Submi
      actions: ACTION_CAPABILITIES,
      orderPreconditions: ORDER_PRECONDITIONS,
      directives: DIRECTIVE_CAPABILITIES,
@@ -118,7 +271,7 @@ index c973553..bc4c35f 100644
      ...(transport ? { requests: requestContract(transport) } : {}),
    };
  }
-@@ -412,6 +426,8 @@ function acceptedEvent(world: WorldState, command: PlayerCommand): SimEvent {
+@@ -412,6 +428,8 @@ function acceptedEvent(world: WorldState, command: PlayerCommand): SimEvent {
          ? command.settlementId
        : command.type === "accept-contract" || command.type === "decline-contract"
          ? world.contracts?.[command.contractId]?.buyerId
@@ -127,11 +280,14 @@ index c973553..bc4c35f 100644
        : command.characterId;
    const event: SimEvent = {
      sequence: world.nextEventSequence,
-@@ -1168,12 +1184,42 @@ function validateAnswerContract(
+@@ -1168,12 +1186,53 @@ function validateAnswerContract(
    return { ok: true, command, event: acceptedEvent(world, command) };
  }
  
-+/** DEBT_DEMAND: the human debtor answers an open demand. Pay must cover the whole remaining value. */
++/**
++ * DEBT_DEMAND rev 2: the human debtor answers a demand. `refuse` needs an open demand inside its window. `pay` takes an `amount`, at least min(1, debt) and
++ * at most both the debt and the purse (Lead ruling 1), and works on an open demand or, later, on a refused one (ruling 4).
++ */
 +function validateAnswerDebtDemand(
 +  world: WorldState,
 +  request: Extract<CommandRequest, { type: "answer-debt-demand" }>,
@@ -140,13 +296,20 @@ index c973553..bc4c35f 100644
 +  const debtor = world.characters[player.characterId];
 +  const row = typeof request.debtId === "string" ? debtor.debts.find((d) => d.id === request.debtId) : undefined;
 +  if (!row) return reject("unknown-debt", "That debt does not exist");
-+  if (!row.demand || row.demand.status !== "open") return reject("demand-not-open", "No open demand on that debt");
-+  if (world.tick >= row.demand.answerByTick) return reject("demand-expired", "The demand has lapsed");
 +  if (request.answer !== "pay" && request.answer !== "refuse") return reject("invalid-answer", "Answer pay or refuse");
++  const open = row.demand?.status === "open" && world.tick < row.demand.answerByTick;
++  if (row.demand?.status === "open" && !open) return reject("demand-expired", "The demand has lapsed");
++  if (!row.demand || !(open || (row.demand.status === "refused" && request.answer === "pay"))) return reject("demand-not-open", "No open demand on that debt");
 +  if (world.pendingCommands.some((c) => c.type === "answer-debt-demand" && c.debtId === row.id)) {
 +    return reject("demand-already-queued", "An answer to that demand is already queued");
 +  }
-+  if (request.answer === "pay" && debtor.money < row.remainingValue) return reject("insufficient-money", "The purse cannot cover the debt");
++  if (request.answer === "pay") {
++    const amount = typeof request.amount === "number" && Number.isFinite(request.amount) ? Math.round(request.amount * 100) / 100 : NaN;
++    if (Number.isNaN(amount)) return reject("invalid-amount", "Pay needs an amount");
++    if (amount < Math.min(1, row.remainingValue)) return reject("amount-too-small", "Pay at least 1, or the whole debt if it is under 1");
++    if (amount > row.remainingValue) return reject("amount-too-large", "That is more than the debt");
++    if (amount > debtor.money) return reject("insufficient-money", "The purse cannot cover that amount");
++  }
 +  const command: PlayerCommand = {
 +    id: `command-${String(world.nextCommandSequence).padStart(5, "0")}`,
 +    playerId: player.id,
@@ -154,6 +317,7 @@ index c973553..bc4c35f 100644
 +    type: "answer-debt-demand",
 +    debtId: row.id,
 +    answer: request.answer,
++    ...(request.answer === "pay" ? { amount: Math.round((request.amount as number) * 100) / 100 } : {}),
 +  };
 +  return { ok: true, command, event: acceptedEvent(world, command) };
 +}
@@ -170,7 +334,7 @@ index c973553..bc4c35f 100644
    const character = world.characters[player.characterId];
    if (character.captivity && request.type !== "escape-captivity") {
      return reject("character-captive", "Only an escape attempt is available while the character is captive");
-@@ -1197,6 +1243,7 @@ export function submitCommand(world: WorldState, request: CommandRequest, option
+@@ -1197,6 +1256,7 @@ export function submitCommand(world: WorldState, request: CommandRequest, option
    if (request.type === "cancel-contract") return validateCancelContract(world, request);
    if (request.type === "accept-contract" || request.type === "decline-contract") return validateAnswerContract(world, request);
    if (request.type === "set-tax-rate") return validateSetTaxRate(world, request);
@@ -179,7 +343,7 @@ index c973553..bc4c35f 100644
    // Without this, an unrecognised `type` fell through to order cancellation and
    // was reported as "The order recipient is unknown", because the request also
 diff --git a/src/sim/engine.ts b/src/sim/engine.ts
-index bc0bb41..ff7684f 100644
+index 8c4016d..bf9cf65 100644
 --- a/src/sim/engine.ts
 +++ b/src/sim/engine.ts
 @@ -77,6 +77,7 @@ import {
@@ -190,7 +354,7 @@ index bc0bb41..ff7684f 100644
    type DebtObligation,
    type DecisionCandidate,
    type EventDraft,
-@@ -1966,11 +1967,125 @@ function collectCaptivityDebts(world: WorldState, events: SimEvent[]): void {
+@@ -1966,11 +1967,151 @@ function collectCaptivityDebts(world: WorldState, events: SimEvent[]): void {
          characterMoney: round(character.money - paid, 2),
          factionTreasury: round(faction.treasury + paid, 2),
          closed: remainingValue === 0,
@@ -218,7 +382,12 @@ index bc0bb41..ff7684f 100644
 +}
 +
 +/** DEBT_DEMAND measurement probe: how often the block removed a carrier from a buyer's candidates. Module counters, never world state, never hashed. */
-+export const debtDemandProbe = { walkSkips: 0, humanSkips: 0 };
++export const debtDemandProbe = { walkSkips: 0, humanSkips: 0, funnel: {} as Record<string, number>, mode: "blocked" as "blocked" | "owes" | "all" };
++function probeHit(c: Character, factionId: string | null): boolean {
++  if (debtDemandProbe.mode === "all") return true;
++  return debtDemandProbe.mode === "owes" ? !!factionId && c.debts.some((d) => d.creditorFactionId === factionId && d.remainingValue > 0) : debtBlocked(c, factionId);
++}
++function funnelBump(key: string): void { debtDemandProbe.funnel[key] = (debtDemandProbe.funnel[key] ?? 0) + 1; }
 +
 +/** DEBT_DEMAND: the creditor faction offers no contract to a debtor who refused its demand, until the row is repaid (closed rows are removed). */
 +export function debtBlocked(carrier: Character, factionId: string | null): boolean {
@@ -232,7 +401,7 @@ index bc0bb41..ff7684f 100644
 +    type: "debt-demand-refused",
 +    actorId: debtor.id,
 +    targetId: row.creditorFactionId ?? undefined,
-+    data: { debtId: row.id, debtorId: debtor.id, creditorFactionId: row.creditorFactionId, demand, ...(commandId ? { commandId } : {}) },
++    data: { debtId: row.id, debtorId: debtor.id, creditorFactionId: row.creditorFactionId, demand, debtorMoney: debtor.money, ...(commandId ? { commandId } : {}) },
 +  });
 +  // Ruling 8: refusing gives the creditor grievance toward the debtor, through the existing relationship write (the contract DEFEAT delta).
 +  const creditor = world.characters[demand.demanderId];
@@ -246,22 +415,29 @@ index bc0bb41..ff7684f 100644
 +  }
 +}
 +
-+function payDebtInFull(world: WorldState, events: SimEvent[], debtor: Character, row: DebtObligation, answer: string, commandId?: string): void {
++/**
++ * DEBT_DEMAND rev 2 (Lead ruling 1): one payment toward a demanded or refused row, in full or in part.
++ * `amount` is in 0.01 steps and never above the debt or the purse. A part payment leaves the rest owed; the state handler clears an open demand and
++ * `lastPaidTick` restarts the silence clock. A full payment closes the row, which is what lifts a block.
++ */
++function payDebt(world: WorldState, events: SimEvent[], debtor: Character, row: DebtObligation, amount: number, commandId?: string): void {
 +  const faction = world.factions[row.creditorFactionId!];
-+  const paid = row.remainingValue;
++  const remainingValue = round(row.remainingValue - amount, 2);
 +  emit(world, events, {
 +    type: "debt-repaid",
 +    actorId: debtor.id,
 +    targetId: row.creditorFactionId!,
 +    data: {
-+      debtId: row.id, paid, remainingValue: 0, originalValue: row.originalValue,
-+      characterMoney: round(debtor.money - paid, 2), factionTreasury: round(faction.treasury + paid, 2), closed: true,
-+      demandAnswer: answer, demandStatus: row.demand?.status, demanderId: row.demand?.demanderId, ...(commandId ? { commandId } : {}),
++      debtId: row.id, paid: amount, remainingValue, originalValue: row.originalValue,
++      characterMoney: round(debtor.money - amount, 2), factionTreasury: round(faction.treasury + amount, 2), closed: remainingValue === 0,
++      demandAnswer: remainingValue === 0 ? "paid" : "part", demandStatus: row.demand?.status, demanderId: row.demand?.demanderId,
++      lastPaidTick: world.tick,
++      ...(commandId ? { commandId } : {}),
 +    },
 +  });
 +}
 +
-+/** DEBT_DEMAND: an NPC debtor answers the tick after the demand (pays in full if the purse covers it, else refuses); a human's lapses at `answerByTick`. */
++/** DEBT_DEMAND: an NPC debtor answers the tick after the demand: it pays min(purse, debt) and refuses only on an empty purse. A human's lapses at `answerByTick`. */
 +function resolveDebtDemands(world: WorldState, events: SimEvent[]): void {
 +  for (const debtor of Object.values(world.characters).sort((a, b) => a.id.localeCompare(b.id))) {
 +    if (debtor.dead) continue;
@@ -274,13 +450,14 @@ index bc0bb41..ff7684f 100644
 +        continue;
 +      }
 +      if (demand.issuedTick >= world.tick || debtor.captivity) continue;
-+      if (debtor.money >= row.remainingValue) payDebtInFull(world, events, debtor, row, "paid");
++      const amount = round(Math.min(debtor.money, row.remainingValue), 2);
++      if (amount > 0) payDebt(world, events, debtor, row, amount);
 +      else refuseDebtDemand(world, events, debtor, row, "refused");
 +    }
 +  }
 +}
 +
-+/** DEBT_DEMAND: one demand per row, when the row has gone `DEBT_SILENCE_TICKS` without a payment. */
++/** DEBT_DEMAND: a demand when the row has gone `DEBT_SILENCE_TICKS` without a payment and carries none. A part payment clears an open demand, so a row can be demanded again after another silence; a refused row never is. */
 +function issueDebtDemands(world: WorldState, events: SimEvent[]): void {
 +  for (const debtor of Object.values(world.characters).sort((a, b) => a.id.localeCompare(b.id))) {
 +    if (debtor.dead || debtor.captivity) continue;
@@ -301,22 +478,35 @@ index bc0bb41..ff7684f 100644
 +  }
 +}
 +
-+/** DEBT_DEMAND: the human debtor answers by command. Pay needs the purse to cover the whole remaining value. */
++/**
++ * DEBT_DEMAND: the human debtor answers by command. `pay` takes an amount (rev 2, ruling 1): at least min(1, debt), at most both the debt and the purse.
++ * `pay` also works on a refused row (ruling 4); only a payment that closes the row lifts the block. `refuse` needs an open demand inside its window.
++ */
++export function minDebtPayment(row: DebtObligation): number {
++  return Math.min(1, row.remainingValue);
++}
 +function resolveDebtAnswer(world: WorldState, events: SimEvent[], commander: Character, command: Extract<PlayerCommand, { type: "answer-debt-demand" }>): void {
 +  const row = commander.debts.find((d) => d.id === command.debtId);
 +  const fail = (reason: string) => emit(world, events, { type: "player-command-failed", actorId: commander.id, data: { commandId: command.id, reason } });
-+  if (!row || !row.demand || row.demand.status !== "open" || world.tick >= row.demand.answerByTick) { fail("the demand is no longer open"); return; }
++  const open = row?.demand?.status === "open" && world.tick < row.demand.answerByTick;
++  const refused = row?.demand?.status === "refused";
++  if (!row || !row.demand || !(open || (refused && command.answer === "pay"))) { fail("the demand is no longer open"); return; }
 +  if (!row.creditorFactionId || !world.factions[row.creditorFactionId]) { fail("the creditor no longer exists"); return; }
-+  if (command.answer === "refuse") refuseDebtDemand(world, events, commander, row, "refused", command.id);
-+  else if (commander.money >= row.remainingValue) payDebtInFull(world, events, commander, row, "paid", command.id);
-+  else { fail("the purse cannot cover the debt"); return; }
-+  emit(world, events, { type: "player-command-resolved", actorId: commander.id, data: { commandId: command.id, outcome: command.answer === "refuse" ? "debt-demand-refused" : "debt-paid", debtId: row.id } });
++  if (command.answer === "refuse") {
++    refuseDebtDemand(world, events, commander, row, "refused", command.id);
++    emit(world, events, { type: "player-command-resolved", actorId: commander.id, data: { commandId: command.id, outcome: "debt-demand-refused", debtId: row.id } });
++    return;
++  }
++  const amount = round(command.amount ?? 0, 2);
++  if (!(amount >= minDebtPayment(row)) || amount > row.remainingValue || amount > commander.money) { fail("the amount is out of range or the purse cannot cover it"); return; }
++  payDebt(world, events, commander, row, amount, command.id);
++  emit(world, events, { type: "player-command-resolved", actorId: commander.id, data: { commandId: command.id, outcome: amount === row.remainingValue ? "debt-paid" : "debt-part-paid", debtId: row.id } });
 +}
 +
  function progressTroopRecoveries(world: WorldState, events: SimEvent[]): void {
    for (const character of Object.values(world.characters).sort((left, right) => left.id.localeCompare(right.id))) {
      if (character.dead) continue;
-@@ -3011,6 +3126,11 @@ function processPlayerCommands(
+@@ -3011,6 +3152,11 @@ function processPlayerCommands(
        continue;
      }
  
@@ -328,7 +518,7 @@ index bc0bb41..ff7684f 100644
      if (commander.travel || !commander.locationId) {
        emit(world, events, {
          type: "player-command-failed",
-@@ -3725,6 +3845,8 @@ export interface TickOptions {
+@@ -3728,6 +3874,8 @@ export interface TickOptions {
    secessionAftermath?: boolean;
    /** HUMAN_CONTRACTS (human-contracts.md): a human character may be offered a supply contract and answers it by command. Off by default; off is byte-identical. */
    humanContracts?: boolean;
@@ -337,7 +527,7 @@ index bc0bb41..ff7684f 100644
    /* "news-only" runs step 1 (couriers) without the step-2 claim, for the per-step trace. */
    /**
     * AI pilot A (ai-pilot-a.md section 4). Absent means off: the tax step runs
-@@ -4563,6 +4685,8 @@ function pickHumanCarrier(world: WorldState, buyer: Character, settlement: Settl
+@@ -4566,6 +4714,8 @@ function pickHumanCarrier(world: WorldState, buyer: Character, settlement: Settl
      });
      // The two hard gates bind. The score is an NPC's willingness; the human decides for themselves.
      if (!assessment.accepted && assessment.gate !== "score") continue;
@@ -346,17 +536,68 @@ index bc0bb41..ff7684f 100644
      return { carrier: candidate, deadlineTick: world.tick + HUMAN_OFFER_WINDOW_TICKS + delivery };
    }
    return null;
-@@ -4617,6 +4741,9 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+@@ -4594,6 +4744,23 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+       .sort((left, right) => left.id.localeCompare(right.id));
+     let chosen: Character | null = null;
+     let deadlineTick = 0;
++    // DEBT_DEMAND probe (rev 2, ruling 2): where in the walk a blocked debtor of the buyer's faction is lost. Counters only, never world state.
++    const probeIds = new Set<string>();
++    if ((debtDemandOn || debtDemandProbe.mode !== "blocked") && buyer.factionId) {
++      const all = Object.values(world.characters).filter((c) => !c.dead && probeHit(c, buyer.factionId));
++      if (all.length) {
++        funnelBump("walks");
++        for (const c of all) {
++          funnelBump("blocked-debtors");
++          if (c.controller.kind !== "autonomous") funnelBump("out-of-pool:human");
++          else if (c.captivity) funnelBump("out-of-pool:captive");
++          else if (c.travel) funnelBump("out-of-pool:at-sea");
++          else if (Object.values(world.activeBattles).some((battle) => battle.attackerId === c.id)) funnelBump("out-of-pool:battle");
++          else if (c.id === buyer.id) funnelBump("out-of-pool:is-buyer");
++          else { funnelBump("in-pool"); probeIds.add(c.id); }
++        }
++      }
++    }
+     if (process.env.OPEN_ERA_SUPPLY_WALK === "off") {
+       // Measurement toggle only: the pre-walk offer, to the lowest unblocked carrier.
+       const first = carriers[0];
+@@ -4601,14 +4768,16 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+       chosen = first;
+       deadlineTick = world.tick + Math.min(SUPPLY_DEADLINE_CAP, Math.max(contractTravelTicks(world, first, settlement.id) + 1, 2));
+     } else for (const carrier of carriers) {
+-      if (openSupplyContract(world, buyer.id, carrier.id)) continue;
++      const probed = probeIds.has(carrier.id);
++      if (probed) funnelBump("reached");
++      if (openSupplyContract(world, buyer.id, carrier.id)) { if (probed) funnelBump("stop:open-contract"); continue; }
+       // Walk skip: standing on the destination without the quantity aboard.
+-      if (carrier.locationId === settlement.id && carrier.cargo.provisions < SUPPLY_QUANTITY) continue;
++      if (carrier.locationId === settlement.id && carrier.cargo.provisions < SUPPLY_QUANTITY) { if (probed) funnelBump("stop:walk-skip"); continue; }
+       // Own-port extension: this port cannot supply the shortfall for the voyage.
+       if (carrier.locationId && carrier.locationId !== settlement.id) {
+         const voyage = travelDuration(world, carrier, settlement.id);
+         const shortfall = SUPPLY_QUANTITY + provisionDemand(carrier) * voyage - carrier.cargo.provisions;
+-        if (world.settlements[carrier.locationId].stocks.provisions < shortfall) continue;
++        if (world.settlements[carrier.locationId].stocks.provisions < shortfall) { if (probed) funnelBump("stop:own-port"); continue; }
+       }
+       const travelTicks = contractTravelTicks(world, carrier, settlement.id);
+       const deadline = world.tick + Math.min(SUPPLY_DEADLINE_CAP, Math.max(travelTicks + 1, 2));
+@@ -4619,11 +4788,15 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+         destinationId: settlement.id,
          deadlineTick: deadline,
        });
-       if (!assessment.accepted) continue;
+-      if (!assessment.accepted) continue;
++      if (!assessment.accepted) { if (probed) funnelBump(`stop:gate-${assessment.gate}`); continue; }
 +      // DEBT_DEMAND: the creditor faction offers nothing to a debtor who refused its demand, until the debt is paid.
 +      // Checked last, so the probe counts only carriers the walk would otherwise have chosen.
-+      if (debtBlocked(carrier, buyer.factionId)) { debtDemandProbe.walkSkips++; continue; }
++      if (debtBlocked(carrier, buyer.factionId)) { debtDemandProbe.walkSkips++; funnelBump("stop:BLOCK"); continue; }
        chosen = carrier;
        deadlineTick = deadline;
        break;
-@@ -4761,6 +4888,7 @@ let lifecycleOn = false;
+     }
++    if (chosen && probeIds.has((chosen as Character).id)) funnelBump("chosen");
+     // HUMAN_CONTRACTS: the human is a carrier of last resort. Offered only when the walk above found no NPC to take it.
+     if (humanContractsOn && !chosen) {
+       const pick = pickHumanCarrier(world, buyer, settlement);
+@@ -4764,6 +4937,7 @@ let lifecycleOn = false;
  let portTransferOn = false;
  let aftermathOn = false;
  let humanContractsOn = false;
@@ -364,7 +605,7 @@ index bc0bb41..ff7684f 100644
  
  export function runTick(world: WorldState, options: TickOptions = {}): TickResult {
    occupationOn = options.occupation ?? OCCUPATION_DEFAULT;
-@@ -4769,6 +4897,7 @@ export function runTick(world: WorldState, options: TickOptions = {}): TickResul
+@@ -4772,6 +4946,7 @@ export function runTick(world: WorldState, options: TickOptions = {}): TickResul
    lifecycleOn = options.lifecycle ?? LIFECYCLE_DEFAULT;
    aftermathOn = options.secessionAftermath ?? SECESSION_AFTERMATH_DEFAULT;
    humanContractsOn = options.humanContracts ?? HUMAN_CONTRACTS_DEFAULT;
@@ -372,7 +613,7 @@ index bc0bb41..ff7684f 100644
    if (options.exileRecovery === undefined) options = { ...options, exileRecovery: EXILE_RECOVERY_DEFAULT };
    if (options.ai?.feedReasons && options.ai.feedReasons.exileRecovery === undefined) options.ai.feedReasons.exileRecovery = options.exileRecovery === true;
    const leading: SimEvent[] = [];
-@@ -4803,6 +4932,10 @@ function runTickBody(world: WorldState, options: TickOptions, notices: ReturnTyp
+@@ -4806,6 +4981,10 @@ function runTickBody(world: WorldState, options: TickOptions, notices: ReturnTyp
    offerAutonomousSupply(world, events);
    processCaptivityDeadlines(world, events, rng);
    collectCaptivityDebts(world, events);
@@ -384,7 +625,7 @@ index bc0bb41..ff7684f 100644
    const battleParticipants = progressActiveBattles(world, events, rng);
    expireStandingOrders(world, events);
 diff --git a/src/sim/state.ts b/src/sim/state.ts
-index 78e80e3..42eae8e 100644
+index 78e80e3..5f545c4 100644
 --- a/src/sim/state.ts
 +++ b/src/sim/state.ts
 @@ -3,7 +3,7 @@ import { applyLifecycleEvent } from "./lifecycle.ts";
@@ -396,7 +637,7 @@ index 78e80e3..42eae8e 100644
    Character,
    Faction,
    NewsRecord,
-@@ -1036,7 +1036,11 @@ export function applyEvent(world: WorldState, event: SimEvent): void {
+@@ -1036,7 +1036,14 @@ export function applyEvent(world: WorldState, event: SimEvent): void {
        if (index < 0) throw new Error(`Debt repayment has no debt: ${debtId}`);
        actor.money = event.data.characterMoney as number;
        if (event.data.closed === true) actor.debts.splice(index, 1);
@@ -405,11 +646,14 @@ index 78e80e3..42eae8e 100644
 +        actor.debts[index].remainingValue = event.data.remainingValue as number;
 +        // DEBT_DEMAND only: present on the event only when the flag is on, so flag-off rows are unchanged.
 +        if (typeof event.data.lastPaidTick === "number") actor.debts[index].lastPaidTick = event.data.lastPaidTick;
++        // DEBT_DEMAND rev 2: a part payment answers an open demand in good faith. The demand is cleared, the rest stays owed, and
++        // `lastPaidTick` (above) restarts the silence clock. A refused demand is not touched: only closing the row lifts the block.
++        if (actor.debts[index].demand?.status === "open") delete actor.debts[index].demand;
 +      }
        const faction = event.targetId ? world.factions[event.targetId] : undefined;
        if (faction && typeof event.data.factionTreasury === "number") {
          faction.treasury = event.data.factionTreasury;
-@@ -1195,6 +1199,16 @@ export function applyEvent(world: WorldState, event: SimEvent): void {
+@@ -1195,6 +1202,16 @@ export function applyEvent(world: WorldState, event: SimEvent): void {
        }
        break;
      }
@@ -427,10 +671,10 @@ index 78e80e3..42eae8e 100644
        throw new Error(`Unknown event type: ${event.type}`);
    }
 diff --git a/src/sim/types.ts b/src/sim/types.ts
-index 74fd4a2..817b2c7 100644
+index 74fd4a2..667c6ec 100644
 --- a/src/sim/types.ts
 +++ b/src/sim/types.ts
-@@ -154,6 +154,22 @@ export interface DebtObligation {
+@@ -154,6 +154,23 @@ export interface DebtObligation {
    remainingValue: number;
    incurredTick: number;
    reason: "prisoner-release";
@@ -447,13 +691,14 @@ index 74fd4a2..817b2c7 100644
 +  issuedTick: number;
 +  /** A human debtor answers by this tick or the demand lapses as a refusal. An NPC debtor answers the next tick. */
 +  answerByTick: number;
++  /** An open demand is cleared by a part payment (the rest stays owed); paying in full removes the row. Refused stays until the row closes. */
 +  status: "open" | "refused";
 +  refusedTick?: number;
 +  refusal?: "refused" | "lapsed";
  }
  
  export interface CaptivityState {
-@@ -674,6 +690,14 @@ export type PlayerCommand =
+@@ -674,6 +691,16 @@ export type PlayerCommand =
        type: "accept-contract" | "decline-contract";
        contractId: string;
      }
@@ -464,18 +709,21 @@ index 74fd4a2..817b2c7 100644
 +      type: "answer-debt-demand";
 +      debtId: string;
 +      answer: "pay" | "refuse";
++      /** `pay` only: at least min(1, debt), at most both the debt and the purse. */
++      amount?: number;
 +    }
    | {
        id: string;
        playerId: string;
 diff --git a/tests/debt-demand.test.ts b/tests/debt-demand.test.ts
 new file mode 100644
-index 0000000..6818bbb
+index 0000000..3bddefd
 --- /dev/null
 +++ b/tests/debt-demand.test.ts
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,169 @@
 +import assert from "node:assert/strict";
 +import test from "node:test";
++import { tickOptionsFromFlags } from "../src/cli/tick-options.ts";
 +import { projectEventFeed } from "../src/dashboard/view-model.ts";
 +import { commandCapabilities, submitCommand } from "../src/sim/commands.ts";
 +import { DEBT_SILENCE_TICKS, debtBlocked, runTick } from "../src/sim/engine.ts";
@@ -484,8 +732,9 @@ index 0000000..6818bbb
 +import { replayWithSilentStarts } from "../src/sim/tick-start.ts";
 +import type { DebtDemand, SimEvent, WorldState } from "../src/sim/types.ts";
 +
-+// debt-demand.md (OER-11). Seed 2718, default config: the idle commander is demanded a captivity debt within 1,200 ticks.
++// debt-demand.md rev 2 (OER-11). Seed 2718, default config: the idle commander is demanded a captivity debt within 1,200 ticks.
 +const OPTS = { humanContracts: true, debtDemand: true };
++const SUB = { debtDemand: true };
 +
 +function untilHumanDemand(world: WorldState, log: SimEvent[]): SimEvent | undefined {
 +  const commanderId = Object.values(world.players)[0].characterId;
@@ -498,7 +747,12 @@ index 0000000..6818bbb
 +  return undefined;
 +}
 +
-+test("debt demands are off by default: no demand events and the verb is refused", () => {
++function answer(world: WorldState, debtId: string, kind: "pay" | "refuse", amount?: number) {
++  const playerId = Object.keys(world.players)[0];
++  return submitCommand(world, { playerId, type: "answer-debt-demand", debtId, answer: kind, ...(amount === undefined ? {} : { amount }) }, SUB);
++}
++
++test("debt demands are off by default: no demand events, the verb is refused, the CLI flag is off", () => {
 +  const world = createPrototypeWorld(2718);
 +  for (let tick = 0; tick < 300; tick++) {
 +    for (const event of runTick(world, { humanContracts: true }).events) assert.ok(!event.type.startsWith("debt-demand"));
@@ -508,14 +762,17 @@ index 0000000..6818bbb
 +    assert.equal(d.lastPaidTick, undefined);
 +  }
 +  const playerId = Object.keys(world.players)[0];
-+  const refused = submitCommand(world, { playerId, type: "answer-debt-demand", debtId: "debt-x", answer: "pay" }, { humanContracts: true });
++  const refused = submitCommand(world, { playerId, type: "answer-debt-demand", debtId: "debt-x", answer: "pay", amount: 5 }, { humanContracts: true });
 +  assert.equal(refused.ok, false);
 +  assert.equal((refused as { code: string }).code, "debt-demands-not-enabled");
 +  assert.ok(!(commandCapabilities(undefined, {}).commandTypes as string[]).includes("answer-debt-demand"));
 +  assert.ok((commandCapabilities(undefined, { debtDemand: true }).commandTypes as string[]).includes("answer-debt-demand"));
++  assert.equal(tickOptionsFromFlags({}, {}).debtDemand, undefined);
++  assert.equal(tickOptionsFromFlags({ "debt-demand": true }, {}).debtDemand, true);
++  assert.equal(tickOptionsFromFlags({}, { DEBT_DEMAND: "1" }).debtDemand, true);
 +});
 +
-+test("a demand comes after the measured silence; a lapse is a refusal with grievance, and blocks the creditor faction until paid", () => {
++test("a demand comes after the measured silence; a lapse is a refusal with grievance and blocks the creditor faction", () => {
 +  const world = createPrototypeWorld(2718);
 +  const log: SimEvent[] = [];
 +  const commanderId = Object.values(world.players)[0].characterId;
@@ -538,7 +795,7 @@ index 0000000..6818bbb
 +  assert.ok(refusal, "the unanswered demand lapses");
 +  assert.equal((refusal.data.demand as DebtDemand).refusal, "lapsed");
 +  assert.equal(refusal.tick, (demanded.data.demand as DebtDemand).answerByTick);
-+  assert.ok(grievance, "the lapse writes grievance");
++  assert.ok(grievance, "the lapse writes the grievance (ruling 3)");
 +  assert.equal(grievance.actorId, demanded.actorId);
 +  assert.ok(debtBlocked(commander, row.creditorFactionId));
 +
@@ -551,33 +808,85 @@ index 0000000..6818bbb
 +  assert.equal(stateHash(replay), stateHash(world));
 +});
 +
-+test("paying an open demand closes the debt and no block follows; refusing blocks", () => {
-+  for (const answer of ["pay", "refuse"] as const) {
-+    const world = createPrototypeWorld(2718);
-+    const playerId = Object.keys(world.players)[0];
-+    const commanderId = world.players[playerId].characterId;
-+    const demanded = untilHumanDemand(world, []);
-+    assert.ok(demanded);
-+    const debtId = String(demanded.data.debtId);
-+    const commander = world.characters[commanderId];
-+    const row = commander.debts.find((d) => d.id === debtId)!;
-+    const creditor = row.creditorFactionId;
-+    if (answer === "pay") {
-+      const short = submitCommand(world, { playerId, type: "answer-debt-demand", debtId, answer }, { debtDemand: true });
-+      assert.equal(short.ok, false);
-+      assert.equal((short as { code: string }).code, "insufficient-money");
-+      commander.money = row.remainingValue + 1; // test fixture: a purse that covers the debt
-+    }
-+    const submitted = submitCommand(world, { playerId, type: "answer-debt-demand", debtId, answer }, { debtDemand: true });
-+    assert.ok(submitted.ok);
-+    const result = runTick(world, OPTS);
-+    if (answer === "pay") {
-+      assert.ok(result.events.some((e) => e.type === "debt-repaid" && e.data.debtId === debtId && e.data.closed === true));
-+      assert.ok(!commander.debts.some((d) => d.id === debtId));
-+      assert.ok(!debtBlocked(commander, creditor));
-+    } else {
-+      assert.ok(result.events.some((e) => e.type === "debt-demand-refused" && e.data.debtId === debtId));
-+      assert.ok(debtBlocked(commander, creditor));
++test("pay takes an amount: at least min(1, debt), at most the debt and the purse; the bounds are enforced", () => {
++  const world = createPrototypeWorld(2718);
++  const demanded = untilHumanDemand(world, []);
++  assert.ok(demanded);
++  const debtId = String(demanded.data.debtId);
++  const commander = world.characters[Object.values(world.players)[0].characterId];
++  const row = commander.debts.find((d) => d.id === debtId)!;
++  const code = (r: ReturnType<typeof answer>) => (r.ok ? "ok" : r.code);
++  commander.money = 50;
++  assert.equal(code(answer(world, debtId, "pay")), "invalid-amount");
++  assert.equal(code(answer(world, debtId, "pay", 0.5)), "amount-too-small");
++  assert.equal(code(answer(world, debtId, "pay", 51)), "insufficient-money");
++  assert.equal(code(answer(world, debtId, "pay", row.remainingValue + 1)), "amount-too-large");
++  assert.equal(code(answer(world, debtId, "pay", 1)), "ok");
++});
++
++test("a part payment is good faith: no grievance, no block, the rest stays owed, the clock restarts, and the demand is gone", () => {
++  const world = createPrototypeWorld(2718);
++  const demanded = untilHumanDemand(world, []);
++  assert.ok(demanded);
++  const debtId = String(demanded.data.debtId);
++  const commanderId = Object.values(world.players)[0].characterId;
++  const commander = world.characters[commanderId];
++  const row = commander.debts.find((d) => d.id === debtId)!;
++  const before = row.remainingValue; const creditor = row.creditorFactionId;
++  commander.money = 30;
++  assert.ok(answer(world, debtId, "pay", 20).ok);
++  const result = runTick(world, OPTS);
++  const paid = result.events.find((e) => e.type === "debt-repaid" && e.data.debtId === debtId && e.data.commandId)!;
++  assert.equal(paid.data.closed, false);
++  assert.equal(paid.data.demandAnswer, "part");
++  assert.equal(paid.data.remainingValue, Math.round((before - 20) * 100) / 100); // the daily collection may pay again in the same tick
++  assert.equal(row.demand, undefined);
++  assert.ok(row.lastPaidTick !== undefined && row.lastPaidTick >= paid.tick);
++  assert.ok(!debtBlocked(commander, creditor));
++  assert.ok(!result.events.some((e) => e.type === "debt-demand-refused" || (e.type === "relationship-changed" && e.data.trigger === "debt-demand-refused")));
++  // The clock restarted: no new demand on this row for DEBT_SILENCE_TICKS - 1 ticks.
++  for (let tick = 0; tick < DEBT_SILENCE_TICKS - 2; tick++) {
++    assert.ok(!runTick(world, OPTS).events.some((e) => e.type === "debt-demanded" && e.data.debtId === debtId));
++  }
++});
++
++test("a refused debt can be paid later through the verb; a part payment keeps the block, only paying in full lifts it", () => {
++  const world = createPrototypeWorld(2718);
++  const demanded = untilHumanDemand(world, []);
++  assert.ok(demanded);
++  const debtId = String(demanded.data.debtId);
++  const commander = world.characters[Object.values(world.players)[0].characterId];
++  const row = commander.debts.find((d) => d.id === debtId)!;
++  const creditor = row.creditorFactionId;
++  assert.ok(answer(world, debtId, "refuse").ok);
++  runTick(world, OPTS);
++  assert.ok(debtBlocked(commander, creditor));
++  assert.equal(answer(world, debtId, "refuse").ok, false, "a refused demand cannot be refused again");
++  commander.money = row.remainingValue + 5;
++  assert.ok(answer(world, debtId, "pay", 10).ok);
++  runTick(world, OPTS);
++  assert.ok(debtBlocked(commander, creditor), "a part payment on a refused row does not lift the block");
++  assert.equal(row.demand?.status, "refused");
++  assert.ok(answer(world, debtId, "pay", row.remainingValue).ok);
++  const result = runTick(world, OPTS);
++  assert.ok(result.events.some((e) => e.type === "debt-repaid" && e.data.debtId === debtId && e.data.closed === true));
++  assert.ok(!commander.debts.some((d) => d.id === debtId));
++  assert.ok(!debtBlocked(commander, creditor));
++});
++
++test("an NPC debtor pays min(purse, debt) on a demand and refuses only on an empty purse", () => {
++  const world = createPrototypeWorld(2718);
++  const part: SimEvent[] = []; const refusals: SimEvent[] = []; const full: SimEvent[] = [];
++  const human = Object.values(world.players)[0].characterId;
++  for (let tick = 0; tick < 1200; tick++) {
++    for (const e of runTick(world, OPTS).events) {
++      if (e.type === "debt-demand-refused" && e.actorId !== human) refusals.push(e);
++      if (e.type === "debt-repaid" && e.data.demandAnswer === "part" && e.actorId !== human) part.push(e);
++      if (e.type === "debt-repaid" && e.data.demandAnswer === "paid" && e.actorId !== human) full.push(e);
 +    }
 +  }
++  assert.ok(part.length > 0 && refusals.length > 0, "seed 2718 has both a part payer and an empty-purse refuser");
++  for (const e of part) { assert.equal(e.data.characterMoney, 0, "the NPC paid its whole purse"); assert.ok(Number(e.data.paid) > 0); assert.ok(Number(e.data.remainingValue) > 0); }
++  for (const e of refusals) assert.equal(e.data.debtorMoney, 0, "an NPC refuses only with an empty purse");
++  for (const e of full) assert.ok(Number(e.data.characterMoney) >= 0);
 +});
