@@ -91,7 +91,7 @@ export function openNpcThreads(world: WorldState, tickEvents: SimEvent[], caps: 
       // The sender-known and feed-visibility checks above still apply (privacy); the opener is stored like any other and still counts toward later caps.
       const ownDeal = ownDealNotice(world, ev, c);
       const participantIds = [c.senderId, c.receiverId].sort();
-      const direct = Object.values(world.conversationThreads).find((t) => t.kind === "direct" && t.participantIds.length === 2 && t.participantIds[0] === participantIds[0] && t.participantIds[1] === participantIds[1]);
+      const direct = Object.values(world.conversationThreads).find((t) => t.kind === "direct" && !(t as { debtId?: string }).debtId && t.participantIds.length === 2 && t.participantIds[0] === participantIds[0] && t.participantIds[1] === participantIds[1]);
       const msgs = direct ? world.conversationMessages.filter((m) => m.threadId === direct.id) : [];
       // Pair rule: one unanswered opener per (sender, receiver, trigger type). Answered = the receiver wrote after it.
       const lastOpener = [...msgs].reverse().find((m) => isOpener(m) && m.senderId === c.senderId && originOf(m)!.trigger === c.trigger);

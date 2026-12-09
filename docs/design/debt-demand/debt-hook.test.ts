@@ -1,11 +1,11 @@
-// debt-demand.md rev 2, Lead rulings 5 and 6: demand threads skip the pair rule and the caps, one thread per debt, a lapse leaves the request tab and stays unread.
+// debt-demand.md rev 3, Lead rulings 5 and 6 (rev 2) and 4 (rev 3: the human-contracts pair lookup skips debt-marked threads): demand threads skip the pair rule and the caps, one thread per debt, a lapse leaves the request tab and stays unread.
 // Runs on a tree with both fix.patch files applied: node --experimental-strip-types --test docs/design/debt-demand/debt-hook.test.ts
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runTick } from "../../../src/sim/engine.ts";
 import { createPrototypeWorld } from "../../../src/sim/scenario.ts";
-import type { ConversationMessage, DebtDemand, SimEvent, WorldState } from "../../../src/sim/types.ts";
-import { unreadCount } from "../human-contracts/thread-hook.ts";
+import type { ConversationMessage, DebtDemand, SimEvent, SupplyContract, WorldState } from "../../../src/sim/types.ts";
+import { openNpcThreads, unreadCount, type Drop, type Opened } from "../human-contracts/thread-hook.ts";
 import { debtThread, demandClosed, openDebtThreads, openDemandThreads, TEXT_LAPSED, type DebtCandidate, type DebtDrop } from "./debt-hook.ts";
 
 const OPTS = { humanContracts: true, debtDemand: true };
@@ -68,4 +68,31 @@ test("a lapse posts its notice in the debt's thread, the opener leaves the reque
   assert.ok(demandClosed(world, msgs[0]), "a lapsed demand leaves the request tab (other debts may have their own open demand by now)");
   assert.equal(unreadCount(world, th.id, null), 2, "and stays unread: the player never read it");
   assert.deepEqual(drops, []);
+});
+
+test("rev 3, ruling 4: the human-contracts pair lookup skips a debt-marked thread, so a contract notice from the same representative never lands in a debt thread", () => {
+  // A contract of the same seed supplies the shape; the buyer is made the demander so that sender and receiver are the pair of the debt thread.
+  const offerWorld = createPrototypeWorld(2718);
+  const humanId = Object.values(offerWorld.players)[0].characterId;
+  let offer: SupplyContract | undefined;
+  for (let tick = 0; tick < 200 && !offer; tick++) {
+    const e = runTick(offerWorld, { humanContracts: true }).events.find((x) => x.type === "contract-offered" && (x.data.contract as SupplyContract).carrierId === humanId);
+    if (e) offer = e.data.contract as SupplyContract;
+  }
+  assert.ok(offer);
+  const { world, demand, human, events } = firstDemand();
+  const rep = demand.actorId!;
+  world.players[Object.keys(world.players)[0]].knownCharacterIds.push(rep);
+  openDebtThreads(world, events, [], []);
+  const debt = debtThread(world, String(demand.data.debtId))!;
+  assert.ok(debt && (debt as { debtId?: string }).debtId);
+  const k = { ...offer, buyerId: rep, carrierId: human, status: "cancelled", acceptedTick: world.tick - 1, settled: true, closeReason: "no-longer-needed" } as SupplyContract;
+  world.contracts![k.id] = k;
+  const ev = { sequence: world.nextEventSequence, tick: world.tick, type: "contract-cancelled", actorId: human, targetId: rep, data: { contract: k, reason: "no-longer-needed" } } as SimEvent;
+  const drops: Drop[] = [], opened: Opened[] = [];
+  openNpcThreads(world, [ev], { perReceiver: Infinity, perPair: 3, perSender: 9 }, drops, opened);
+  assert.equal(drops.length, 0, JSON.stringify(drops));
+  assert.equal(opened.length, 1);
+  assert.notEqual(opened[0].threadId, debt.id, "the contract notice opened its own thread");
+  assert.ok(world.conversationMessages.filter((m) => m.threadId === debt.id).every((m) => (m as { origin?: { debtId?: string } }).origin?.debtId), "only debt messages in the debt thread");
 });
