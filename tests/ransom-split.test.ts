@@ -296,7 +296,9 @@ test("a ransom release recovers from the snapshot before it", () => {
   assert.ok(paid.treasuryShare > 0);
   const directory = mkdtempSync(join(tmpdir(), "open-era-ransom-recovery-"));
   const databasePath = join(directory, "world.sqlite");
-  const store = new WorldStore(databasePath);
+  // The tick-94 snapshot is older than the two the window keeps, and it has no
+  // seat row, so recovery still needs the opening snapshot. Archive keeps it.
+  const store = new WorldStore(databasePath, { archive: true });
   try {
     const world = createPrototypeWorld(1847);
     store.initialize(world);
