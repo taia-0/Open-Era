@@ -1,0 +1,1395 @@
+{
+ "default": {
+  "pinsBase": {
+   "1000": "2ecb78f2/5f303e45",
+   "1847": "7f76e474/94de9c02",
+   "2000": "bd31647a/3dec6c14",
+   "2718": "976c40bd/7a3741c9",
+   "3000": "5e35ca69/945a5b23",
+   "4000": "65ea582e/05583438",
+   "4096": "08943ea5/af6eeaea",
+   "5000": "31ddbcaa/ad712dfa",
+   "6000": "39a81604/020028d7",
+   "7000": "e9a52d5c/9638fa13",
+   "8000": "36051237/6e74df8b",
+   "9000": "b7973341/450acb6b",
+   "10000": "f70e7b79/a1567d5f"
+  },
+  "byScript": {
+   "idle": {
+    "demands": 31,
+    "demandsHuman": 13,
+    "refusals": 30,
+    "grievanceWrites": 30,
+    "lifted": 3,
+    "stillBlockedAtEnd": 27,
+    "silentBlockedAtEnd": 10,
+    "blockedPairTicks": 6870,
+    "humanBlockedTicks": 2297,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 11,
+    "offersToHumanDd": 11,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 61,
+    "walkSkips": 0,
+    "humanSkips": 0,
+    "censoredBlocked": 8,
+    "stillBlockedProgress": 12,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 18,
+     "human-lapsed": 12
+    },
+    "violations": {},
+    "eligibleNoDemand": {
+     "debtor-captive": 1,
+     "debtor-dead": 2,
+     "no-representative": 1
+    },
+    "grievanceAfter": {
+     "n": 30,
+     "p50": 0.035,
+     "p90": 0.07,
+     "p95": 0.081,
+     "max": 0.157
+    },
+    "timeToLift": {
+     "n": 3,
+     "p50": 293,
+     "p90": 376,
+     "p95": 376,
+     "max": 376
+    },
+    "remainingAtDemand": {
+     "n": 31,
+     "p50": 228.79,
+     "p90": 443.05,
+     "p95": 467.2,
+     "max": 471.57
+    },
+    "firstDemandTick": 597,
+    "silentBlocked": [
+     {
+      "seed": 2000,
+      "id": "debt-062440",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 130.61,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 796
+     },
+     {
+      "seed": 2000,
+      "id": "debt-101356",
+      "debtor": "character-11",
+      "human": false,
+      "captive": false,
+      "money": 0,
+      "remaining": 91.11,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1021
+     },
+     {
+      "seed": 2000,
+      "id": "debt-080460",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 228.79,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1051
+     },
+     {
+      "seed": 2718,
+      "id": "debt-073368",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 93.83,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 923
+     },
+     {
+      "seed": 4000,
+      "id": "debt-096865",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 119.66,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1033
+     },
+     {
+      "seed": 4096,
+      "id": "debt-045951",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 32.96,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 777
+     },
+     {
+      "seed": 4096,
+      "id": "debt-080269",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 173.72,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 897
+     },
+     {
+      "seed": 5000,
+      "id": "debt-086645",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 98.92,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 956
+     },
+     {
+      "seed": 7000,
+      "id": "debt-066322",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 28.99,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 813
+     },
+     {
+      "seed": 9000,
+      "id": "debt-069043",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 41.21,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 880
+     }
+    ],
+    "threads": {
+     "opened": {
+      "debt.demand": 12,
+      "debt.lapsed": 12
+     },
+     "drops": {
+      "debt.demand/pair-open": 1
+     },
+     "maxOpenDemandThreads": 2,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1876,
+      "contract-accepted": 1352,
+      "contract-fulfilled": 849,
+      "contract-breached": 449,
+      "contract-cancelled": 64,
+      "settlement-claimed": 682,
+      "character-captured": 247,
+      "battle-resolved": 927,
+      "relationship-changed": 54526,
+      "treasuryTotal": 169633.42,
+      "portChanges": 711,
+      "shortageTicks": 14745
+     },
+     "dd": {
+      "contract-offered": 1876,
+      "contract-accepted": 1352,
+      "contract-fulfilled": 849,
+      "contract-breached": 449,
+      "contract-cancelled": 64,
+      "settlement-claimed": 682,
+      "character-captured": 247,
+      "battle-resolved": 927,
+      "relationship-changed": 54556,
+      "treasuryTotal": 169633.42,
+      "portChanges": 711,
+      "shortageTicks": 14745
+     }
+    }
+   },
+   "refuse": {
+    "demands": 31,
+    "demandsHuman": 13,
+    "refusals": 31,
+    "grievanceWrites": 31,
+    "lifted": 3,
+    "stillBlockedAtEnd": 28,
+    "silentBlockedAtEnd": 14,
+    "blockedPairTicks": 9195,
+    "humanBlockedTicks": 3908,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 11,
+    "offersToHumanDd": 11,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 62,
+    "walkSkips": 0,
+    "humanSkips": 0,
+    "censoredBlocked": 5,
+    "stillBlockedProgress": 12,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 18,
+     "human-refused": 13
+    },
+    "violations": {},
+    "eligibleNoDemand": {
+     "debtor-captive": 1,
+     "debtor-dead": 2,
+     "no-representative": 1
+    },
+    "grievanceAfter": {
+     "n": 31,
+     "p50": 0.035,
+     "p90": 0.07,
+     "p95": 0.087,
+     "max": 0.163
+    },
+    "timeToLift": {
+     "n": 3,
+     "p50": 293,
+     "p90": 376,
+     "p95": 376,
+     "max": 376
+    },
+    "remainingAtDemand": {
+     "n": 31,
+     "p50": 228.79,
+     "p90": 443.05,
+     "p95": 467.2,
+     "max": 471.57
+    },
+    "firstDemandTick": 597,
+    "silentBlocked": [
+     {
+      "seed": 1000,
+      "id": "debt-113355",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 98.46,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 983
+     },
+     {
+      "seed": 1847,
+      "id": "debt-111260",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 101.23,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 975
+     },
+     {
+      "seed": 2000,
+      "id": "debt-062440",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 130.61,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 617
+     },
+     {
+      "seed": 2000,
+      "id": "debt-080460",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 228.79,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 872
+     },
+     {
+      "seed": 2000,
+      "id": "debt-101361",
+      "debtor": "character-11",
+      "human": false,
+      "captive": false,
+      "money": 0,
+      "remaining": 91.11,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1021
+     },
+     {
+      "seed": 2718,
+      "id": "debt-073368",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 93.83,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 744
+     },
+     {
+      "seed": 2718,
+      "id": "debt-095244",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 220.58,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 902
+     },
+     {
+      "seed": 2718,
+      "id": "debt-117864",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 158,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1022
+     },
+     {
+      "seed": 4000,
+      "id": "debt-096865",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 119.66,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 854
+     },
+     {
+      "seed": 4096,
+      "id": "debt-045951",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 32.96,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 598
+     },
+     {
+      "seed": 4096,
+      "id": "debt-080269",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 173.72,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 718
+     },
+     {
+      "seed": 5000,
+      "id": "debt-086645",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 98.92,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 777
+     },
+     {
+      "seed": 7000,
+      "id": "debt-066322",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 28.99,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 634
+     },
+     {
+      "seed": 9000,
+      "id": "debt-069043",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 41.21,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 701
+     }
+    ],
+    "threads": {
+     "opened": {
+      "debt.demand": 13,
+      "debt.refused": 13
+     },
+     "drops": {},
+     "maxOpenDemandThreads": 1,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1876,
+      "contract-accepted": 1352,
+      "contract-fulfilled": 849,
+      "contract-breached": 449,
+      "contract-cancelled": 64,
+      "settlement-claimed": 682,
+      "character-captured": 247,
+      "battle-resolved": 927,
+      "relationship-changed": 54526,
+      "treasuryTotal": 169633.42,
+      "portChanges": 711,
+      "shortageTicks": 14745
+     },
+     "dd": {
+      "contract-offered": 1876,
+      "contract-accepted": 1352,
+      "contract-fulfilled": 849,
+      "contract-breached": 449,
+      "contract-cancelled": 64,
+      "settlement-claimed": 682,
+      "character-captured": 247,
+      "battle-resolved": 927,
+      "relationship-changed": 54557,
+      "treasuryTotal": 169633.42,
+      "portChanges": 711,
+      "shortageTicks": 14745
+     }
+    }
+   },
+   "payer": {
+    "demands": 10,
+    "demandsHuman": 0,
+    "refusals": 10,
+    "grievanceWrites": 10,
+    "lifted": 4,
+    "stillBlockedAtEnd": 6,
+    "silentBlockedAtEnd": 0,
+    "blockedPairTicks": 1710,
+    "humanBlockedTicks": 0,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 22,
+    "offersToHumanDd": 22,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 20,
+    "walkSkips": 0,
+    "humanSkips": 0,
+    "censoredBlocked": 2,
+    "stillBlockedProgress": 6,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 10
+    },
+    "violations": {},
+    "eligibleNoDemand": {
+     "debtor-dead": 3
+    },
+    "grievanceAfter": {
+     "n": 10,
+     "p50": 0.035,
+     "p90": 0.07,
+     "p95": 0.07,
+     "max": 0.07
+    },
+    "timeToLift": {
+     "n": 4,
+     "p50": 171,
+     "p90": 221,
+     "p95": 221,
+     "max": 221
+    },
+    "remainingAtDemand": {
+     "n": 10,
+     "p50": 338.21,
+     "p90": 579.14,
+     "p95": 579.14,
+     "max": 579.14
+    },
+    "firstDemandTick": 738,
+    "silentBlocked": [],
+    "threads": {
+     "opened": {},
+     "drops": {},
+     "maxOpenDemandThreads": 0,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1771,
+      "contract-accepted": 1249,
+      "contract-fulfilled": 772,
+      "contract-breached": 425,
+      "contract-cancelled": 71,
+      "settlement-claimed": 660,
+      "character-captured": 218,
+      "battle-resolved": 913,
+      "relationship-changed": 54723,
+      "treasuryTotal": 188645.22,
+      "portChanges": 685,
+      "shortageTicks": 14745
+     },
+     "dd": {
+      "contract-offered": 1771,
+      "contract-accepted": 1249,
+      "contract-fulfilled": 772,
+      "contract-breached": 425,
+      "contract-cancelled": 71,
+      "settlement-claimed": 660,
+      "character-captured": 218,
+      "battle-resolved": 913,
+      "relationship-changed": 54733,
+      "treasuryTotal": 188645.22,
+      "portChanges": 685,
+      "shortageTicks": 14745
+     }
+    }
+   },
+   "repent": {
+    "demands": 30,
+    "demandsHuman": 10,
+    "refusals": 30,
+    "grievanceWrites": 30,
+    "lifted": 13,
+    "stillBlockedAtEnd": 17,
+    "silentBlockedAtEnd": 1,
+    "blockedPairTicks": 3703,
+    "humanBlockedTicks": 254,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 11,
+    "offersToHumanDd": 25,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 60,
+    "walkSkips": 0,
+    "humanSkips": 0,
+    "censoredBlocked": 7,
+    "stillBlockedProgress": 14,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 20,
+     "human-refused": 10
+    },
+    "violations": {},
+    "eligibleNoDemand": {
+     "debtor-captive": 1,
+     "no-representative": 2,
+     "debtor-dead": 3
+    },
+    "grievanceAfter": {
+     "n": 30,
+     "p50": 0.035,
+     "p90": 0.087,
+     "p95": 0.105,
+     "max": 0.163
+    },
+    "timeToLift": {
+     "n": 13,
+     "p50": 33,
+     "p90": 184,
+     "p95": 353,
+     "max": 353
+    },
+    "remainingAtDemand": {
+     "n": 30,
+     "p50": 344.15,
+     "p90": 473.5,
+     "p95": 542.76,
+     "max": 567.52
+    },
+    "firstDemandTick": 597,
+    "silentBlocked": [
+     {
+      "seed": 2000,
+      "id": "debt-121913",
+      "debtor": "character-11",
+      "human": false,
+      "captive": false,
+      "money": 0,
+      "remaining": 542.76,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1041
+     }
+    ],
+    "threads": {
+     "opened": {
+      "debt.demand": 10,
+      "debt.refused": 10,
+      "debt.block-lifted": 10
+     },
+     "drops": {},
+     "maxOpenDemandThreads": 1,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1876,
+      "contract-accepted": 1352,
+      "contract-fulfilled": 849,
+      "contract-breached": 449,
+      "contract-cancelled": 64,
+      "settlement-claimed": 682,
+      "character-captured": 247,
+      "battle-resolved": 927,
+      "relationship-changed": 54526,
+      "treasuryTotal": 169633.42,
+      "portChanges": 711,
+      "shortageTicks": 14745
+     },
+     "dd": {
+      "contract-offered": 1911,
+      "contract-accepted": 1367,
+      "contract-fulfilled": 869,
+      "contract-breached": 444,
+      "contract-cancelled": 74,
+      "settlement-claimed": 684,
+      "character-captured": 251,
+      "battle-resolved": 930,
+      "relationship-changed": 54470,
+      "treasuryTotal": 173139.93,
+      "portChanges": 712,
+      "shortageTicks": 14745
+     }
+    }
+   }
+  }
+ },
+ "atls": {
+  "pinsBase": {
+   "1000": "22ae0506/91c5d594",
+   "1847": "85658e53/5367691c",
+   "2000": "56a41c5f/b604ba81",
+   "2718": "aa54ada1/faf5798a",
+   "3000": "7cd88301/d10058e2",
+   "4000": "0d8df558/7aa917b9",
+   "4096": "e4361ee1/7e93eab2",
+   "5000": "0fc65ea2/9d193422",
+   "6000": "ec75f93c/0a288d05",
+   "7000": "9d629cae/9b2f24aa",
+   "8000": "1fb3f072/0e099b9b",
+   "9000": "4517d538/d35f7fa4",
+   "10000": "43c4eeca/160f324d"
+  },
+  "byScript": {
+   "idle": {
+    "demands": 21,
+    "demandsHuman": 15,
+    "refusals": 19,
+    "grievanceWrites": 19,
+    "lifted": 1,
+    "stillBlockedAtEnd": 18,
+    "silentBlockedAtEnd": 7,
+    "blockedPairTicks": 3894,
+    "humanBlockedTicks": 2669,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 7,
+    "offersToHumanDd": 7,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 40,
+    "walkSkips": 0,
+    "humanSkips": 0,
+    "censoredBlocked": 10,
+    "stillBlockedProgress": 4,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 6,
+     "human-lapsed": 13
+    },
+    "violations": {},
+    "eligibleNoDemand": {},
+    "grievanceAfter": {
+     "n": 19,
+     "p50": 0.035,
+     "p90": 0.049,
+     "p95": 0.084,
+     "max": 0.084
+    },
+    "timeToLift": {
+     "n": 1,
+     "p50": 375,
+     "p90": 375,
+     "p95": 375,
+     "max": 375
+    },
+    "remainingAtDemand": {
+     "n": 21,
+     "p50": 128.28,
+     "p90": 397.45,
+     "p95": 457.69,
+     "max": 460.04
+    },
+    "firstDemandTick": 455,
+    "silentBlocked": [
+     {
+      "seed": 2718,
+      "id": "debt-077184",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 36.76,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1005
+     },
+     {
+      "seed": 3000,
+      "id": "debt-040341",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 24.49,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 635
+     },
+     {
+      "seed": 4000,
+      "id": "debt-066282",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 17.53,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 835
+     },
+     {
+      "seed": 4096,
+      "id": "debt-071016",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 77.4,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 846
+     },
+     {
+      "seed": 5000,
+      "id": "debt-053917",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 138.13,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 747
+     },
+     {
+      "seed": 7000,
+      "id": "debt-055605",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 51.92,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 747
+     },
+     {
+      "seed": 9000,
+      "id": "debt-092119",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 69.71,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1023
+     }
+    ],
+    "threads": {
+     "opened": {
+      "debt.demand": 13,
+      "debt.lapsed": 13
+     },
+     "drops": {
+      "debt.demand/pair-open": 2
+     },
+     "maxOpenDemandThreads": 2,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1900,
+      "contract-accepted": 1369,
+      "contract-fulfilled": 817,
+      "contract-breached": 466,
+      "contract-cancelled": 93,
+      "settlement-claimed": 497,
+      "character-captured": 214,
+      "battle-resolved": 898,
+      "relationship-changed": 51327,
+      "treasuryTotal": 105834.7,
+      "portChanges": 537,
+      "shortageTicks": 14584
+     },
+     "dd": {
+      "contract-offered": 1900,
+      "contract-accepted": 1369,
+      "contract-fulfilled": 817,
+      "contract-breached": 466,
+      "contract-cancelled": 93,
+      "settlement-claimed": 497,
+      "character-captured": 214,
+      "battle-resolved": 898,
+      "relationship-changed": 51346,
+      "treasuryTotal": 105834.7,
+      "portChanges": 537,
+      "shortageTicks": 14584
+     }
+    }
+   },
+   "refuse": {
+    "demands": 21,
+    "demandsHuman": 15,
+    "refusals": 21,
+    "grievanceWrites": 21,
+    "lifted": 1,
+    "stillBlockedAtEnd": 20,
+    "silentBlockedAtEnd": 14,
+    "blockedPairTicks": 6448,
+    "humanBlockedTicks": 4233,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 7,
+    "offersToHumanDd": 7,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 42,
+    "walkSkips": 0,
+    "humanSkips": 0,
+    "censoredBlocked": 5,
+    "stillBlockedProgress": 4,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 6,
+     "human-refused": 15
+    },
+    "violations": {},
+    "eligibleNoDemand": {},
+    "grievanceAfter": {
+     "n": 21,
+     "p50": 0.035,
+     "p90": 0.043,
+     "p95": 0.078,
+     "max": 0.113
+    },
+    "timeToLift": {
+     "n": 1,
+     "p50": 375,
+     "p90": 375,
+     "p95": 375,
+     "max": 375
+    },
+    "remainingAtDemand": {
+     "n": 21,
+     "p50": 128.28,
+     "p90": 397.45,
+     "p95": 457.69,
+     "max": 460.04
+    },
+    "firstDemandTick": 455,
+    "silentBlocked": [
+     {
+      "seed": 1847,
+      "id": "debt-099124",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 116.97,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 906
+     },
+     {
+      "seed": 2000,
+      "id": "debt-118912",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 79.5,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1067
+     },
+     {
+      "seed": 2718,
+      "id": "debt-077184",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 36.76,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 826
+     },
+     {
+      "seed": 2718,
+      "id": "debt-096779",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 177.28,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 946
+     },
+     {
+      "seed": 3000,
+      "id": "debt-040341",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 24.49,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 456
+     },
+     {
+      "seed": 3000,
+      "id": "debt-081014",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 150.06,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 984
+     },
+     {
+      "seed": 3000,
+      "id": "debt-095847",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 128.28,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 984
+     },
+     {
+      "seed": 3000,
+      "id": "debt-111052",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 90.72,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 1003
+     },
+     {
+      "seed": 4000,
+      "id": "debt-066282",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 17.53,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 656
+     },
+     {
+      "seed": 4000,
+      "id": "debt-106577",
+      "debtor": "character-01",
+      "human": true,
+      "captive": true,
+      "money": 0,
+      "remaining": 192.62,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 946
+     },
+     {
+      "seed": 4096,
+      "id": "debt-071016",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 77.4,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 667
+     },
+     {
+      "seed": 5000,
+      "id": "debt-053917",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 138.13,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 568
+     },
+     {
+      "seed": 7000,
+      "id": "debt-055605",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 51.92,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 568
+     },
+     {
+      "seed": 9000,
+      "id": "debt-092119",
+      "debtor": "character-01",
+      "human": true,
+      "captive": false,
+      "money": 0,
+      "remaining": 69.71,
+      "paysAfter": 0,
+      "incomeAfter": 0,
+      "offersFromOthersAfter": 0,
+      "refusedTick": 844
+     }
+    ],
+    "threads": {
+     "opened": {
+      "debt.demand": 14,
+      "debt.refused": 15
+     },
+     "drops": {
+      "debt.demand/pair-open": 1
+     },
+     "maxOpenDemandThreads": 1,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1900,
+      "contract-accepted": 1369,
+      "contract-fulfilled": 817,
+      "contract-breached": 466,
+      "contract-cancelled": 93,
+      "settlement-claimed": 497,
+      "character-captured": 214,
+      "battle-resolved": 898,
+      "relationship-changed": 51327,
+      "treasuryTotal": 105834.7,
+      "portChanges": 537,
+      "shortageTicks": 14584
+     },
+     "dd": {
+      "contract-offered": 1900,
+      "contract-accepted": 1369,
+      "contract-fulfilled": 817,
+      "contract-breached": 466,
+      "contract-cancelled": 93,
+      "settlement-claimed": 497,
+      "character-captured": 214,
+      "battle-resolved": 898,
+      "relationship-changed": 51348,
+      "treasuryTotal": 105834.7,
+      "portChanges": 537,
+      "shortageTicks": 14584
+     }
+    }
+   },
+   "payer": {
+    "demands": 10,
+    "demandsHuman": 0,
+    "refusals": 10,
+    "grievanceWrites": 10,
+    "lifted": 3,
+    "stillBlockedAtEnd": 7,
+    "silentBlockedAtEnd": 0,
+    "blockedPairTicks": 2212,
+    "humanBlockedTicks": 0,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 27,
+    "offersToHumanDd": 27,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 20,
+    "walkSkips": 0,
+    "humanSkips": 0,
+    "censoredBlocked": 1,
+    "stillBlockedProgress": 6,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 10
+    },
+    "violations": {},
+    "eligibleNoDemand": {
+     "no-representative": 1
+    },
+    "grievanceAfter": {
+     "n": 10,
+     "p50": 0.035,
+     "p90": 0.105,
+     "p95": 0.105,
+     "max": 0.105
+    },
+    "timeToLift": {
+     "n": 3,
+     "p50": 113,
+     "p90": 361,
+     "p95": 361,
+     "max": 361
+    },
+    "remainingAtDemand": {
+     "n": 10,
+     "p50": 356.12,
+     "p90": 542.39,
+     "p95": 542.39,
+     "max": 542.39
+    },
+    "firstDemandTick": 787,
+    "silentBlocked": [],
+    "threads": {
+     "opened": {},
+     "drops": {},
+     "maxOpenDemandThreads": 0,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1740,
+      "contract-accepted": 1216,
+      "contract-fulfilled": 727,
+      "contract-breached": 417,
+      "contract-cancelled": 91,
+      "settlement-claimed": 554,
+      "character-captured": 230,
+      "battle-resolved": 937,
+      "relationship-changed": 51747,
+      "treasuryTotal": 145876.51,
+      "portChanges": 601,
+      "shortageTicks": 14583
+     },
+     "dd": {
+      "contract-offered": 1740,
+      "contract-accepted": 1216,
+      "contract-fulfilled": 727,
+      "contract-breached": 417,
+      "contract-cancelled": 91,
+      "settlement-claimed": 554,
+      "character-captured": 230,
+      "battle-resolved": 937,
+      "relationship-changed": 51757,
+      "treasuryTotal": 145876.51,
+      "portChanges": 601,
+      "shortageTicks": 14583
+     }
+    }
+   },
+   "repent": {
+    "demands": 22,
+    "demandsHuman": 12,
+    "refusals": 22,
+    "grievanceWrites": 22,
+    "lifted": 14,
+    "stillBlockedAtEnd": 8,
+    "silentBlockedAtEnd": 0,
+    "blockedPairTicks": 1367,
+    "humanBlockedTicks": 280,
+    "offersToBlocked": 0,
+    "offersToHumanHc": 7,
+    "offersToHumanDd": 21,
+    "offersToHumanFromCreditorHc": 0,
+    "feedChecked": 44,
+    "walkSkips": 0,
+    "humanSkips": 37,
+    "censoredBlocked": 6,
+    "stillBlockedProgress": 8,
+    "replayChecks": 312,
+    "replayMismatches": 0,
+    "h72SameAsHc": 13,
+    "seeds": 13,
+    "answers": {
+     "npc-refused": 10,
+     "human-refused": 12
+    },
+    "violations": {},
+    "eligibleNoDemand": {},
+    "grievanceAfter": {
+     "n": 22,
+     "p50": 0.035,
+     "p90": 0.035,
+     "p95": 0.108,
+     "max": 0.143
+    },
+    "timeToLift": {
+     "n": 14,
+     "p50": 29,
+     "p90": 119,
+     "p95": 185,
+     "max": 185
+    },
+    "remainingAtDemand": {
+     "n": 22,
+     "p50": 138.13,
+     "p90": 417.59,
+     "p95": 509.2,
+     "max": 542.12
+    },
+    "firstDemandTick": 455,
+    "silentBlocked": [],
+    "threads": {
+     "opened": {
+      "debt.demand": 12,
+      "debt.refused": 12,
+      "debt.block-lifted": 11
+     },
+     "drops": {},
+     "maxOpenDemandThreads": 1,
+     "numbersInText": 0
+    },
+    "econ": {
+     "hc": {
+      "contract-offered": 1900,
+      "contract-accepted": 1369,
+      "contract-fulfilled": 817,
+      "contract-breached": 466,
+      "contract-cancelled": 93,
+      "settlement-claimed": 497,
+      "character-captured": 214,
+      "battle-resolved": 898,
+      "relationship-changed": 51327,
+      "treasuryTotal": 105834.7,
+      "portChanges": 537,
+      "shortageTicks": 14584
+     },
+     "dd": {
+      "contract-offered": 1843,
+      "contract-accepted": 1321,
+      "contract-fulfilled": 782,
+      "contract-breached": 458,
+      "contract-cancelled": 97,
+      "settlement-claimed": 527,
+      "character-captured": 210,
+      "battle-resolved": 930,
+      "relationship-changed": 51457,
+      "treasuryTotal": 103193.75,
+      "portChanges": 571,
+      "shortageTicks": 14584
+     }
+    }
+   }
+  }
+ }
+}

@@ -179,7 +179,7 @@ index c973553..bc4c35f 100644
    // Without this, an unrecognised `type` fell through to order cancellation and
    // was reported as "The order recipient is unknown", because the request also
 diff --git a/src/sim/engine.ts b/src/sim/engine.ts
-index bc0bb41..abbd93e 100644
+index bc0bb41..ff7684f 100644
 --- a/src/sim/engine.ts
 +++ b/src/sim/engine.ts
 @@ -77,6 +77,7 @@ import {
@@ -337,15 +337,15 @@ index bc0bb41..abbd93e 100644
    /* "news-only" runs step 1 (couriers) without the step-2 claim, for the per-step trace. */
    /**
     * AI pilot A (ai-pilot-a.md section 4). Absent means off: the tax step runs
-@@ -4549,6 +4671,8 @@ function humanCarrierCandidates(world: WorldState, buyer: Character, settlement:
-       const shortfall = SUPPLY_QUANTITY + provisionDemand(carrier) * voyage - carrier.cargo.provisions;
-       if (world.settlements[carrier.locationId].stocks.provisions < shortfall) continue;
-     }
-+    // DEBT_DEMAND: refused demand, unpaid. Checked last, so the probe counts only candidates the block alone removed.
-+    if (debtBlocked(carrier, buyer.factionId)) { debtDemandProbe.humanSkips++; continue; }
-     out.push(carrier);
+@@ -4563,6 +4685,8 @@ function pickHumanCarrier(world: WorldState, buyer: Character, settlement: Settl
+     });
+     // The two hard gates bind. The score is an NPC's willingness; the human decides for themselves.
+     if (!assessment.accepted && assessment.gate !== "score") continue;
++    // DEBT_DEMAND: refused demand, unpaid. Checked last, so the probe counts only offers the block alone stopped.
++    if (debtBlocked(candidate, buyer.factionId)) { debtDemandProbe.humanSkips++; continue; }
+     return { carrier: candidate, deadlineTick: world.tick + HUMAN_OFFER_WINDOW_TICKS + delivery };
    }
-   return out.sort((a, b) => a.id.localeCompare(b.id));
+   return null;
 @@ -4617,6 +4741,9 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
          deadlineTick: deadline,
        });
