@@ -1,0 +1,19 @@
+{
+ "source": "pooled default+ATLS raw, same quantile rule as census.ts (floor(p*n))",
+ "longestSilenceClosed": {
+  "n": 121,
+  "p50": 18,
+  "p90": 102,
+  "p95": 120,
+  "p99": 218,
+  "max": 334,
+  "atLeast120": 7
+ },
+ "gaps": {
+  "n": 3348,
+  "p95": 24,
+  "p99": 102,
+  "max": 384
+ },
+ "DEBT_SILENCE_TICKS": 120
+}
