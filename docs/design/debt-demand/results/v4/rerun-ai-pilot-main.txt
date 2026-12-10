@@ -1,0 +1,22 @@
+✔ 1. flag off: 1200-tick hashes and counts unchanged, no data.ai, no trace (19325.432321ms)
+✔ 2. agree stub: same world and counts as flag off; every Free Tide step is the model's and equals the scorer (27816.516831ms)
+✔ 3. failing stub: timeout, error and illegal each reproduce the flag-off world, scorer applied (34950.570909ms)
+✔ 4. recovery reaches the scripted live hash without calling the provider (1125.109016ms)
+✔ 5. the provider is called only by the tax step, only for Free Tide, once per clock point (13031.049822ms)
+✔ 6. cap of 10: later clock points apply the scorer with reason cap; the default 50 does not bind (23114.947741ms)
+✔ 1. off is off: 72 ticks with the flag off, and with the brain on and context unset, match the golden fixture (2046.880561ms)
+✔ 2. agree stays identical: brain stubAgree with each context stub gives the flag-off 1200-tick hash (84574.108897ms)
+✔ 3. recorded: every data.ai has a valid context briefing of at most 1,024 bytes (200.356405ms)
+✔ 4. garbage reduced: no unknown id survives, ids were dropped, size within the cap, the brain still answers (6.271521ms)
+✔ 5. failure falls back to the serializer with the right reason (9.687903ms)
+✔ 6. read-only: the world is unchanged by the serializer and by each stub's read (251.864613ms)
+✔ 7. replay never calls: recovery reaches the live hash with both counts unchanged (745.651081ms)
+✔ 8. calls: the reader is called exactly as often as the brain, 24 / 30 / 27 at 1200 ticks (port balance; was 21 / 25 / 22) (17835.423773ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120216.208543
