@@ -122,3 +122,9 @@ Questions:
 2. 4a under ATL: the ATL baseline median is 3 against 1 with occupation (O alone: 2 against 1). It is a ±1 band on the median of 13 small integers. Should I measure its noise on fresh seeds next, the same way as 2c?
 3. O+L (lifecycle without alliances or port transfer) is the only arm whose 65-seed 2c is centred below 0 (−0.017, interval −0.075 to +0.041). It is not a shipped set. Should I look into it, given that the previous faction loses a member to retirement during 3× more harsh holds than benign ones?
 4. Should 2c become a within-world, within-pair comparison (seed × previous→occupier strata), so it stops reading faction strength? That reading is positive in every arm on the standard seeds (+0.001 to +0.065). I measured it only as a diagnostic, not as a gate.
+
+## 9. After #220 (Lead calls)
+
+- **Call 1 (accepted):** the 65-seed 2c gate. Typecheck with the repo's own TypeScript (npm ci, npx tsc --noEmit, which includes src, tests and scripts): main 3639b7d alone, exit 0, no errors. Main with c2-65-seeds.patch applied, exit 0, no errors. No fix was needed.
+- **Watch item (call 3):** lifecycle-only (O+L) 2c over 65 seeds is −0.017 (90 % seed-bootstrap interval −0.075 to +0.041). It is not a shipped set, and alliances and port transfer offset it under ATL (+0.072).
+- **Call 4:** the within-world, within-faction-pair comparison (Mantel–Haenszel risk difference over strata seed × previous>occupying faction class, same 65-seed pool and tertiles) is folded into c2-65-seeds.patch. The sweep prints it next to the pooled gate and stores it in --json as measurement.c2strata. It is reported only and never gates.
