@@ -1,5 +1,5 @@
 diff --git a/scripts/occupation-sweep.ts b/scripts/occupation-sweep.ts
-index f549712..b83cbc5 100644
+index f549712..3ccdccc 100644
 --- a/scripts/occupation-sweep.ts
 +++ b/scripts/occupation-sweep.ts
 @@ -11,17 +11,22 @@ import { stateHash } from "../src/sim/state.ts";
@@ -45,7 +45,7 @@ index f549712..b83cbc5 100644
      hHistogram: { zero: occs.filter((o) => meanH(o) === 0).length, low: occs.filter((o) => meanH(o) > 0 && meanH(o) < 0.25).length, mid: occs.filter((o) => meanH(o) >= 0.25 && meanH(o) < 0.5).length, harsh: occs.filter((o) => meanH(o) >= 0.5).length, maxMeanH: Math.round(Math.max(0, ...occs.map(meanH)) * 1e4) / 1e4 },
    };
  }
-@@ -97,20 +102,39 @@ const tb = (list: typeof allOcc) => ({ n: list.length, stabLoss60: median(list.f
+@@ -97,20 +102,41 @@ const tb = (list: typeof allOcc) => ({ n: list.length, stabLoss60: median(list.f
  const benign = tb(allOcc.filter((o) => o.h < t1)); const mid = tb(allOcc.filter((o) => o.h >= t1 && o.h < t2)); const harsh = tb(allOcc.filter((o) => o.h >= t2));
  console.log(`tertiles of mean H: n=${hs.length} t1=${t1?.toFixed(4)} t2=${t2?.toFixed(4)} min ${hs[0]?.toFixed(4)} median ${hs[Math.floor(hs.length/2)]?.toFixed(4)} max ${hs[hs.length-1]?.toFixed(4)}; mid n=${mid.n} upkeepLoss60 ${mid.upkeepLoss60} stabLoss60 ${mid.stabLoss60} def/att ${mid.defectors}/${mid.attempts} flip ${mid.flipBack120}/${mid.ended}`);
  const endedOcc = allOcc.filter((o) => o.ended); const hAt = endedOcc.filter((o) => o.lastH >= t2), bAt = endedOcc.filter((o) => o.lastH < t1);
@@ -71,6 +71,8 @@ index f549712..b83cbc5 100644
 +// docs/occupation-atl call 2: 4a over the same 65-seed pool (the 13 sweep seeds and the extra seeds, both modes).
 +const onWide = [...on.filter((r) => c2Seeds.includes(r.seed)), ...extraOn], offWide = [...off.filter((r) => c2Seeds.includes(r.seed)), ...extraOff];
 +console.log("4a secession median over", onWide.length, "seeds (gated): off", secMed(offWide), "on", secMed(onWide), "; 13 seeds (info):", secMed(off), "/", secMed(on));
++// docs/occupation-atl (after #222): 4a mean change in secessions per run, same 65-seed pool, paired by seed. Reported only, never gating; the gate is the ±1 median rule.
++{ const meanSec = (rs: typeof rows) => rs.reduce((a, r) => a + r.secessions, 0) / rs.length; console.log("4a secession mean change over", onWide.length, "seeds (diagnostic, not gated):", JSON.stringify({ meanOff: meanSec(offWide), meanOn: meanSec(onWide), meanChange: meanSec(onWide) - meanSec(offWide), meanChange13: meanSec(on) - meanSec(off) })); }
  const checks = {
    "2a_upkeepOnly_harshLosesMore": (harsh.upkeepLoss60 ?? -Infinity) > (benign.upkeepLoss60 ?? Infinity),
    "2a_raw_info_only": true,
@@ -87,7 +89,7 @@ index f549712..b83cbc5 100644
    "4b_secessionSeeds": on.filter((r) => r.secessions >= 1).length >= Math.ceil(seeds.length / 2),
    "5_integrationOnHalfTheSeeds": on.filter((r) => r.integrations >= 1).length >= Math.ceil(seeds.length / 2),
    "7a_churnPortChanges": sum(on, "portChanges") <= CHURN_LIMIT,
-@@ -123,7 +147,7 @@ console.log(`| total | ${sum(off, "claims")} / ${sum(on, "claims")} | ${sum(off,
+@@ -123,7 +149,7 @@ console.log(`| total | ${sum(off, "claims")} / ${sum(on, "claims")} | ${sum(off,
  console.log(`buckets: harsh n=${harsh.n} stabLoss60 median ${harsh.stabLoss60} defectors/attempt ${perAttempt(harsh).toFixed(3)} (${harsh.defectors}/${harsh.attempts}) flip-back≤120 ${harsh.flipBack120}/${harsh.ended}; benign n=${benign.n} stabLoss60 median ${benign.stabLoss60} defectors/attempt ${perAttempt(benign).toFixed(3)} (${benign.defectors}/${benign.attempts}) flip-back≤120 ${benign.flipBack120}/${benign.ended}`);
  const hist = on.reduce((h, r) => ({ zero: h.zero + r.hHistogram.zero, low: h.low + r.hHistogram.low, mid: h.mid + r.hHistogram.mid, harsh: h.harsh + r.hHistogram.harsh, maxMeanH: Math.max(h.maxMeanH, r.hHistogram.maxMeanH) }), { zero: 0, low: 0, mid: 0, harsh: 0, maxMeanH: 0 });
  console.log(`mean H over the first 60 ticks (flag on, all claims): 0: ${hist.zero}, (0, 0.25): ${hist.low}, [0.25, 0.5): ${hist.mid}, ≥ 0.5: ${hist.harsh}; max ${hist.maxMeanH}`);
