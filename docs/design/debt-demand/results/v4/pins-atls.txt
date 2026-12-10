@@ -1,0 +1,5 @@
+{"seed":1847,"arm":"flagOff","h72":"85658e53","h1200":"5367691c"}
+{"seed":1847,"arm":"humanContractsOn","h72":"85658e53","h1200":"5367691c"}
+{"seed":2718,"arm":"flagOff","h72":"aa54ada1","h1200":"faf5798a"}
+{"seed":2718,"arm":"humanContractsOn","h72":"279c81f4","h1200":"5ae1fe44"}
+{"seed":4096,"arm":"flagOff","h72":"e4361ee1","h1200":"7e93eab2"}

@@ -1,0 +1,6 @@
+{"seed":1847,"arm":"flagOff","h72":"e8963d15","h1200":"77d4697d"}
+{"seed":1847,"arm":"humanContractsOn","h72":"e8963d15","h1200":"77d4697d"}
+{"seed":2718,"arm":"flagOff","h72":"a08fbf46","h1200":"2c7809db"}
+{"seed":2718,"arm":"humanContractsOn","h72":"f4a293e9","h1200":"0f68f465"}
+{"seed":4096,"arm":"flagOff","h72":"21de6a8b","h1200":"c61988f4"}
+{"seed":4096,"arm":"humanContractsOn","h72":"4dc880c7","h1200":"f399bc9a"}
