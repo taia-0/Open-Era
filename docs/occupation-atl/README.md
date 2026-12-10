@@ -156,3 +156,28 @@ Replay on these fresh runs: 0 mismatches in 1,248 checks.
 **No pool up to 65 settles the control.** Occupation alone really lowers secessions by about one per run (mean −0.83 at 65 seeds). That sits on the ±1 edge, so the interval for the median difference straddles −1 at every size. A larger pool narrows the interval around a value at the boundary but cannot move it off. This is not sampling noise: 4a's ±1 band on a median of small integers sits on top of a real effect of about −1.
 
 Deviation from the protocol, recorded before the ATL baseline finished: since no size settles the control, the ATL pair is read at the largest pool, 65, and judged against the control at the same size (the difference of the two D values, paired by seed), not against the ±1 band.
+
+### 10.2 ATL result and verdict
+
+ATL world without occupation vs ATL + occupation, same pools (a4.ts):
+
+| Seeds | median off / on | D | 90 % interval | mean off / on | seeds with ≥ 1 secession off / on |
+|---|---|---|---|---|---|
+| 13 | 3 / 1 | −2 | −4 to +3 | 2.846 / 2.077 | 11 / 7 |
+| 26 | 3 / 2 | −1 | −3 to 0 | 3.308 / 2.077 | 24 / 17 |
+| 39 | 3 / 2 | −1 | −3 to 0 | 3.359 / 2.205 | 36 / 25 |
+| 52 | 3 / 2 | −1 | −2.5 to 0 | 3.212 / 2.212 | 46 / 34 |
+| 65 | 3 / 2 | −1 | −2 to 0 | 3.231 / 2.338 | 58 / 45 |
+
+Replay on these fresh runs: 0 mismatches in 1,248 checks.
+
+Occupation's effect under ATL against the control, 65 seeds, paired seed bootstrap (a4-did.ts):
+
+| | control (off → occupation) | ATL (ATL → ATL + occupation) | ATL − control |
+|---|---|---|---|
+| median D | −1 (−2 to 0) | −1 (−2 to 0) | 0 (−1 to +2) |
+| mean change per run | −0.831 (−1.277 to −0.369) | −0.892 (−1.338 to −0.354) | −0.062 (−0.738 to +0.615) |
+
+**Verdict: the 13-seed 4a failure under ATL is noise. No ATL interaction is involved.** Occupation lowers secessions by the same amount with or without ATL (about 0.85 per run, difference −0.06). The −2 on the standard seeds lies inside a 13-seed interval of −4 to +3. So no layer bisect is needed. The real occupation effect (about −0.85, interval reaching past −1) sits on 4a's ±1 edge, so the median band stays marginal at any pool size.
+
+**Proposal (same style as 2c):** gate 4a over the same 65-seed pool with the rule unchanged (|median on − median off| ≤ 1), keeping the 13-seed reading as information. At 65 seeds both control and ATL read D = −1 and pass. The patch (c2-65-seeds.patch) runs the 52 extra seeds in both modes once and reads 2c and 4a from them. This passes at the boundary. Whether ±1 is still the right tolerance, given a real effect of about −0.85, is a design call for the Lead.

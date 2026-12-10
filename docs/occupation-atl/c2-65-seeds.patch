@@ -1,5 +1,5 @@
 diff --git a/scripts/occupation-sweep.ts b/scripts/occupation-sweep.ts
-index f549712..654ac19 100644
+index f549712..b83cbc5 100644
 --- a/scripts/occupation-sweep.ts
 +++ b/scripts/occupation-sweep.ts
 @@ -11,17 +11,22 @@ import { stateHash } from "../src/sim/state.ts";
@@ -45,12 +45,15 @@ index f549712..654ac19 100644
      hHistogram: { zero: occs.filter((o) => meanH(o) === 0).length, low: occs.filter((o) => meanH(o) > 0 && meanH(o) < 0.25).length, mid: occs.filter((o) => meanH(o) >= 0.25 && meanH(o) < 0.5).length, harsh: occs.filter((o) => meanH(o) >= 0.5).length, maxMeanH: Math.round(Math.max(0, ...occs.map(meanH)) * 1e4) / 1e4 },
    };
  }
-@@ -97,6 +102,17 @@ const tb = (list: typeof allOcc) => ({ n: list.length, stabLoss60: median(list.f
+@@ -97,20 +102,39 @@ const tb = (list: typeof allOcc) => ({ n: list.length, stabLoss60: median(list.f
  const benign = tb(allOcc.filter((o) => o.h < t1)); const mid = tb(allOcc.filter((o) => o.h >= t1 && o.h < t2)); const harsh = tb(allOcc.filter((o) => o.h >= t2));
  console.log(`tertiles of mean H: n=${hs.length} t1=${t1?.toFixed(4)} t2=${t2?.toFixed(4)} min ${hs[0]?.toFixed(4)} median ${hs[Math.floor(hs.length/2)]?.toFixed(4)} max ${hs[hs.length-1]?.toFixed(4)}; mid n=${mid.n} upkeepLoss60 ${mid.upkeepLoss60} stabLoss60 ${mid.stabLoss60} def/att ${mid.defectors}/${mid.attempts} flip ${mid.flipBack120}/${mid.ended}`);
  const endedOcc = allOcc.filter((o) => o.ended); const hAt = endedOcc.filter((o) => o.lastH >= t2), bAt = endedOcc.filter((o) => o.lastH < t1);
 +const c2at = (pool: typeof allOcc) => { const z = pool.map((o) => o.h).sort((a, b) => a - b); const u1 = z[Math.floor(z.length / 3)], u2 = z[Math.floor((2 * z.length) / 3)]; const e = pool.filter((o) => o.ended); const h = e.filter((o) => o.lastH >= u2), b = e.filter((o) => o.lastH < u1); return { seeds: 0, t1: u1, t2: u2, n: h.length, harshFlip: h.filter((o) => o.flip).length, harshRate: h.length ? h.filter((o) => o.flip).length / h.length : 0, nb: b.length, benignFlip: b.filter((o) => o.flip).length, benignRate: b.length ? b.filter((o) => o.flip).length / b.length : 0 }; };
-+const c2Pool = [...on.filter((r) => c2Seeds.includes(r.seed)).flatMap((r) => r.occs), ...c2Seeds.filter((s) => !seeds.includes(s)).flatMap((s) => run(s, true).occs)];
++// docs/occupation-atl: the extra seeds run both modes once; 2c reads their flag-on holds, 4a reads both modes.
++const extraSeeds = c2Seeds.filter((s) => !seeds.includes(s));
++const extraOn = extraSeeds.map((s) => run(s, true)), extraOff = extraSeeds.map((s) => run(s, false));
++const c2Pool = [...on.filter((r) => c2Seeds.includes(r.seed)).flatMap((r) => r.occs), ...extraOn.flatMap((r) => r.occs)];
 +const c2wide = { ...c2at(c2Pool), seeds: c2Seeds.length };
 +console.log("2c at flip, pooled over", c2wide.seeds, "seeds (gated):", JSON.stringify(c2wide));
 +// docs/occupation-atl call 4: within-world, within-faction-pair harsh vs benign (Mantel-Haenszel risk difference over strata seed x previous>occupying faction class,
@@ -63,7 +66,14 @@ index f549712..654ac19 100644
  const c2 = { n: hAt.length, harshFlip: hAt.filter((o) => o.flip).length, harshRate: hAt.length ? hAt.filter((o) => o.flip).length / hAt.length : 0, nb: bAt.length, benignFlip: bAt.filter((o) => o.flip).length, benignRate: bAt.length ? bAt.filter((o) => o.flip).length / bAt.length : 0 };
  console.log("2c at flip:", JSON.stringify(c2), "old 2c (mean-H tertile):", JSON.stringify({ h: [harsh.flipBack120, harsh.ended], b: [benign.flipBack120, benign.ended] }));
  const perAttempt = (b: ReturnType<typeof tb>) => (b.attempts ? b.defectors / b.attempts : 0);
-@@ -108,7 +124,8 @@ const checks = {
+ const flipRate = (b: ReturnType<typeof tb>) => (b.ended ? b.flipBack120 / b.ended : 0);
+ const secMed = (rs: typeof rows) => median(rs.map((r) => r.secessions))!;
++// docs/occupation-atl call 2: 4a over the same 65-seed pool (the 13 sweep seeds and the extra seeds, both modes).
++const onWide = [...on.filter((r) => c2Seeds.includes(r.seed)), ...extraOn], offWide = [...off.filter((r) => c2Seeds.includes(r.seed)), ...extraOff];
++console.log("4a secession median over", onWide.length, "seeds (gated): off", secMed(offWide), "on", secMed(onWide), "; 13 seeds (info):", secMed(off), "/", secMed(on));
+ const checks = {
+   "2a_upkeepOnly_harshLosesMore": (harsh.upkeepLoss60 ?? -Infinity) > (benign.upkeepLoss60 ?? Infinity),
+   "2a_raw_info_only": true,
    "liveness_claimsAggregate_ge_0.33x": sum(on, "claims") >= 0.33 * sum(off, "claims"),
    "liveness_everySeedClaimsAndPortChanges": on.every((r) => r.claims > 0 && r.portChanges > 0),
    "2b_moreDefectorsPerRetake": perAttempt(harsh) > perAttempt(benign),
@@ -71,9 +81,13 @@ index f549712..654ac19 100644
 +  "2c_atFlip_65seeds_gatedIfN10": c2wide.n < 10 || c2wide.harshRate > c2wide.benignRate,
 +  "2c_atFlip_13seeds_info_only": true,
    "3_noNewWipeouts": on.every((r) => r.wipeouts.every((f) => off.find((o) => o.seed === r.seed)!.wipeouts.includes(f))),
-   "4a_secessionMedianWithin1": Math.abs(secMed(on) - secMed(off)) <= 1,
+-  "4a_secessionMedianWithin1": Math.abs(secMed(on) - secMed(off)) <= 1,
++  "4a_secessionMedianWithin1_65seeds": Math.abs(secMed(onWide) - secMed(offWide)) <= 1,
++  "4a_secessionMedianWithin1_13seeds_info_only": true,
    "4b_secessionSeeds": on.filter((r) => r.secessions >= 1).length >= Math.ceil(seeds.length / 2),
-@@ -123,7 +140,7 @@ console.log(`| total | ${sum(off, "claims")} / ${sum(on, "claims")} | ${sum(off,
+   "5_integrationOnHalfTheSeeds": on.filter((r) => r.integrations >= 1).length >= Math.ceil(seeds.length / 2),
+   "7a_churnPortChanges": sum(on, "portChanges") <= CHURN_LIMIT,
+@@ -123,7 +147,7 @@ console.log(`| total | ${sum(off, "claims")} / ${sum(on, "claims")} | ${sum(off,
  console.log(`buckets: harsh n=${harsh.n} stabLoss60 median ${harsh.stabLoss60} defectors/attempt ${perAttempt(harsh).toFixed(3)} (${harsh.defectors}/${harsh.attempts}) flip-back≤120 ${harsh.flipBack120}/${harsh.ended}; benign n=${benign.n} stabLoss60 median ${benign.stabLoss60} defectors/attempt ${perAttempt(benign).toFixed(3)} (${benign.defectors}/${benign.attempts}) flip-back≤120 ${benign.flipBack120}/${benign.ended}`);
  const hist = on.reduce((h, r) => ({ zero: h.zero + r.hHistogram.zero, low: h.low + r.hHistogram.low, mid: h.mid + r.hHistogram.mid, harsh: h.harsh + r.hHistogram.harsh, maxMeanH: Math.max(h.maxMeanH, r.hHistogram.maxMeanH) }), { zero: 0, low: 0, mid: 0, harsh: 0, maxMeanH: 0 });
  console.log(`mean H over the first 60 ticks (flag on, all claims): 0: ${hist.zero}, (0, 0.25): ${hist.low}, [0.25, 0.5): ${hist.mid}, ≥ 0.5: ${hist.harsh}; max ${hist.maxMeanH}`);
