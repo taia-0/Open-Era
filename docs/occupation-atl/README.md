@@ -128,3 +128,15 @@ Questions:
 - **Call 1 (accepted):** the 65-seed 2c gate. Typecheck with the repo's own TypeScript (npm ci, npx tsc --noEmit, which includes src, tests and scripts): main 3639b7d alone, exit 0, no errors. Main with c2-65-seeds.patch applied, exit 0, no errors. No fix was needed.
 - **Watch item (call 3):** lifecycle-only (O+L) 2c over 65 seeds is −0.017 (90 % seed-bootstrap interval −0.075 to +0.041). It is not a shipped set, and alliances and port transfer offset it under ATL (+0.072).
 - **Call 4:** the within-world, within-faction-pair comparison (Mantel–Haenszel risk difference over strata seed × previous>occupying faction class, same 65-seed pool and tertiles) is folded into c2-65-seeds.patch. The sweep prints it next to the pooled gate and stores it in --json as measurement.c2strata. It is reported only and never gates.
+
+- **Tests:** npm test with the updated patch applied: 774 / 774 pass (raw/npm-test-patched-2.log).
+
+## 10. Call 2: item 4a (secession median), protocol written before the ATL result was read
+
+4a asks that the 13-seed median of secessions per run with occupation on be within ±1 of the same median with it off. On the standard seeds: all-off 2 vs occupation 1 (pass); ATL 3 vs ATL+occupation 1 (fail).
+
+Protocol, fixed in this commit before the fresh ATL baseline is run:
+1. Statistic: D = median over seeds of secessions (occupation on) − median (occupation off), same seeds in both arms. Seed bootstrap: resample seeds with replacement, both arms together (paired), 4,000 draws, fixed LCG, 90 % interval.
+2. Pools are cumulative in a fixed order: the 13 standard seeds, then +11000–23000, +24000–36000, +37000–49000, +50000–62000 (13, 26, 39, 52, 65 seeds).
+3. **Pool size is chosen on the control alone** (all layers off vs occupation alone): the smallest pool whose 90 % interval for D lies entirely inside [−1, +1] or entirely outside it. The ATL pair is then read at that pool size, and only then.
+4. If the ATL reading at that size is inside [−1, +1], the 13-seed failure is noise and the gate gets the same fix as 2c. If it is outside, the shift is real, and I bisect by layer.
