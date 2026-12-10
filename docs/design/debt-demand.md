@@ -464,6 +464,9 @@ Closed by this revision: the amount floor (replaced by the good-faith rule), "a 
 git worktree add /workspace/wt-x 3419876 && cd /workspace/wt-x
 git apply docs/design/human-contracts/fix.patch      # OER-10
 git apply docs/design/debt-demand/fix.patch          # this revision
+# Follow-up on main 4baca93 (the human-contracts CLI hunks reject there):
+#   git apply docs/design/debt-demand/human-contracts-4baca93.fix.patch   # human contracts, CLI ported
+#   git apply docs/design/debt-demand/fix.patch                          # debt demand, purse at tick start
 bash docs/design/debt-demand/run.sh /tmp/dd          # 8 workers, about 4 min
 node --experimental-strip-types docs/design/debt-demand/summarize.ts /tmp/dd
 python3 docs/design/debt-demand/econ.py /tmp/dd docs/design/human-contracts/results/rev3
