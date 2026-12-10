@@ -13,97 +13,111 @@ index 0000000..e847086
 +  return values["debt-demand"] === true || env.DEBT_DEMAND === "1" || DEBT_DEMAND_DEFAULT;
 +}
 diff --git a/src/cli/run-dashboard.ts b/src/cli/run-dashboard.ts
-index b4bb46d..14d0635 100644
+index e6e63ed..c8b84fa 100644
 --- a/src/cli/run-dashboard.ts
 +++ b/src/cli/run-dashboard.ts
-@@ -7,6 +7,7 @@ import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS } from "./feed-reason
+@@ -5,9 +5,10 @@ import { ALLIANCES_FLAG_HELP, ALLIANCES_FLAG_OPTIONS } from "./alliances-flag.ts
+ import { EXILE_FLAG_OPTIONS, maybeHelp } from "./exile-flag.ts";
+ import { FEED_REASONS_FLAG_HELP, FEED_REASONS_FLAG_OPTIONS } from "./feed-reasons-flag.ts";
  import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
++import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
++import { DEBT_DEMAND_FLAG_HELP, DEBT_DEMAND_FLAG_OPTIONS } from "./debt-demand-flag.ts";
  import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
  import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-transfer-flag.ts";
-+import { DEBT_DEMAND_FLAG_HELP, DEBT_DEMAND_FLAG_OPTIONS } from "./debt-demand-flag.ts";
- import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
+-import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
+ import { NO_LAYERS_FLAG_HELP, NO_LAYERS_FLAG_OPTIONS } from "./no-layers-flag.ts";
  import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
  
-@@ -24,14 +25,15 @@ const { values } = parseArgs({
+@@ -25,6 +26,7 @@ const { values } = parseArgs({
      ...LIFECYCLE_FLAG_OPTIONS,
      ...SECESSION_AFTERMATH_FLAG_OPTIONS,
      ...HUMAN_CONTRACTS_FLAG_OPTIONS,
 +    ...DEBT_DEMAND_FLAG_OPTIONS,
      ...OCCUPATION_FLAG_OPTIONS,
+     ...NO_LAYERS_FLAG_OPTIONS,
      ...FEED_REASONS_FLAG_OPTIONS,
-   },
+@@ -32,8 +34,8 @@ const { values } = parseArgs({
  });
  maybeHelp(
    values,
--  "npm run dashboard -- [--port N] [--seed N] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts]",
--  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, FEED_REASONS_FLAG_HELP],
-+  "npm run dashboard -- [--port N] [--seed N] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts] [--debt-demand]",
-+  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, DEBT_DEMAND_FLAG_HELP, FEED_REASONS_FLAG_HELP],
+-  "npm run dashboard -- [--port N] [--seed N] [--reset] [--no-layers] [--occupation] [--no-alliances] [--no-port-transfer] [--no-lifecycle] [--secession-aftermath] [--human-contracts]",
+-  [NO_LAYERS_FLAG_HELP, OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, FEED_REASONS_FLAG_HELP],
++  "npm run dashboard -- [--port N] [--seed N] [--reset] [--no-layers] [--occupation] [--no-alliances] [--no-port-transfer] [--no-lifecycle] [--secession-aftermath] [--human-contracts] [--debt-demand]",
++  [HUMAN_CONTRACTS_FLAG_HELP, DEBT_DEMAND_FLAG_HELP, NO_LAYERS_FLAG_HELP, OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP],
  );
  
  const port = Number.parseInt(values.port!, 10);
 diff --git a/src/cli/run-simulation.ts b/src/cli/run-simulation.ts
-index 6fc4140..bba4651 100644
+index 85c9a26..35fc62c 100644
 --- a/src/cli/run-simulation.ts
 +++ b/src/cli/run-simulation.ts
-@@ -4,6 +4,7 @@ import { EXILE_FLAG_OPTIONS, maybeHelp, resolveExileRecovery } from "./exile-fla
+@@ -3,8 +3,9 @@ import { join, resolve } from "node:path";
+ import { EXILE_FLAG_OPTIONS, maybeHelp, resolveExileRecovery } from "./exile-flag.ts";
  import { ALLIANCES_FLAG_HELP, ALLIANCES_FLAG_OPTIONS } from "./alliances-flag.ts";
  import { PORT_TRANSFER_FLAG_HELP, PORT_TRANSFER_FLAG_OPTIONS } from "./port-transfer-flag.ts";
+-import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
  import { LIFECYCLE_FLAG_HELP, LIFECYCLE_FLAG_OPTIONS } from "./lifecycle-flag.ts";
++import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
 +import { DEBT_DEMAND_FLAG_HELP, DEBT_DEMAND_FLAG_OPTIONS } from "./debt-demand-flag.ts";
- import { HUMAN_CONTRACTS_FLAG_HELP, HUMAN_CONTRACTS_FLAG_OPTIONS } from "./human-contracts-flag.ts";
  import { SECESSION_AFTERMATH_FLAG_HELP, SECESSION_AFTERMATH_FLAG_OPTIONS } from "./secession-aftermath-flag.ts";
  import { OCCUPATION_FLAG_HELP, OCCUPATION_FLAG_OPTIONS } from "./occupation-flag.ts";
-@@ -36,6 +37,7 @@ const { values } = parseArgs({
+ import { NO_LAYERS_FLAG_HELP, NO_LAYERS_FLAG_OPTIONS, resolveNoLayers } from "./no-layers-flag.ts";
+@@ -37,6 +38,7 @@ const { values } = parseArgs({
      ...LIFECYCLE_FLAG_OPTIONS,
      ...SECESSION_AFTERMATH_FLAG_OPTIONS,
      ...HUMAN_CONTRACTS_FLAG_OPTIONS,
 +    ...DEBT_DEMAND_FLAG_OPTIONS,
      ...OCCUPATION_FLAG_OPTIONS,
+     ...NO_LAYERS_FLAG_OPTIONS,
      // feedReasons: on by default (Micah 2026-11-06); --no-feed-reasons or FEED_REASONS=0 opts out.
-     ...FEED_REASONS_FLAG_OPTIONS,
-@@ -43,8 +45,8 @@ const { values } = parseArgs({
+@@ -45,8 +47,8 @@ const { values } = parseArgs({
  });
  maybeHelp(
    values,
--  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts]",
--  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, FEED_REASONS_FLAG_HELP],
-+  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--occupation] [--alliances] [--port-transfer] [--lifecycle] [--secession-aftermath] [--human-contracts] [--debt-demand]",
-+  [OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, DEBT_DEMAND_FLAG_HELP, FEED_REASONS_FLAG_HELP],
+-  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--no-layers] [--occupation] [--no-alliances] [--no-port-transfer] [--no-lifecycle] [--secession-aftermath] [--human-contracts]",
+-  [NO_LAYERS_FLAG_HELP, OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, HUMAN_CONTRACTS_FLAG_HELP, FEED_REASONS_FLAG_HELP],
++  "npm run simulate -- [--ticks N] [--seed N] [--database path] [--output dir] [--reset] [--no-layers] [--occupation] [--no-alliances] [--no-port-transfer] [--no-lifecycle] [--secession-aftermath] [--human-contracts] [--debt-demand]",
++  [HUMAN_CONTRACTS_FLAG_HELP, DEBT_DEMAND_FLAG_HELP, NO_LAYERS_FLAG_HELP, OCCUPATION_FLAG_HELP, ALLIANCES_FLAG_HELP, PORT_TRANSFER_FLAG_HELP, LIFECYCLE_FLAG_HELP, SECESSION_AFTERMATH_FLAG_HELP, FEED_REASONS_FLAG_HELP],
  );
- const exileRecovery = resolveExileRecovery(values);
+ const exileRecovery = resolveNoLayers(values) ? false : resolveExileRecovery(values);
  const feedReasonsOn = resolveFeedReasons(values);
 diff --git a/src/cli/tick-options.ts b/src/cli/tick-options.ts
-index cf8608c..c9192ad 100644
+index 994a83e..bffef18 100644
 --- a/src/cli/tick-options.ts
 +++ b/src/cli/tick-options.ts
-@@ -3,6 +3,7 @@ import { feedReasonCallCap, stubFeedReasonWriter, type FeedReasonOptions } from
- import { resolveAlliances } from "./alliances-flag.ts";
+@@ -4,6 +4,7 @@ import { resolveAlliances } from "./alliances-flag.ts";
  import { resolveExileRecovery } from "./exile-flag.ts";
  import { resolveFeedReasons } from "./feed-reasons-flag.ts";
-+import { resolveDebtDemand } from "./debt-demand-flag.ts";
  import { resolveHumanContracts } from "./human-contracts-flag.ts";
++import { resolveDebtDemand } from "./debt-demand-flag.ts";
  import { resolveLifecycle } from "./lifecycle-flag.ts";
+ import { resolveNoLayers } from "./no-layers-flag.ts";
  import { resolveOccupation } from "./occupation-flag.ts";
-@@ -20,6 +21,7 @@ export interface SimFlagValues {
-   lifecycle?: boolean;
+@@ -22,8 +23,9 @@ export interface SimFlagValues {
    "secession-aftermath"?: boolean;
-   "human-contracts"?: boolean;
-+  "debt-demand"?: boolean;
    "no-exile-recovery"?: boolean;
    "no-feed-reasons"?: boolean;
+-  "human-contracts"?: boolean;
+   "no-layers"?: boolean;
++  "human-contracts"?: boolean;
++  "debt-demand"?: boolean;
  }
-@@ -40,6 +42,7 @@ export function tickOptionsFromFlags(values: SimFlagValues, env: NodeJS.ProcessE
-   const lifecycle = resolveLifecycle(values, env);
-   const secessionAftermath = resolveSecessionAftermath(values, env);
-   const humanContracts = resolveHumanContracts(values, env);
-+  const debtDemand = resolveDebtDemand(values, env);
+ 
+ /**
+@@ -39,8 +41,9 @@ export function tickOptionsFromFlags(values: SimFlagValues, env: NodeJS.ProcessE
+   const portTransfer = layersOff ? false : resolvePortTransfer(values, env);
+   const lifecycle = layersOff ? false : resolveLifecycle(values, env);
+   const secessionAftermath = layersOff ? false : resolveSecessionAftermath(values, env);
+-  const humanContracts = resolveHumanContracts(values, env);
    const feedReasonsOn = resolveFeedReasons(values, env);
++  const humanContracts = resolveHumanContracts(values, env);
++  const debtDemand = resolveDebtDemand(values, env);
    return {
      exileRecovery,
+     occupation,
 @@ -49,6 +52,7 @@ export function tickOptionsFromFlags(values: SimFlagValues, env: NodeJS.ProcessE
-     ...(lifecycle ? { lifecycle } : {}),
-     ...(secessionAftermath ? { secessionAftermath } : {}),
+     lifecycle,
+     secessionAftermath,
      ...(humanContracts ? { humanContracts } : {}),
 +    ...(debtDemand ? { debtDemand } : {}),
      ai: {
@@ -353,7 +367,7 @@ index c973553..bc02bbb 100644
    // Without this, an unrecognised `type` fell through to order cancellation and
    // was reported as "The order recipient is unknown", because the request also
 diff --git a/src/sim/engine.ts b/src/sim/engine.ts
-index ad41f01..a89b29a 100644
+index c47a20d..d8e1b6e 100644
 --- a/src/sim/engine.ts
 +++ b/src/sim/engine.ts
 @@ -77,6 +77,7 @@ import {
@@ -364,7 +378,7 @@ index ad41f01..a89b29a 100644
    type DebtObligation,
    type DecisionCandidate,
    type EventDraft,
-@@ -1966,11 +1967,168 @@ function collectCaptivityDebts(world: WorldState, events: SimEvent[]): void {
+@@ -1966,11 +1967,170 @@ function collectCaptivityDebts(world: WorldState, events: SimEvent[]): void {
          characterMoney: round(character.money - paid, 2),
          factionTreasury: round(faction.treasury + paid, 2),
          closed: remainingValue === 0,
@@ -511,15 +525,17 @@ index ad41f01..a89b29a 100644
 +    return;
 +  }
 +  const amount = round(command.amount ?? 0, 2);
-+  const ceiling = answerCeiling(row, commander.money);
++  const ceiling = answerCeiling(row, commander.money); // payable now: min(debt, current purse)
 +  if (!(amount > 0) || amount > ceiling) { fail("the amount is out of range or the purse cannot cover it"); return; }
++  // Good faith is judged against the purse at the start of this tick (ruling 1): same-tick income, such as a `work` command queued before this one, does not count against the player.
++  const goodFaith = answerCeiling(row, goodFaithPurse(commander));
 +  const full = amount === row.remainingValue;
 +  if (!open) { // a refused row: the payment only reduces the debt, and a full one closes it
 +    payDebt(world, events, commander, row, amount, null, command.id);
 +    emit(world, events, { type: "player-command-resolved", actorId: commander.id, data: { commandId: command.id, outcome: full ? "debt-paid" : "debt-part-paid", debtId: row.id } });
 +    return;
 +  }
-+  if (amount >= ceiling) {
++  if (amount >= goodFaith) {
 +    payDebt(world, events, commander, row, amount, full ? "paid" : "part", command.id);
 +    emit(world, events, { type: "player-command-resolved", actorId: commander.id, data: { commandId: command.id, outcome: full ? "debt-paid" : "debt-part-paid", debtId: row.id } });
 +    return;
@@ -533,7 +549,7 @@ index ad41f01..a89b29a 100644
  function progressTroopRecoveries(world: WorldState, events: SimEvent[]): void {
    for (const character of Object.values(world.characters).sort((left, right) => left.id.localeCompare(right.id))) {
      if (character.dead) continue;
-@@ -3011,6 +3169,11 @@ function processPlayerCommands(
+@@ -3011,6 +3171,11 @@ function processPlayerCommands(
        continue;
      }
  
@@ -545,7 +561,7 @@ index ad41f01..a89b29a 100644
      if (commander.travel || !commander.locationId) {
        emit(world, events, {
          type: "player-command-failed",
-@@ -3728,6 +3891,8 @@ export interface TickOptions {
+@@ -3728,6 +3893,8 @@ export interface TickOptions {
    secessionAftermath?: boolean;
    /** HUMAN_CONTRACTS (human-contracts.md): a human character may be offered a supply contract and answers it by command. Off by default; off is byte-identical. */
    humanContracts?: boolean;
@@ -554,7 +570,7 @@ index ad41f01..a89b29a 100644
    /* "news-only" runs step 1 (couriers) without the step-2 claim, for the per-step trace. */
    /**
     * AI pilot A (ai-pilot-a.md section 4). Absent means off: the tax step runs
-@@ -4566,6 +4731,8 @@ function pickHumanCarrier(world: WorldState, buyer: Character, settlement: Settl
+@@ -4566,6 +4733,8 @@ function pickHumanCarrier(world: WorldState, buyer: Character, settlement: Settl
      });
      // The two hard gates bind. The score is an NPC's willingness; the human decides for themselves.
      if (!assessment.accepted && assessment.gate !== "score") continue;
@@ -563,7 +579,7 @@ index ad41f01..a89b29a 100644
      return { carrier: candidate, deadlineTick: world.tick + HUMAN_OFFER_WINDOW_TICKS + delivery };
    }
    return null;
-@@ -4594,6 +4761,23 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+@@ -4594,6 +4763,23 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
        .sort((left, right) => left.id.localeCompare(right.id));
      let chosen: Character | null = null;
      let deadlineTick = 0;
@@ -587,7 +603,7 @@ index ad41f01..a89b29a 100644
      if (process.env.OPEN_ERA_SUPPLY_WALK === "off") {
        // Measurement toggle only: the pre-walk offer, to the lowest unblocked carrier.
        const first = carriers[0];
-@@ -4601,14 +4785,16 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+@@ -4601,14 +4787,16 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
        chosen = first;
        deadlineTick = world.tick + Math.min(SUPPLY_DEADLINE_CAP, Math.max(contractTravelTicks(world, first, settlement.id) + 1, 2));
      } else for (const carrier of carriers) {
@@ -607,7 +623,7 @@ index ad41f01..a89b29a 100644
        }
        const travelTicks = contractTravelTicks(world, carrier, settlement.id);
        const deadline = world.tick + Math.min(SUPPLY_DEADLINE_CAP, Math.max(travelTicks + 1, 2));
-@@ -4619,11 +4805,15 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
+@@ -4619,11 +4807,15 @@ export function offerAutonomousSupply(world: WorldState, events: SimEvent[]): vo
          destinationId: settlement.id,
          deadlineTick: deadline,
        });
@@ -624,23 +640,33 @@ index ad41f01..a89b29a 100644
      // HUMAN_CONTRACTS: the human is a carrier of last resort. Offered only when the walk above found no NPC to take it.
      if (humanContractsOn && !chosen) {
        const pick = pickHumanCarrier(world, buyer, settlement);
-@@ -4764,6 +4954,7 @@ let lifecycleOn = false;
+@@ -4764,6 +4956,16 @@ let lifecycleOn = false;
  let portTransferOn = false;
  let aftermathOn = false;
  let humanContractsOn = false;
 +let debtDemandOn = false;
++/**
++ * DEBT_DEMAND follow-up (Lead ruling 1): each character's purse at the very start of the tick, taken before the silent tick start (governor stipends) and before any
++ * pass of the tick, so same-tick income never counts against the player. Module memory, never world state, never hashed; replay re-runs the ticks and refills it.
++ */
++let debtPurseAtTickStart = new Map<string, number>();
++/** The good-faith purse of `c`: its purse at the start of this tick, or its current purse if no snapshot exists (direct calls outside `runTick`). */
++export function goodFaithPurse(c: Character): number {
++  return debtPurseAtTickStart.get(c.id) ?? c.money;
++}
  
  export function runTick(world: WorldState, options: TickOptions = {}): TickResult {
    occupationOn = options.occupation ?? OCCUPATION_DEFAULT;
-@@ -4772,6 +4963,7 @@ export function runTick(world: WorldState, options: TickOptions = {}): TickResul
+@@ -4772,6 +4974,8 @@ export function runTick(world: WorldState, options: TickOptions = {}): TickResul
    lifecycleOn = options.lifecycle ?? LIFECYCLE_DEFAULT;
    aftermathOn = options.secessionAftermath ?? SECESSION_AFTERMATH_DEFAULT;
    humanContractsOn = options.humanContracts ?? HUMAN_CONTRACTS_DEFAULT;
 +  debtDemandOn = options.debtDemand ?? DEBT_DEMAND_DEFAULT;
++  debtPurseAtTickStart = new Map(Object.values(world.characters).map((c) => [c.id, c.money]));
    if (options.exileRecovery === undefined) options = { ...options, exileRecovery: EXILE_RECOVERY_DEFAULT };
    if (options.ai?.feedReasons && options.ai.feedReasons.exileRecovery === undefined) options.ai.feedReasons.exileRecovery = options.exileRecovery === true;
    const leading: SimEvent[] = [];
-@@ -4808,6 +5000,10 @@ function runTickBody(world: WorldState, options: TickOptions, notices: ReturnTyp
+@@ -4808,6 +5012,10 @@ function runTickBody(world: WorldState, options: TickOptions, notices: ReturnTyp
    offerAutonomousSupply(world, events);
    processCaptivityDeadlines(world, events, rng);
    collectCaptivityDebts(world, events);
@@ -745,10 +771,10 @@ index 6ebb6b7..fe17236 100644
        playerId: string;
 diff --git a/tests/debt-demand.test.ts b/tests/debt-demand.test.ts
 new file mode 100644
-index 0000000..67a2942
+index 0000000..e51bcb4
 --- /dev/null
 +++ b/tests/debt-demand.test.ts
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,302 @@
 +import assert from "node:assert/strict";
 +import test from "node:test";
 +import { tickOptionsFromFlags } from "../src/cli/tick-options.ts";
@@ -844,12 +870,14 @@ index 0000000..67a2942
 +  const commander = world.characters[Object.values(world.players)[0].characterId];
 +  const row = commander.debts.find((d) => d.id === debtId)!;
 +  const code = (r: ReturnType<typeof answer>) => (r.ok ? "ok" : r.code);
-+  commander.money = 50;
++  // Main 4baca93 turns alliances, port transfer and lifecycle on by default, so the debt at the first human demand on seed 2718 is smaller than it was; the purse is set below it.
++  commander.money = Math.round(row.remainingValue / 2 * 100) / 100;
++  assert.ok(row.remainingValue > commander.money + 1, "the purse is below the debt");
 +  assert.equal(code(answer(world, debtId, "pay")), "invalid-amount");
 +  assert.equal(code(answer(world, debtId, "pay", 0)), "invalid-amount");
 +  assert.equal(code(answer(world, debtId, "pay", 0.004)), "invalid-amount", "rounds to 0");
 +  assert.equal(code(answer(world, debtId, "pay", -5)), "invalid-amount");
-+  assert.equal(code(answer(world, debtId, "pay", 51)), "insufficient-money");
++  assert.equal(code(answer(world, debtId, "pay", Math.round((commander.money + 1) * 100) / 100)), "insufficient-money");
 +  assert.equal(code(answer(world, debtId, "pay", row.remainingValue + 1)), "amount-too-large");
 +  assert.equal(code(answer(world, debtId, "pay", 0.01)), "ok", "any amount above 0 is accepted; below min(debt, purse) it counts as a refusal");
 +});
@@ -905,9 +933,16 @@ index 0000000..67a2942
 +  assert.ok(!debtBlocked(commander, creditor));
 +});
 +
++// Seed 2718 alone no longer has both an NPC part payer and an NPC refuser on 4baca93 (main now runs alliances, port transfer and lifecycle by default), so the
++// test runs the first seeds of the standard set and needs both cases across them.
 +test("an NPC debtor pays min(purse, debt) on a demand and refuses only on an empty purse", () => {
-+  const world = createPrototypeWorld(2718);
 +  const part: SimEvent[] = []; const refusals: SimEvent[] = []; const full: SimEvent[] = [];
++  for (const seed of [2718, 3000, 4096]) collectNpcAnswers(seed, part, refusals, full);
++  assert.ok(part.length > 0 && refusals.length > 0, "the seeds have both a part payer and an empty-purse refuser");
++});
++
++function collectNpcAnswers(seed: number, part: SimEvent[], refusals: SimEvent[], full: SimEvent[]): void {
++  const world = createPrototypeWorld(seed);
 +  const human = Object.values(world.players)[0].characterId;
 +  for (let tick = 0; tick < 1200; tick++) {
 +    for (const e of runTick(world, OPTS).events) {
@@ -916,11 +951,10 @@ index 0000000..67a2942
 +      if (e.type === "debt-repaid" && e.data.demandAnswer === "paid" && e.actorId !== human) full.push(e);
 +    }
 +  }
-+  assert.ok(part.length > 0 && refusals.length > 0, "seed 2718 has both a part payer and an empty-purse refuser");
 +  for (const e of part) { assert.equal(e.data.characterMoney, 0, "the NPC paid its whole purse"); assert.ok(Number(e.data.paid) > 0); assert.ok(Number(e.data.remainingValue) > 0); }
 +  for (const e of refusals) assert.equal(e.data.debtorMoney, 0, "an NPC refuses only with an empty purse");
 +  for (const e of full) assert.ok(Number(e.data.characterMoney) >= 0);
-+});
++}
 +
 +test("rev 3, ruling 5: a payment below min(debt, purse) is applied to the debt but the answer is a refusal (grievance and block)", () => {
 +  const world = createPrototypeWorld(2718);
@@ -987,4 +1021,59 @@ index 0000000..67a2942
 +  const result = runTick(world, OPTS);
 +  assert.ok(!result.events.some((e) => e.type === "relationship-changed" && e.data.trigger === "debt-demand-refused"), "no second grievance");
 +  assert.ok(debtBlocked(commander, row.creditorFactionId));
++});
++
++// Follow-up (Lead ruling 1): the good-faith purse is the purse at the start of the tick the command applies on. Seed 4096: the commander is demanded a debt of 77.40
++// at tick 667 and works for one day first, so its purse at the start of the next tick is 15.81, below the debt.
++function workThenDemand(): { world: WorldState; debtId: string; pid: string; cmd: string } {
++  const world = createPrototypeWorld(4096);
++  const pid = Object.keys(world.players)[0];
++  const cmd = world.players[pid].characterId;
++  let debtId = "";
++  for (let t = 0; t < 1200 && !debtId; t++) {
++    const d = runTick(world, OPTS).events.find((e) => e.type === "debt-demanded" && e.targetId === cmd);
++    if (d) debtId = String(d.data.debtId);
++  }
++  assert.ok(debtId, "seed 4096 demands the commander");
++  assert.ok(submitCommand(world, { playerId: pid, type: "character-action", action: "work" }, SUB).ok);
++  runTick(world, OPTS);
++  return { world, debtId, pid, cmd };
++}
++
++test("work then pay all I had at the start of the tick, in the same tick: good faith (ruling 1)", () => {
++  const { world, debtId, pid, cmd } = workThenDemand();
++  const c = world.characters[cmd];
++  const row = c.debts.find((d) => d.id === debtId)!;
++  const start = c.money;
++  assert.ok(start > 0 && start < row.remainingValue, "the purse at the start of the tick is positive and below the debt");
++  assert.equal(row.demand?.status, "open");
++  assert.ok(submitCommand(world, { playerId: pid, type: "character-action", action: "work" }, SUB).ok);
++  assert.ok(submitCommand(world, { playerId: pid, type: "answer-debt-demand", debtId, answer: "pay", amount: start }, SUB).ok);
++  const result = runTick(world, OPTS);
++  const worked = result.events.findIndex((e) => e.type === "worked" && e.actorId === cmd);
++  const paidAt = result.events.findIndex((e) => e.type === "debt-repaid" && e.data.debtId === debtId && e.data.commandId);
++  assert.ok(worked >= 0 && paidAt > worked, "the work ran before the payment in the same tick");
++  assert.ok(Number(result.events[worked].data.characterMoney) > start, "the work raised the purse");
++  const paid = result.events[paidAt];
++  assert.equal(paid.data.paid, start, "paid the purse it had at the start of the tick");
++  assert.equal(paid.data.demandAnswer, "part", "good faith: the same-tick work income does not count against the player");
++  assert.ok(!result.events.some((e) => e.type === "debt-demand-refused" && e.data.debtId === debtId), "no refusal");
++  assert.ok(!result.events.some((e) => e.type === "relationship-changed" && e.data.trigger === "debt-demand-refused"), "no grievance");
++  assert.equal(c.debts.find((d) => d.id === debtId)?.demand, undefined, "the demand is closed");
++  assert.ok(!debtBlocked(c, row.creditorFactionId));
++});
++
++test("control: work then pay less than the tick-start purse, in the same tick: still a short payment (a refusal)", () => {
++  const { world, debtId, pid, cmd } = workThenDemand();
++  const c = world.characters[cmd];
++  const row = c.debts.find((d) => d.id === debtId)!;
++  assert.ok(c.money > 1 && c.money < row.remainingValue);
++  assert.ok(submitCommand(world, { playerId: pid, type: "character-action", action: "work" }, SUB).ok);
++  assert.ok(submitCommand(world, { playerId: pid, type: "answer-debt-demand", debtId, answer: "pay", amount: 1 }, SUB).ok);
++  const result = runTick(world, OPTS);
++  const paid = result.events.find((e) => e.type === "debt-repaid" && e.data.debtId === debtId && e.data.commandId)!;
++  assert.equal(paid.data.demandAnswer, "short");
++  const refusal = result.events.find((e) => e.type === "debt-demand-refused" && e.data.debtId === debtId)!;
++  assert.equal((refusal.data.demand as DebtDemand).refusal, "short");
++  assert.ok(debtBlocked(c, row.creditorFactionId));
 +});
