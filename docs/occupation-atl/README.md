@@ -122,3 +122,84 @@ Questions:
 2. 4a under ATL: the ATL baseline median is 3 against 1 with occupation (O alone: 2 against 1). It is a ±1 band on the median of 13 small integers. Should I measure its noise on fresh seeds next, the same way as 2c?
 3. O+L (lifecycle without alliances or port transfer) is the only arm whose 65-seed 2c is centred below 0 (−0.017, interval −0.075 to +0.041). It is not a shipped set. Should I look into it, given that the previous faction loses a member to retirement during 3× more harsh holds than benign ones?
 4. Should 2c become a within-world, within-pair comparison (seed × previous→occupier strata), so it stops reading faction strength? That reading is positive in every arm on the standard seeds (+0.001 to +0.065). I measured it only as a diagnostic, not as a gate.
+
+## 9. After #220 (Lead calls)
+
+- **Call 1 (accepted):** the 65-seed 2c gate. Typecheck with the repo's own TypeScript (npm ci, npx tsc --noEmit, which includes src, tests and scripts): main 3639b7d alone, exit 0, no errors. Main with c2-65-seeds.patch applied, exit 0, no errors. No fix was needed.
+- **Watch item (call 3):** lifecycle-only (O+L) 2c over 65 seeds is −0.017 (90 % seed-bootstrap interval −0.075 to +0.041). It is not a shipped set, and alliances and port transfer offset it under ATL (+0.072).
+- **Call 4:** the within-world, within-faction-pair comparison (Mantel–Haenszel risk difference over strata seed × previous>occupying faction class, same 65-seed pool and tertiles) is folded into c2-65-seeds.patch. The sweep prints it next to the pooled gate and stores it in --json as measurement.c2strata. It is reported only and never gates.
+
+- **Tests:** npm test with the updated patch applied: 774 / 774 pass (raw/npm-test-patched-2.log).
+
+## 10. Call 2: item 4a (secession median), protocol written before the ATL result was read
+
+4a asks that the 13-seed median of secessions per run with occupation on be within ±1 of the same median with it off. On the standard seeds: all-off 2 vs occupation 1 (pass); ATL 3 vs ATL+occupation 1 (fail).
+
+Protocol, fixed in this commit before the fresh ATL baseline is run:
+1. Statistic: D = median over seeds of secessions (occupation on) − median (occupation off), same seeds in both arms. Seed bootstrap: resample seeds with replacement, both arms together (paired), 4,000 draws, fixed LCG, 90 % interval.
+2. Pools are cumulative in a fixed order: the 13 standard seeds, then +11000–23000, +24000–36000, +37000–49000, +50000–62000 (13, 26, 39, 52, 65 seeds).
+3. **Pool size is chosen on the control alone** (all layers off vs occupation alone): the smallest pool whose 90 % interval for D lies entirely inside [−1, +1] or entirely outside it. The ATL pair is then read at that pool size, and only then.
+4. If the ATL reading at that size is inside [−1, +1], the 13-seed failure is noise and the gate gets the same fix as 2c. If it is outside, the shift is real, and I bisect by layer.
+
+### 10.1 Control result (read first): all layers off vs occupation alone
+
+| Seeds | median off / on | D | 90 % interval | settled | mean off / on | seeds with ≥ 1 secession off / on |
+|---|---|---|---|---|---|---|
+| 13 | 2 / 1 | −1 | −3 to 0 | no | 2.385 / 1.154 | 12 / 8 |
+| 26 | 2 / 1 | −1 | −2.5 to −0.5 | no | 2.615 / 1.308 | 23 / 17 |
+| 39 | 2 / 1 | −1 | −2 to 0 | no | 2.718 / 1.949 | 35 / 28 |
+| 52 | 3 / 1.5 | −1.5 | −2 to 0 | no | 2.75 / 1.865 | 48 / 36 |
+| 65 | 3 / 2 | −1 | −2 to 0 | no | 2.892 / 2.062 | 61 / 45 |
+
+Replay on these fresh runs: 0 mismatches in 1,248 checks.
+
+**No pool up to 65 settles the control.** Occupation alone really lowers secessions by about one per run (mean −0.83 at 65 seeds). That sits on the ±1 edge, so the interval for the median difference straddles −1 at every size. A larger pool narrows the interval around a value at the boundary but cannot move it off. This is not sampling noise: 4a's ±1 band on a median of small integers sits on top of a real effect of about −1.
+
+Deviation from the protocol, recorded before the ATL baseline finished: since no size settles the control, the ATL pair is read at the largest pool, 65, and judged against the control at the same size (the difference of the two D values, paired by seed), not against the ±1 band.
+
+### 10.2 ATL result and verdict
+
+ATL world without occupation vs ATL + occupation, same pools (a4.ts):
+
+| Seeds | median off / on | D | 90 % interval | mean off / on | seeds with ≥ 1 secession off / on |
+|---|---|---|---|---|---|
+| 13 | 3 / 1 | −2 | −4 to +3 | 2.846 / 2.077 | 11 / 7 |
+| 26 | 3 / 2 | −1 | −3 to 0 | 3.308 / 2.077 | 24 / 17 |
+| 39 | 3 / 2 | −1 | −3 to 0 | 3.359 / 2.205 | 36 / 25 |
+| 52 | 3 / 2 | −1 | −2.5 to 0 | 3.212 / 2.212 | 46 / 34 |
+| 65 | 3 / 2 | −1 | −2 to 0 | 3.231 / 2.338 | 58 / 45 |
+
+Replay on these fresh runs: 0 mismatches in 1,248 checks.
+
+Occupation's effect under ATL against the control, 65 seeds, paired seed bootstrap (a4-did.ts):
+
+| | control (off → occupation) | ATL (ATL → ATL + occupation) | ATL − control |
+|---|---|---|---|
+| median D | −1 (−2 to 0) | −1 (−2 to 0) | 0 (−1 to +2) |
+| mean change per run | −0.831 (−1.277 to −0.369) | −0.892 (−1.338 to −0.354) | −0.062 (−0.738 to +0.615) |
+
+**Verdict: the 13-seed 4a failure under ATL is noise. No ATL interaction is involved.** Occupation lowers secessions by the same amount with or without ATL (about 0.85 per run, difference −0.06). The −2 on the standard seeds lies inside a 13-seed interval of −4 to +3. So no layer bisect is needed. The real occupation effect (about −0.85, interval reaching past −1) sits on 4a's ±1 edge, so the median band stays marginal at any pool size.
+
+**Proposal (same style as 2c):** gate 4a over the same 65-seed pool with the rule unchanged (|median on − median off| ≤ 1), keeping the 13-seed reading as information. At 65 seeds both control and ATL read D = −1 and pass. The patch (c2-65-seeds.patch) runs the 52 extra seeds in both modes once and reads 2c and 4a from them. This passes at the boundary. Whether ±1 is still the right tolerance, given a real effect of about −0.85, is a design call for the Lead.
+
+### 10.3 Measured: patched sweep with both 65-seed gates (raw/patched3-sweep-*.txt)
+
+| | all layers off + occupation | CHECK_ATL=1 |
+|---|---|---|
+| 2c, 65 seeds (gated) | 506/789 (0.641) vs 400/701 (0.571): pass | 379/701 (0.541) vs 292/623 (0.469): pass |
+| 2c within world and faction pair (diagnostic) | RD +0.004 (138 strata, 982 holds); pooled +0.071 | RD +0.149 (163 strata, 1,074 holds); pooled +0.072 |
+| 4a, 65 seeds (gated) | off 3 / on 2: pass (13 seeds: 2 / 1) | off 3 / on 2: pass (13 seeds: 3 / 1) |
+| All other items | pass | pass |
+| Overall | **PASSED** | **PASSED** |
+
+### 10.4 Checks
+
+- Typecheck (npx tsc --noEmit, repo TypeScript, src + tests + scripts): main 3639b7d exit 0; main + final patch exit 0. The docs/occupation-atl/*.ts harness files also typecheck under strict (exit 0).
+- npm test with the final patch applied: 774 / 774 (raw/npm-test-patched-3.log), including the flag-off pin test (7f76e474 / 94de9c02, 976c40bd / 7a3741c9, 08943ea5 / af6eeaea). The patch touches scripts/occupation-sweep.ts only, so no hash moves.
+- Replay every 100 ticks: 0 mismatches on the new fresh runs (all-off and ATL baselines, 52 seeds each: 1,248 checks), on top of the earlier 0 / 3,276.
+
+### 10.5 Open questions
+
+1. 4a passes at 65 seeds only at the boundary (D = −1, interval −2 to 0 in both control and ATL). Keep ±1, or restate the tolerance? Occupation's real effect is about −0.85 secessions per run (mean, interval about −1.3 to −0.35).
+2. The within-pair diagnostic reads +0.004 for occupation alone but +0.149 under ATL. So with occupation alone the pooled 2c gap is almost all composition (who occupies whom), while under ATL the effect shows inside comparable holds. Is that worth a follow-up? It is reported only, as ruled.
+3. Sweep cost: the patch adds 104 extra runs (52 seeds × 2 modes) per sweep invocation.
