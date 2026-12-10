@@ -181,3 +181,25 @@ Occupation's effect under ATL against the control, 65 seeds, paired seed bootstr
 **Verdict: the 13-seed 4a failure under ATL is noise. No ATL interaction is involved.** Occupation lowers secessions by the same amount with or without ATL (about 0.85 per run, difference −0.06). The −2 on the standard seeds lies inside a 13-seed interval of −4 to +3. So no layer bisect is needed. The real occupation effect (about −0.85, interval reaching past −1) sits on 4a's ±1 edge, so the median band stays marginal at any pool size.
 
 **Proposal (same style as 2c):** gate 4a over the same 65-seed pool with the rule unchanged (|median on − median off| ≤ 1), keeping the 13-seed reading as information. At 65 seeds both control and ATL read D = −1 and pass. The patch (c2-65-seeds.patch) runs the 52 extra seeds in both modes once and reads 2c and 4a from them. This passes at the boundary. Whether ±1 is still the right tolerance, given a real effect of about −0.85, is a design call for the Lead.
+
+### 10.3 Measured: patched sweep with both 65-seed gates (raw/patched3-sweep-*.txt)
+
+| | all layers off + occupation | CHECK_ATL=1 |
+|---|---|---|
+| 2c, 65 seeds (gated) | 506/789 (0.641) vs 400/701 (0.571): pass | 379/701 (0.541) vs 292/623 (0.469): pass |
+| 2c within world and faction pair (diagnostic) | RD +0.004 (138 strata, 982 holds); pooled +0.071 | RD +0.149 (163 strata, 1,074 holds); pooled +0.072 |
+| 4a, 65 seeds (gated) | off 3 / on 2: pass (13 seeds: 2 / 1) | off 3 / on 2: pass (13 seeds: 3 / 1) |
+| All other items | pass | pass |
+| Overall | **PASSED** | **PASSED** |
+
+### 10.4 Checks
+
+- Typecheck (npx tsc --noEmit, repo TypeScript, src + tests + scripts): main 3639b7d exit 0; main + final patch exit 0. The docs/occupation-atl/*.ts harness files also typecheck under strict (exit 0).
+- npm test with the final patch applied: 774 / 774 (raw/npm-test-patched-3.log), including the flag-off pin test (7f76e474 / 94de9c02, 976c40bd / 7a3741c9, 08943ea5 / af6eeaea). The patch touches scripts/occupation-sweep.ts only, so no hash moves.
+- Replay every 100 ticks: 0 mismatches on the new fresh runs (all-off and ATL baselines, 52 seeds each: 1,248 checks), on top of the earlier 0 / 3,276.
+
+### 10.5 Open questions
+
+1. 4a passes at 65 seeds only at the boundary (D = −1, interval −2 to 0 in both control and ATL). Keep ±1, or restate the tolerance? Occupation's real effect is about −0.85 secessions per run (mean, interval about −1.3 to −0.35).
+2. The within-pair diagnostic reads +0.004 for occupation alone but +0.149 under ATL. So with occupation alone the pooled 2c gap is almost all composition (who occupies whom), while under ATL the effect shows inside comparable holds. Is that worth a follow-up? It is reported only, as ruled.
+3. Sweep cost: the patch adds 104 extra runs (52 seeds × 2 modes) per sweep invocation.
