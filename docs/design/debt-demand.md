@@ -489,12 +489,16 @@ The files are `census.ts`, `measure.ts`, `incidence.ts`, `debt-hook.ts`, `debt-h
 - **Measurement:** `centpay` script and short-payment accounting; the property checks gain the short-payment and collection rules; `econ.py` replaces the inline economy script; the matrix is 13 seeds × 2 configs × 6 scripts.
 - **Main:** merged `3419876`. #214 and #215 did not move the flag-off pins.
 
-## 15. Follow-up checks (purse at tick start), partial
+## 15. Follow-up checks (purse at tick start)
 
-Results in [`debt-demand/results/v4/`](debt-demand/results/v4/). The matrix runs with 2 workers and is **not finished**; the rows below are what had finished.
+Results in [`debt-demand/results/v4/`](debt-demand/results/v4/). The matrix is **complete**: 13 seeds × 1,200 ticks × 2 configs (default, ATLS) × 6 scripts, 156 rows.
 
 - **Tests.** `tests/debt-demand.test.ts` has 11 tests, all passing, including the new "work then pay all I had at the start of the tick, in the same tick: good faith (ruling 1)" and its control "work then pay less than the tick-start purse ... still a short payment". With the good-faith line put back to the current purse, the new test fails.
 - **`npm test` on `4baca93`.** Patched tree: 774 counted, 772 pass, 2 file-level failures (`ai-pilot-a`, `ai-pilot-b`). Main alone: 762 counted, 760 pass, the same 2 files. The kernel log shows out-of-memory kills during these runs. Rerun alone, the two files pass 14/14 on both trees. Counting their 14 tests, that is 786 on the patched tree (rev 3: 784, plus the 2 new tests) and 774 on main alone.
-- **Pins.** Flag off, patched tree equals main alone on every cell measured (matrix flag-off arm: default 12 of 12 seeds, ATLS 7 of 7; separate pin files: 3 of 3 seeds each for default, ATLS and old default). Main alone, ATLS: 13 of 13 equal to rev 3. Main alone, old default (explicit all off): 13 of 13 equal to rev 3's default. Main alone, new default: all 13 differ from rev 3, because #217 turned alliances, port transfer and lifecycle on by default on main itself.
-- **Replay.** Every finished row is exact: 0 mismatches.
-- **Counts against rev 3.** ATLS: 43 of 43 finished rows (8 seeds) are identical to rev 3 in every field, so no count changes on ATLS. New default: every row differs from rev 3's default, which was the old default; this is #217's change of the engine default, and the snapshot only touches a human answer made in a tick with earlier same-tick income.
+- **Pins.** Flag off, patched tree equals main alone on every cell measured (matrix flag-off arm: default 13 of 13 seeds, ATLS 13 of 13; separate pin files: 3 of 3 seeds each for default, ATLS and old default). Main alone, ATLS: 13 of 13 equal to rev 3. Main alone, old default (explicit all off): 13 of 13 equal to rev 3's default. Main alone, new default: all 13 differ from rev 3, because #217 turned alliances, port transfer and lifecycle on by default on main itself.
+- **Replay.** All 3,744 checks are exact (1,872 default + 1,872 ATLS), 0 mismatches.
+- **Counts against rev 3** (rev 3 → follow-up; full table in `results/v4/compare-vs-rev3.txt`):
+  - **ATLS: no change.** All 78 rows are identical to rev 3 in every field. Standard 4 scripts: refusals 66 = grievance writes 66, good-faith part payments 9 (all NPC), short payments 0, repeat demands 1. All 6 scripts: 85 = 85, part payments 36 (13 NPC, 23 human), short payments 12 (all human, `centpay`), repeat demands 16.
+  - **Default: changed, because #217 changed the engine default** (alliances, port transfer and lifecycle on). Rev 3's default was the old default, so these are not like-for-like. Standard 4 scripts: refusals 90 → 66 = grievance writes 66, part payments 21 → 10 (all NPC), short payments 0 → 0, repeat demands 6 → 1. All 6 scripts: refusals 137 → 90 = 90, part payments 64 → 37 (16 NPC, 21 human), short payments 13 → 12 (all human, `centpay`), repeat demands 24 → 15.
+  - Grievance writes equal refusals in every cell.
+- **Property violations:** 0 in all 156 rows.
