@@ -87,3 +87,38 @@ Model or test? occupation.md §5 item 2 says harsh occupations "show more local 
 - 2c is gated over 65 seeds: the 13 sweep seeds plus 11000–62000 by thousands (flag-on runs only for the extra 52). Tertiles come from the same pool. The rule is unchanged: harsh rate > benign rate when n ≥ 10.
 - The 13-seed 2c is still printed, as information only.
 - The 65 is not tuned to a target. It is the smallest pool in this study whose 90 % seed-bootstrap interval for O alone excludes 0 (+0.015 to +0.123). Five 13-seed sets give one sign failure under O alone.
+
+## 6. Measured result of the correction
+
+Patched sweep (c2-65-seeds.patch applied to a scratch copy of scripts/occupation-sweep.ts on 4baca93). Output: raw/patched-sweep-alloff.txt, raw/patched-sweep-atl.txt. Its 65-seed numbers match analyze.ts exactly.
+
+| Item | All layers off + occupation | CHECK_ATL=1 (ATL + occupation) |
+|---|---|---|
+| 2c at the flip, 65 seeds (gated) | 506/789 (0.641) vs 400/701 (0.571): pass | 379/701 (0.541) vs 292/623 (0.469): **pass** |
+| 2c at the flip, 13 seeds (info) | 105/141 vs 80/134 | 74/147 vs 65/117 |
+| 2a upkeeps only | pass | pass (harsh 1.238 vs benign −0.898) |
+| 2b defectors per retake | pass (1.222 vs 0.024) | pass (1.169 vs 0.080) |
+| Liveness, 3, 4b, 5, 7a, 7b | pass | pass |
+| 4a secession median within ±1 | pass (2 / 1) | **fail (3 / 1)** |
+| Overall | PASSED | FAILED, on 4a only |
+
+The correction fixes 2c and moves nothing else; every other item reads exactly as on unpatched main. 4a is a separate item, and I did not diagnose it (see §8).
+
+## 7. Pins, tests and replay
+
+- The patch touches scripts/occupation-sweep.ts only. No src change and no hash change.
+- npm test on 4baca93 with the patch applied: **774 / 774 pass**, including tests/occupation.test.ts, which asserts the all-layers-off pins 7f76e474 / 94de9c02, 976c40bd / 7a3741c9, 08943ea5 / af6eeaea and the every-layer-off pins. Typecheck was not run (no tsc on the box).
+- Replay every 100 ticks (diag.ts, replayWithSilentStarts against the live world): 0 mismatches in every arm. That is 156 checks per 13-seed arm (O, O+A, O+T, O+L, O+A+T+L) and 624 more per arm on the fresh sets (O, O+T, O+L, O+A+T+L).
+
+## 8. Not run, and open questions for the Lead
+
+Not run:
+- The ATL-without-occupation and all-off baselines on the fresh seed sets were started, then stopped to free the loaded box. So 4a's noise on fresh seeds is **not measured**. On the fresh sets, occupation-on secession medians are O 1 / 4 / 2 / 3 and O+A+T+L 2 / 3 / 2 / 3, but there are no baselines to compare them with.
+- No causal manipulation test (for example, the world-government treasury debit without the purchase).
+- No typecheck.
+
+Questions:
+1. Accept the test correction: 2c gated over 65 seeds, with the 13-seed reading kept as information?
+2. 4a under ATL: the ATL baseline median is 3 against 1 with occupation (O alone: 2 against 1). It is a ±1 band on the median of 13 small integers. Should I measure its noise on fresh seeds next, the same way as 2c?
+3. O+L (lifecycle without alliances or port transfer) is the only arm whose 65-seed 2c is centred below 0 (−0.017, interval −0.075 to +0.041). It is not a shipped set. Should I look into it, given that the previous faction loses a member to retirement during 3× more harsh holds than benign ones?
+4. Should 2c become a within-world, within-pair comparison (seed × previous→occupier strata), so it stops reading faction strength? That reading is positive in every arm on the standard seeds (+0.001 to +0.065). I measured it only as a diagnostic, not as a gate.
