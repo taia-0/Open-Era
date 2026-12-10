@@ -28,6 +28,14 @@ Git remains the complete history. This file exists for three things git does not
 - Links    — PR, playtest, design doc
 ```
 
+### 2026-12-09 — Pilot chart art for Lanternfall and Ashfall, drawn by script
+- Claude (claude.ai chat, no image model) / `feature/island-art-prompts` / `tools/islandart/{draw,art}.mjs`, `tools/islandart/islands/*`, `docs/assets/islandart/generated/*` / Art
+- Changed  — The pilot that [`docs/assets/islandart/HANDOFF.md`](docs/assets/islandart/HANDOFF.md) asks for is in `generated/`: `<id>.png`, the hand-back, and `<id>.svg`, the art in the 600 × 400 chart frame on a transparent background. No image model was available, so `draw.mjs` draws each island from the atlas, in the guides' projection and the Quiver islands' look. Nothing was imported and no slot changed.
+- Why      — HANDOFF.md, "Order", step 1: Lanternfall and Ashfall come before the other nine.
+- Verified — `draw.mjs` checks: the background is 100% pure white, each island is one piece, the outer outline is 100% navy, and they fill 80.0% and 76.9% of the width. Also checked by eye: 150 px reads beside `style-reference.png`, and a layout overlay. A re-run reproduces the committed PNGs pixel for pixel (`rsvg-convert` 2.58). Unverified: the `rive svg` import (no `rive` CLI in the session), and how they look on the chart or the phone.
+- Left open — Import into `chart7` and `chart13`, review on the chart, then the other nine. See "The pilot, for Claude Code" in that HANDOFF.md.
+- Links    — [`docs/assets/islandart/HANDOFF.md`](docs/assets/islandart/HANDOFF.md#the-pilot-for-claude-code)
+
 ### 2026-12-07 — Six island maps drawn from the atlas
 - Claude Code / `feature/world-atlas-island-maps` / `tools/islandmap/*`, `app/art/<id>-map.{svg,rml}`, `app/world.luau`, `app/scene.rml`, `scripts/check-mobile-ui.mjs` / Art + client
 - Changed  —

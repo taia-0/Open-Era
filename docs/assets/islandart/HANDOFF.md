@@ -1,5 +1,7 @@
 # Handoff: island art for Open Era
 
+> **Status, 2026-12-09: the pilot is drawn.** Lanternfall and Ashfall are in [`generated/`](generated/). No image model was available, so they were drawn by script: [`tools/islandart/draw.mjs`](../../../tools/islandart/draw.mjs). **Claude Code:** start at [The pilot, for Claude Code](#the-pilot-for-claude-code). **An image-generation chat:** the rest of this file is still your brief, but ask the owner first whether the other nine come from you or from the script.
+
 **This file is for a Claude chat that can generate images.** You are making chart art for Open Era, a sea-trading game for Android.
 
 The world map, called the chart, shows fourteen islands:
@@ -51,7 +53,7 @@ Don't redraw Crown Harbor, Verdant Cay or Cinder Key. They are the standard.
 
 ## Order
 
-1. **Pilot: Lanternfall, then Ashfall.** Show the user both and stop. Claude Code traces them and puts them on the chart beside the finished three. The style gets corrected there before the rest are made.
+1. **Pilot: Lanternfall, then Ashfall.** Show the user both and stop. Claude Code traces them and puts them on the chart beside the finished three. The style gets corrected there before the rest are made. **Drawn 2026-12-09, by script; not yet on the chart.** See [The pilot, for Claude Code](#the-pilot-for-claude-code).
 2. **Then the other nine**, in the table's order, once the user says the pilot holds up.
 
 ## Rules for every picture
@@ -80,3 +82,60 @@ If a picture fails a check, generate it again with a short correction. PROMPTS.m
 ## Handing the results back
 
 You can't write to the repository. Give the user each final image with its file name, `<id>.png` (for example `lanternfall.png`). The user saves it to `docs/assets/islandart/generated/`, or uploads it there on GitHub. Claude Code takes it from there.
+
+---
+
+## The pilot, for Claude Code
+
+**Date:** 2026-12-09 · **Branch:** `feature/island-art-prompts` · **Made by:** a Claude chat with no image model, so the art is drawn by script, the way `tools/islandmap` draws the island maps.
+
+### What is here
+
+| File | What it is |
+| --- | --- |
+| `generated/lanternfall.png`, `generated/ashfall.png` | The hand-back this file asks for: 3072 × 2048, the island centred on pure white. Lanternfall fills 80% of the width; Ashfall 77%, because its smoke makes it taller. |
+| `generated/lanternfall.svg`, `generated/ashfall.svg` | The same art as vectors, in the **600 × 400 chart frame**, on a transparent background. They use the layout guides' projection, so the harbour already sits where the guides put it, toward the chart dock. Lanternfall's art spans x 78.8–556.8, y 26–354.4; Ashfall's x 91.2–515.2, y 35.6–358.8. Both are inside the frame. |
+| `tools/islandart/draw.mjs` | Draws every island in `tools/islandart/islands/`, writes both files, and prints the checks below. |
+| `tools/islandart/art.mjs` | The toolkit. It irregularises the atlas coastline with coves and headlands, extrudes cliffs down and a little east, and draws the cliff facets, sand aprons, trees, pines, hills and houses. Tones are flat shapes laid with clip paths. |
+| `tools/islandart/islands/<id>.mjs` | One per island: its palette, coastline bumps, landmark drawings, and positions taken from the atlas sites. |
+
+```sh
+node --experimental-strip-types tools/islandart/draw.mjs                      # every island in islands/
+node --experimental-strip-types tools/islandart/draw.mjs --island=lanternfall
+```
+
+The output is seeded and deterministic: a re-run with `rsvg-convert` 2.58 reproduced the committed PNGs pixel for pixel. Without `rsvg-convert` it falls back to headless Chrome at the path `guides.mjs` uses; that path has not been compared.
+
+### How it was checked
+
+The four checks above:
+
+- **Style:** side by side with `style-reference.png`, it reads as the same family. The differences are under "Next", step 2.
+- **Background and outline**, measured by `draw.mjs` on both PNGs: the background is 100% pure white, the island is one piece with no enclosed white, and the outer outline is navy all the way round.
+- **At 150 px wide:** Lanternfall's lighthouse (white tower, red band, yellow beams) and Ashfall's cone with its plume still read.
+- **Layout:** each `<id>-layout.png` was overlaid on its frame render. The town, harbour, hills, forests, spring, cone, knolls, ridge, sulphur vent, lava tube and glass field sit on their placeholders.
+
+Three departures follow the brief's words rather than the guide's markers:
+
+- **Lanternfall's lighthouse** stands on the north-east headland. The atlas site `lanternfall-light` is about halfway between the centre and the shore, and the guide's marker is inland.
+- **Lanternfall's signal cairn** is on the north shore. The guide's marker is about 0.6 of the way out.
+- **Ashfall's scorched keel** lies on a south beach cove. The atlas site `ashfall-wreck` is inland, at (7000, 7200).
+
+Ashfall's crater-rim lookout (`ashfall-rim`) has no separate mark: the crater is the rim. If chart landmarks have to sit on their atlas points, move these in `islands/<id>.mjs`.
+
+### Next
+
+1. **Import.** Try the frame SVG first, with `rive svg`, into a 600 × 400 component artboard. This was **not tested**: the session had no `rive` CLI. The SVGs shade with `<clipPath>`, which the `tools/islandmap` imports never used. If `rive svg` drops or rejects clip paths, trace the PNG as this file first planned, or add a flattening pass to `art.mjs`. The slots, in atlas order, are **Lanternfall `chart7`** and **Ashfall `chart13`**. For provenance (`app/art/provenance.json`): drawn by script with `tools/islandart/draw.mjs`, no Quiver credits spent.
+2. **Look at them on the chart, beside the three, on the phone.** That is what the pilot is for. Things to watch:
+   - **Proportions.** They are taller and rounder than the Quiver three, because they keep the guides' projection (`SQUASH` 0.8 on the atlas ellipse). To flatten them, change `SQUASH` in `projector` in `art.mjs`. `guides.mjs` uses the same 0.8, so change both or accept that the art departs from its guide.
+   - **Cliff height:** `h: 40` in each island's `cliffs(...)` call, in frame units.
+   - **Lighthouse beams:** two flat yellow wedges. Drop them if they read as wings.
+   - **Ashfall is grey on purpose** (nothing grows), and darker overall than any finished island.
+3. **Then the other nine**, in the table's order, once the owner says the pilot holds up. There are two routes:
+   - **By script:** add `islands/<id>.mjs`, starting from whichever pilot is closer. `art.mjs` has trees, pines, hills, houses and cliffs. The briefs also need pieces it lacks: reeds and salt pans, stilt houses, tree ferns, granite boulders and stacks, wrecks, camps, kilns and chimneys.
+   - **By image model:** a chat follows the top of this file with `PROMPTS.md`.
+
+### Open questions for the owner
+
+- Should the other nine come from the script or from an image model?
+- Must chart landmarks sit on their atlas site points, or does the brief's wording (a headland, a shore, a beach) win for chart art?
