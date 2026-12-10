@@ -203,3 +203,9 @@ Occupation's effect under ATL against the control, 65 seeds, paired seed bootstr
 1. 4a passes at 65 seeds only at the boundary (D = −1, interval −2 to 0 in both control and ATL). Keep ±1, or restate the tolerance? Occupation's real effect is about −0.85 secessions per run (mean, interval about −1.3 to −0.35).
 2. The within-pair diagnostic reads +0.004 for occupation alone but +0.149 under ATL. So with occupation alone the pooled 2c gap is almost all composition (who occupies whom), while under ATL the effect shows inside comparable holds. Is that worth a follow-up? It is reported only, as ruled.
 3. Sweep cost: the patch adds 104 extra runs (52 seeds × 2 modes) per sweep invocation.
+
+## 11. After #222
+
+- **4a mean-change line:** folded into c2-65-seeds.patch. Next to the 65-seed 4a gate, the sweep prints the mean change in secessions per run over the same pool, paired by seed (mean on − mean off, plus the 13-seed value). Reported only, never gating. The ±1 median rule is unchanged.
+- **Note:** if 4a fails on a later sweep, bring it to the Lead instead of widening the band.
+- **Watch item:** without ATL, the pooled 2c gap is mostly composition (within-pair +0.004 against pooled +0.071). 2b (defectors per retake: 1.222 harsh vs 0.024 benign without ATL) already shows the harsh-rule mechanism directly.
