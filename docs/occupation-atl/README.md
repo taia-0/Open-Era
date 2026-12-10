@@ -140,3 +140,19 @@ Protocol, fixed in this commit before the fresh ATL baseline is run:
 2. Pools are cumulative in a fixed order: the 13 standard seeds, then +11000–23000, +24000–36000, +37000–49000, +50000–62000 (13, 26, 39, 52, 65 seeds).
 3. **Pool size is chosen on the control alone** (all layers off vs occupation alone): the smallest pool whose 90 % interval for D lies entirely inside [−1, +1] or entirely outside it. The ATL pair is then read at that pool size, and only then.
 4. If the ATL reading at that size is inside [−1, +1], the 13-seed failure is noise and the gate gets the same fix as 2c. If it is outside, the shift is real, and I bisect by layer.
+
+### 10.1 Control result (read first): all layers off vs occupation alone
+
+| Seeds | median off / on | D | 90 % interval | settled | mean off / on | seeds with ≥ 1 secession off / on |
+|---|---|---|---|---|---|---|
+| 13 | 2 / 1 | −1 | −3 to 0 | no | 2.385 / 1.154 | 12 / 8 |
+| 26 | 2 / 1 | −1 | −2.5 to −0.5 | no | 2.615 / 1.308 | 23 / 17 |
+| 39 | 2 / 1 | −1 | −2 to 0 | no | 2.718 / 1.949 | 35 / 28 |
+| 52 | 3 / 1.5 | −1.5 | −2 to 0 | no | 2.75 / 1.865 | 48 / 36 |
+| 65 | 3 / 2 | −1 | −2 to 0 | no | 2.892 / 2.062 | 61 / 45 |
+
+Replay on these fresh runs: 0 mismatches in 1,248 checks.
+
+**No pool up to 65 settles the control.** Occupation alone really lowers secessions by about one per run (mean −0.83 at 65 seeds). That sits on the ±1 edge, so the interval for the median difference straddles −1 at every size. A larger pool narrows the interval around a value at the boundary but cannot move it off. This is not sampling noise: 4a's ±1 band on a median of small integers sits on top of a real effect of about −1.
+
+Deviation from the protocol, recorded before the ATL baseline finished: since no size settles the control, the ATL pair is read at the largest pool, 65, and judged against the control at the same size (the difference of the two D values, paired by seed), not against the ±1 band.
