@@ -47,3 +47,43 @@ Pooled over 65 seeds, seed bootstrap (4,000 draws) 90 % interval:
 
 **Reading:** under the shipped ATL defaults the 2c effect is the same size as with occupation alone (+0.072 vs +0.071). The 13-seed gate is underpowered: the effect is about one 13-seed spread wide, and occupation alone fails it on one fresh set out of four.
 
+
+## 4. Mechanism: what the 13-seed 2c actually compares (standard seeds)
+
+**Who is in each bucket.** Harsh holds (last H ≥ t2) are mostly free-tide occupying world-government ports; benign holds (last H < t1) are mostly world-government occupying free-tide ports, plus holds whose previous faction is a small seceded faction.
+
+| Arm | harsh: WG port held by FT | benign: FT port held by WG |
+|---|---|---|
+| O | 83 of 141 | 60 of 134 |
+| O+A+T+L | 79 of 147 | 60 of 117 |
+
+So the pooled 2c is largely world-government's retake rate against free-tide's. Flip-back ≤ 120 over **all** ended holds of each pair:
+
+| Arm | WG retakes its port from FT | FT retakes its port from WG |
+|---|---|---|
+| O | 97/135 = 0.72 | 97/136 = 0.71 |
+| O+A | 88/137 = 0.64 | 91/126 = 0.72 |
+| O+T | 97/164 = 0.59 | 93/139 = 0.67 |
+| O+L | 106/154 = 0.69 | 115/146 = 0.79 |
+| O+A+T+L | 89/159 = 0.56 | 89/138 = 0.64 |
+
+On the standard seeds, ATL lowers world-government's retake rate (0.72 → 0.56) more than free-tide's (0.71 → 0.64). Because harsh holds are mostly world-government's lost ports, the harsh bucket's rate falls with it.
+
+**Within the same world and the same faction pair** (Mantel–Haenszel risk difference, strata = seed × previous→occupying faction class), harsh minus benign is never negative on the standard seeds: O +0.027, O+A +0.033, O+T +0.001, O+L +0.017, O+A+T+L +0.065. The large O-alone pooled gap (+0.148) is mostly composition between seeds and faction pairs.
+
+**Layer channels (event counts, 13 standard seeds):**
+- Port transfer: exactly one purchase per seed, world-government buys verdant-cay at t24 (t48 on 9000) for 840 money. No purchase touches an occupied port (0 holds with a purchase). Its effect is on the trajectory: a different world-government treasury and port count from t24, and every seed's hash differs from O by t72.
+- Lifecycle: 77 retirements, 50 returns, 22 promotions (O+L); 68 / 34 / 17 (O+A+T+L). The previous faction loses a member to retirement during 23 of 134 harsh holds against 7 of 120 benign holds (O+L), and 24 of 147 against 14 of 117 (O+A+T+L).
+- Secession as an exit: harsh holds that end by the port seceding (designed effect 1 of occupation.md §2: harsh drift opens the ≤ 55 secession gate) rise from 8 (O) to 14 (O+T), 11 (O+L) and 23 (O+A+T+L). 2c counts them as "no flip-back".
+- 2b still holds under ATL (defectors per retake 1.169 harsh vs 0.080 benign), so the defection channel works.
+
+**Culprit, stated plainly.** No ATL interaction reverses the 2c ordering in the shipped set. The 65-seed effect under ATL (+0.072) equals occupation alone (+0.071). The standard-seed failure comes from the 13-seed check being a between-faction comparison: on those 13 seeds, ATL's early world-government purchase and lifecycle's retirements happen to cut world-government's retake rate, and harsh holds are mostly world-government ports. On the four fresh sets, the same O+A+T+L passes 4 of 4. The one layer with a pooled weakening is lifecycle on its own (O+L, 65 seeds: −0.017, 90 % interval −0.075 to +0.041). O+L is not a shipped set, and alliances and port transfer offset it under ATL.
+
+## 5. Proposal: a test correction, not a model change
+
+Model or test? occupation.md §5 item 2 says harsh occupations "show more local resistance than benign ones", and §10.1 ruling 2 gates 2c when n ≥ 10. The 65-seed data show the effect is there under ATL at the same size, so the model isn't wrong. What's wrong is the test's sample: on 13 seeds, the effect (~0.07) is about one 13-seed spread wide (O-alone RD over five 13-seed sets: +0.148, +0.015, +0.033, +0.170, −0.010), so the gate fails by chance on any layer change.
+
+**Change** (patch c2-65-seeds.patch, scripts/occupation-sweep.ts only, no src change, no hash change):
+- 2c is gated over 65 seeds: the 13 sweep seeds plus 11000–62000 by thousands (flag-on runs only for the extra 52). Tertiles come from the same pool. The rule is unchanged: harsh rate > benign rate when n ≥ 10.
+- The 13-seed 2c is still printed, as information only.
+- The 65 is not tuned to a target. It is the smallest pool in this study whose 90 % seed-bootstrap interval for O alone excludes 0 (+0.015 to +0.123). Five 13-seed sets give one sign failure under O alone.
