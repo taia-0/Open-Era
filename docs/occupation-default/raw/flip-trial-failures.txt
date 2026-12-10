@@ -1,0 +1,33 @@
+# Scratch trial: OCCUPATION_DEFAULT=true plus an opt-out resolver, in a copy of main c9bad70 under /tmp (not in this branch). npm test, keys unset.
+ℹ tests 774
+ℹ pass 760
+ℹ fail 14
+
+test at tests/ai-pilot-b.test.ts:56:1
+✖ 1. off is off: 72 ticks with the flag off, and with the brain on and context unset, match the golden fixture (692.613124ms)
+test at tests/client-readiness.test.ts:25:1
+✖ shared tick options match for the dashboard and run-simulation, and occupation stays off by default (2.116204ms)
+test at tests/client-readiness.test.ts:79:1
+✖ ATL default pins, and the regression pins (674.624646ms)
+test at tests/exile-cli.test.ts:18:1
+✖ exile CLI polish: --no-exile-recovery on run-action-picker and run-ai-pilot reproduces the opt-out pin; --exile-recovery is a no-op (1276.421299ms)
+test at tests/exile-recovery.test.ts:24:1
+✖ opt-out (exileRecovery: false): ATL with exile off matches the exile-off pins, no courier, no homeService (545.095501ms)
+test at tests/feed-reasons-default.test.ts:28:1
+✖ opt-out (feedReasons: false) and default-on stub keep the default 72-tick pins (hash-neutral) (1033.143121ms)
+test at tests/feed-reasons-default.test.ts:42:1
+✖ CLI help lists --no-feed-reasons; opt-out on run-feed-reasons keeps the default pin (3042.282178ms)
+test at tests/feed-reasons-default.test.ts:63:1
+✖ run-feed-reasons default (stub, reasons on) matches the default 72-tick pin (1065.975531ms)
+test at tests/golden.test.ts:38:1
+✖ pinned seeds reproduce their committed state hash and event count (636.252093ms)
+test at tests/occupation.test.ts:21:1
+✖ OCCUPATION stays off by default; explicit false matches ATL, and the regression pins stay (2.813491ms)
+test at tests/occupation.test.ts:45:1
+✖ flag on: claims open an occupation, upkeeps carry H, integration clears it, and recovery replays to the same hash (10216.432683ms)
+test at tests/occupation.test.ts:88:1
+✖ §10.1 food is baseline-relative: max(0, baseline − provisions/demand), ≤ 1; the ratio history exists only with the flag on (229.284401ms)
+test at tests/replay-divergence.test.ts:86:1
+✖ seed 8000 player script replay matches the live run (14706.421825ms)
+test at tests/secession-aftermath.test.ts:82:1
+✖ SECESSION_AFTERMATH is off by default; off, explicit false, and the exile opt-out match the pins with no aftermath state (892.960721ms)
