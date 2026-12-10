@@ -1,6 +1,6 @@
 # Occupation on ATL: why 2c fails on the standard seeds
 
-Status: **interim** (diagnosis done, proposal being measured). Branch docs/occupation-atl, cut from main 4baca93. Offline, $0, no AI.
+Status: diagnosis done, proposal measured (sections 6-8). Branch docs/occupation-atl, cut from main 4baca93. Offline, $0, no AI.
 
 ## 1. Reproduction (13 standard seeds × 1,200 ticks, scripts/occupation-sweep.ts unchanged)
 
